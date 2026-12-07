@@ -25,7 +25,15 @@ async function boot() {
 
   const audio = createAudio(state);
   const hud = createHud(state, audio);
-  const world = createWorld(document.getElementById('scene'), state, { audio, hud });
+  let world;
+  try {
+    world = createWorld(document.getElementById('scene'), state, { audio, hud });
+  } catch (e) {
+    console.error(e);
+    document.getElementById('loader').innerHTML =
+      '<div style="max-width:300px;text-align:center;padding:0 20px"><div class="blob"></div>Dit toestel of deze browser kan geen 3D tonen (WebGL staat uit). Probeer Chrome of Safari, of zet hardwareversnelling aan.</div>';
+    return;
+  }
   hud.attachWorld(world);
 
   const save = () => writeSave(state);
