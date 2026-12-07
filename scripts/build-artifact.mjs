@@ -15,9 +15,22 @@ const page = `<title>IJssalon Idle</title>
 <canvas id="scene"></canvas>
 <div id="hud"></div>
 <div id="loader"><div><div class="blob"></div>IJs wordt geschept…<div class="loadbar"><i id="loader-bar"></i></div></div></div>
-<script>window.__NO_SW__ = true;</script>
+<script>window.__NO_SW__ = true; window.__MODEL_PACK__ = 'models.json';</script>
 <script type="module">${js}</script>
 `;
+fs.rmSync('dist-artifact', { recursive: true, force: true });
 fs.mkdirSync('dist-artifact', { recursive: true });
+// alle modellen base64 in één JSON (de artifact-viewer serveert geen losse binaire bestanden)
+const pack = {};
+const walk = (dir) => {
+  for (const f of fs.readdirSync(dir)) {
+    const p = path.join(dir, f);
+    if (fs.statSync(p).isDirectory()) walk(p);
+    else if (!f.endsWith('.txt')) pack[path.relative(dist, p).split(path.sep).join('/')] = fs.readFileSync(p).toString('base64');
+  }
+};
+walk(path.join(dist, 'models'));
+fs.writeFileSync('dist-artifact/models.json', JSON.stringify(pack));
+console.log('dist-artifact/models.json', (fs.statSync('dist-artifact/models.json').size / 1024).toFixed(0), 'KB');
 fs.writeFileSync('dist-artifact/ijssalon-idle.html', page);
 console.log('dist-artifact/ijssalon-idle.html', (page.length / 1024).toFixed(0), 'KB');

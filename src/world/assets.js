@@ -20,8 +20,37 @@ const PROPS = [
 
 export const ASSETS = { chars: {}, props: {} };
 
+/** Preview-versie (zonder losse binaire bestanden): alle modellen zitten base64 in één JSON-bestand. */
+async function modelPackManager(onProgress) {
+  const url = window.__MODEL_PACK__;
+  if (!url) return undefined;
+  const res = await fetch(url);
+  const total = +res.headers.get('content-length') || 0;
+  const reader = res.body.getReader();
+  const chunks = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    got += value.length;
+    onProgress?.(total ? (got / total) * 0.5 : Math.min(0.5, got / 6e6));
+  }
+  const pack = JSON.parse(new TextDecoder().decode(await new Blob(chunks).arrayBuffer()));
+  const map = {};
+  for (const [path, b64] of Object.entries(pack)) {
+    const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const type = path.endsWith('.png') ? 'image/png' : 'application/octet-stream';
+    map[path] = URL.createObjectURL(new Blob([bin], { type }));
+  }
+  const mgr = new THREE.LoadingManager();
+  mgr.setURLModifier((u) => map[u.replace(/^.*?models\//, 'models/')] ?? u);
+  return mgr;
+}
+
 export async function loadAssets(onProgress) {
-  const loader = new GLTFLoader();
+  const mgr = await modelPackManager(onProgress);
+  const loader = new GLTFLoader(mgr);
   loader.setMeshoptDecoder(MeshoptDecoder);
   const jobs = [...CHARACTER_IDS.map((id) => ['chars', id]), ...PROPS.map((id) => ['props', id])];
   let done = 0;
@@ -33,7 +62,7 @@ export async function loadAssets(onProgress) {
         console.warn('model niet geladen', id, e);
       }
       done++;
-      onProgress?.(done / jobs.length);
+      onProgress?.(mgr ? 0.5 + (done / jobs.length) * 0.5 : done / jobs.length);
     }),
   );
   return ASSETS;
