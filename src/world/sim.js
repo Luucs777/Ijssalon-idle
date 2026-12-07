@@ -7,6 +7,7 @@ import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
 import { orderBubbleTexture, spriteFrom } from './sprites.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
+import { equipped } from '../game/cosmetics.js';
 import { money, t } from '../i18n.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -37,17 +38,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     person.body.add(stackRoot);
     return { p: person, kind, home, baseSpeed: speed, task: null, tasks: [], cones: [], stackRoot, queue: [], state: 'idle', wait: null };
   }
-  const owner = makeStaff(makeOwner(), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
+  const hatC = equipped(state.G, 'hat');
+  const staffColor = equipped(state.G, 'staff')?.color;
+  const owner = makeStaff(makeOwner(hatC?.hat ?? 'chef', hatC?.color), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
   owner.boostUntil = 0;
   owner.mode = 'auto';
   let stack = null; // stapel van het eigen poppetje (player.js)
   const boosted = (s) => s.kind === 'owner' && time < s.boostUntil;
   const workers = [];
-  for (let i = 0; i < state.workers; i++) workers.push(makeStaff(makeWorker(i), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed));
+  for (let i = 0; i < state.workers; i++) workers.push(makeStaff(makeWorker(i, staffColor), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed));
 
   bus.on('hire', (n) => {
     const i = n - 1;
-    const s = makeStaff(makeWorker(i), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed);
+    const s = makeStaff(makeWorker(i, staffColor), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed);
     s.p.root.position.copy(LAYOUT.staffDoor);
     s.state = 'arriving';
     s.p.pose = 'cheer';
@@ -254,6 +257,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     lastServe = time;
     const comboMult = 1 + (combo - 1) * CONFIG.combo.step;
     bus.emit('combo', combo, comboMult);
+    if (combo === 5) eco.stat(state, 'combo5');
     const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult;
     const tipBonus = 1 + eco.bonus(state, 'tip');
     const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor * tipBonus)) : 0;

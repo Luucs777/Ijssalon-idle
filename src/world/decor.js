@@ -93,6 +93,17 @@ export function buildDecor(theme) {
       place(g, P('tent', 3.2), -10.5, -5, 0.4);
       place(g, P('tent', 3.2), 10.5, -5, -0.4);
       break;
+    case 'halloween':
+      town(g, city);
+      ring(g, ['tree_autumn'], 3.4, TREE_SPOTS);
+      ring(g, ['pumpkin'], 0.7, BUSH_SPOTS);
+      break;
+    case 'kingsday':
+      town(g, city);
+      ring(g, ['tree_oak', 'tree_fat'], 3.6, TREE_SPOTS);
+      ring(g, ['flower_red', 'bush'], 0.85, BUSH_SPOTS);
+      g.add(bunting(0xff8c20));
+      break;
     case 'factory':
       town(g, ['kaykit/building_C_withoutBase.gltf', 'kaykit/building_D_withoutBase.gltf', 'kaykit/building_F_withoutBase.gltf']);
       ring(g, ['crate', 'barrel'], 0.9, BUSH_SPOTS);
@@ -187,3 +198,22 @@ export function createPets(scene, theme) {
     },
   };
 }
+
+/** Slinger met vlaggetjes over het plein (feestdagen). */
+function bunting(color) {
+  const g = new THREE.Group();
+  const cols = [color, 0xffffff, 0x3a5fcd, color, 0xffffff];
+  for (let row = 0; row < 2; row++) {
+    const z = 3 + row * 4.5;
+    for (let i = 0; i < 18; i++) {
+      const x = -8.5 + i * 1.0;
+      const y = 3.4 - Math.sin((i / 17) * Math.PI) * 0.6;
+      const f = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.42, 3), toonMat(cols[i % cols.length]));
+      f.position.set(x, y - 0.2, z);
+      f.rotation.z = Math.PI;
+      g.add(f);
+    }
+  }
+  return g;
+}
+import { toon as toonMat } from './materials.js';

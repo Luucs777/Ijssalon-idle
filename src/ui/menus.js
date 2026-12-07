@@ -7,7 +7,13 @@ import { LOCATIONS } from '../game/locations.js';
 import { STAR_SHOP } from '../game/metadata.js';
 import * as meta from '../game/meta.js';
 import * as goals from '../game/goals.js';
-import { ICON } from './hud.js';
+import { ICON, ingIcon } from './hud.js';
+import { INGREDIENTS, RECIPES } from '../game/metadata.js';
+import * as daily from '../game/daily.js';
+import { COSMETICS, owns, equipped, buyCosmetic, equip } from '../game/cosmetics.js';
+import { activeEvents, daysLeft } from '../game/events.js';
+import * as eco from '../game/economy.js';
+import { money } from '../i18n.js';
 
 // pictogrammen per locatie (eigen tekeningen)
 const LOC_ICON = {
@@ -22,6 +28,10 @@ const LOC_ICON = {
 const LOC_BG = { village: '#B6E3A8', beach: '#F7E3B5', city: '#D8D2C8', fair: '#FFE4F0', snow: '#EEF3F7', factory: '#D3D5D9', moon: '#B3AFCC' };
 
 const NAV_ICON = {
+  lab: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 4h10M17 4v10L7 32a3 3 0 0 0 3 4h20a3 3 0 0 0 3-4L23 14V4" fill="#DFF8FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M10 27h20l3 5a3 3 0 0 1-3 4H10a3 3 0 0 1-3-4z" fill="#FF8FB1"/><circle cx="17" cy="22" r="2" fill="#8EE3D0"/><circle cx="23" cy="19" r="1.5" fill="#FFC857"/></svg>`,
+  daily: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="4" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3"/><path d="M5 15h30" stroke="#5B3A29" stroke-width="3"/><rect x="5" y="8" width="30" height="7" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><path d="M13 4v7M27 4v7" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><path d="M14 25l4 4 8-8" stroke="#2F9E7C" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  wardrobe: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30h24l-2-8H10z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M11 22a9 9 0 0 1 18 0" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="11" r="3" fill="#E8465F" stroke="#5B3A29" stroke-width="2"/></svg>`,
+  shop: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 14h28l-3 20H9z" fill="#8EE3D0" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M14 14a6 6 0 0 1 12 0" fill="none" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="24" r="5" fill="#FF8FB1" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
   map: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M14 5v26M26 9v26" stroke="#5B3A29" stroke-width="2.5"/><path d="M8 24c4-6 8 2 12-4s8-2 10-6" stroke="#FF8FB1" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/></svg>`,
   stars: ICON.star(true).replace('<svg', '<svg'),
 };
@@ -66,8 +76,8 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
         <span class="map-label"><b>${t('loc.' + loc.id)}</b><span class="map-stars">${[1, 2, 3].map((k) => ICON.star(k <= stars)).join('')}</span>${here ? `<em>${t('map.here')}</em>` : ''}</span>
       </button>`;
     });
-    const sel = LOCATIONS.find((l) => l.id === picked);
-    const selUnlocked = meta.isUnlocked(root, picked);
+    const sel = LOCATIONS.find((l) => l.id === picked) ?? { id: picked };
+    const selUnlocked = meta.canVisit(root, picked);
     let action = '';
     if (picked === root.current) {
       const avail = meta.starsAvailable(root, picked);
@@ -76,11 +86,23 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
         : `<p class="sheet-text">${t('map.hereText', { n: avail })}</p>`;
     } else if (selUnlocked) {
       const avail = meta.starsAvailable(root, root.current);
-      action = `<p class="sheet-text">${t('map.travelText', { loc: t('loc.' + sel.id), n: avail, from: t('loc.' + root.current) })}</p><button class="buy can" data-act="travel"><span>${t('map.travel')}</span><b>+${avail} ★</b></button>`;
+      const ev = meta.eventFor(picked);
+      const extra = ev ? `<p class="sheet-text">${t('event.text', { reward: t('cos.' + ev.reward.cosmetic) })}</p>` : '';
+      action = extra + `<p class="sheet-text">${t('map.travelText', { loc: t('loc.' + sel.id), n: avail, from: t('loc.' + root.current) })}</p><button class="buy can" data-act="travel"><span>${t('map.travel')}</span><b>+${avail} ★</b></button>`;
     } else {
       action = `<p class="sheet-text">${t('map.lockedText', { loc: t('loc.' + sel.id) })}</p>`;
     }
-    body.innerHTML = `<div class="map"><svg class="map-path" viewBox="0 0 100 ${LOCATIONS.length * 90}" preserveAspectRatio="none" aria-hidden="true"><path d="${pathD()}" /></svg>${nodes.join('')}</div><div class="map-action">${action}</div>`;
+    const evs = activeEvents()
+      .map((ev) => {
+        const id = 'event:' + ev.id;
+        const here = id === root.current;
+        return `<button class="event-card ${picked === id ? 'picked' : ''} ${here ? 'here' : ''}" data-loc="${id}">
+          <span class="map-icon" style="background:${LOC_BG[ev.theme] ?? '#FFE4C4'}"><svg viewBox="0 0 40 40" aria-hidden="true">${LOC_ICON[ev.theme] ?? LOC_ICON.village}</svg></span>
+          <span class="map-label"><b>${t('loc.' + id)}</b><small>${t('event.label', { n: daysLeft(ev) })}${root.G.events[ev.id] ? ' · ' + t('event.done') : ''}</small>${here ? `<em>${t('map.here')}</em>` : ''}</span>
+        </button>`;
+      })
+      .join('');
+    body.innerHTML = (evs ? `<div class="events">${evs}</div>` : '') + `<div class="map"><svg class="map-path" viewBox="0 0 100 ${LOCATIONS.length * 90}" preserveAspectRatio="none" aria-hidden="true"><path d="${pathD()}" /></svg>${nodes.join('')}</div><div class="map-action">${action}</div>`;
     body.querySelectorAll('[data-loc]').forEach((b) =>
       b.addEventListener('click', () => {
         picked = b.dataset.loc;
@@ -152,6 +174,213 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
   }
   addNav('stars', NAV_ICON.stars, t('stars.shop'), openStars);
 
+  /* ================= smakenlab (B3) ================= */
+  function openLab() {
+    hud.openSheet({ kind: 'lab', render: renderLab });
+  }
+  function renderLab(body, api) {
+    const G = root.G;
+    api.$('sheet-title').textContent = t('lab.title');
+    api.$('sheet-sub').textContent = t('lab.sub', { n: RECIPES.filter((r) => G.recipes[r.id]).length, max: RECIPES.length });
+    api.$('sheet-swatch').style.background = '#DFF8FF';
+    api.$('sheet-swatch').innerHTML = NAV_ICON.lab;
+    api.$('sheet-buy').hidden = true;
+    const inv = INGREDIENTS.map((it) => `<span class="ing ${(G.ingredients[it.id] || 0) ? '' : 'none'}">${ingIcon(it.id)}<b>${G.ingredients[it.id] || 0}</b><small>${t('ing.' + it.id)}</small></span>`).join('');
+    const recs = RECIPES.map((r) => {
+      const made = !!G.recipes[r.id];
+      const can = meta.canMake(G, r.id);
+      const needs = Object.entries(r.needs)
+        .map(([k, n]) => `<span class="need ${(G.ingredients[k] || 0) >= n || made ? 'ok' : ''}">${ingIcon(k)}${n}</span>`)
+        .join('');
+      const bonus = Object.entries(r.bonus)
+        .map(([k, v]) => t('bonus.' + k, { p: Math.round(v * 100) }))
+        .join(', ');
+      return `<div class="row recipe ${made ? 'made' : ''}"><span class="row-txt"><b>${t('rec.' + r.id)}</b><small>${bonus}</small><span class="needs">${needs}</span></span>${
+        made ? `<span class="row-done">${t('lab.made')}</span>` : `<button class="row-buy ${can ? 'can' : ''}" data-rec="${r.id}">${t('lab.make')}</button>`
+      }</div>`;
+    }).join('');
+    body.innerHTML = `<p class="sheet-text">${t('lab.text')}</p><div class="inv">${inv}</div><div class="rows">${recs}</div>`;
+    body.querySelectorAll('[data-rec]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (meta.makeRecipe(G, b.dataset.rec)) {
+          audio.play('upgrade');
+          hud.toast(t('lab.done', { name: t('rec.' + b.dataset.rec) }));
+          renderLab(body, api);
+          refreshDots();
+        } else {
+          audio.play('nope');
+          gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
+          hud.toast(t('lab.missing'));
+        }
+      }),
+    );
+  }
+  addNav('lab', NAV_ICON.lab, t('lab.title'), openLab);
+
+  /* ================= dagelijks (B5) ================= */
+  function openDaily() {
+    hud.openSheet({ kind: 'daily', render: renderDaily });
+  }
+  function rewardText(r) {
+    const parts = [];
+    if (r.money) parts.push(money(r.money));
+    for (const [k, v] of Object.entries(r.ing || {})) parts.push(v + '× ' + t('ing.' + k));
+    if (r.sprinkles) parts.push(r.sprinkles + ' ' + t('word.sprinkles'));
+    return parts.join(', ');
+  }
+  function renderDaily(body, api) {
+    const d = daily.ensureDaily(state);
+    const cs = daily.calendarState(state);
+    api.$('sheet-title').textContent = t('daily.title');
+    api.$('sheet-sub').textContent = t('daily.sub');
+    api.$('sheet-swatch').style.background = '#FFF4DC';
+    api.$('sheet-swatch').innerHTML = NAV_ICON.daily;
+    api.$('sheet-buy').hidden = true;
+    const cal = daily.CALENDAR.map((r, i) => {
+      const done = i < cs.index || (!cs.canClaim && i === cs.index);
+      const now = cs.canClaim && i === cs.index;
+      const label = r.money ? ICON.coin : r.sprinkles && !r.ing ? ICON.sprinkle : ingIcon(INGREDIENTS[i % INGREDIENTS.length].id);
+      return `<span class="day ${done ? 'done' : ''} ${now ? 'now' : ''}"><small>${t('daily.day', { n: i + 1 })}</small>${label}${done ? '<i>✓</i>' : ''}</span>`;
+    }).join('');
+    const tasks = d.tasks
+      .map((tk, i) => {
+        const p = Math.min(tk.n, daily.taskProgress(state, tk));
+        const ready = p >= tk.n && !tk.claimed;
+        return `<div class="row"><span class="row-txt"><b>${t('task.' + tk.type, { n: tk.type === 'earned' ? money(tk.n) : tk.n })}</b><span class="goal-bar"><i style="width:${(p / tk.n) * 100}%"></i><em>${tk.type === 'earned' ? money(p) : p} / ${tk.type === 'earned' ? money(tk.n) : tk.n}</em></span></span>${
+          tk.claimed ? `<span class="row-done">✓</span>` : `<button class="row-buy ${ready ? 'can' : ''}" data-task="${i}" ${ready ? '' : 'disabled'}>${t('goal.claim')}</button>`
+        }</div>`;
+      })
+      .join('');
+    body.innerHTML = `<div class="calendar">${cal}</div>
+      <button class="buy ${cs.canClaim ? 'can' : ''}" data-cal ${cs.canClaim ? '' : 'disabled'}><span>${cs.canClaim ? t('daily.claim') : t('daily.tomorrow')}</span></button>
+      <h3 class="sub-h">${t('daily.tasks')}</h3><div class="rows">${tasks}</div>`;
+    body.querySelector('[data-cal]')?.addEventListener('click', () => {
+      const r = daily.claimCalendar(state);
+      if (!r) return;
+      audio.play('upgrade');
+      hud.toast(t('daily.got', { what: rewardText(r) }));
+      hud.refresh();
+      renderDaily(body, api);
+      refreshDots();
+    });
+    body.querySelectorAll('[data-task]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const r = daily.claimTask(state, +b.dataset.task);
+        if (!r) return;
+        audio.play('upgrade');
+        hud.toast(t('daily.got', { what: rewardText(r) }));
+        hud.refresh();
+        renderDaily(body, api);
+        refreshDots();
+      }),
+    );
+  }
+  addNav('daily', NAV_ICON.daily, t('daily.title'), openDaily);
+
+  /* ================= kast: cosmetica (C2) ================= */
+  function openWardrobe() {
+    hud.openSheet({ kind: 'wardrobe', render: renderWardrobe });
+  }
+  function renderWardrobe(body, api) {
+    const G = root.G;
+    api.$('sheet-title').textContent = t('wardrobe.title');
+    api.$('sheet-sub').textContent = t('wardrobe.sub', { n: G.sprinkles });
+    api.$('sheet-swatch').style.background = '#FFE4F0';
+    api.$('sheet-swatch').innerHTML = NAV_ICON.wardrobe;
+    api.$('sheet-buy').hidden = true;
+    const slots = ['hat', 'staff', 'awning'].map((slot) => {
+      const items = COSMETICS.filter((c) => c.slot === slot)
+        .map((c) => {
+          const own = owns(G, c.id);
+          const on = equipped(G, slot)?.id === c.id;
+          const sw = c.color != null ? `#${c.color.toString(16).padStart(6, '0')}` : '#FFF4DC';
+          let btn;
+          if (on) btn = `<span class="row-done">${t('wardrobe.on')}</span>`;
+          else if (own) btn = `<button class="row-buy can" data-eq="${c.id}">${t('wardrobe.wear')}</button>`;
+          else if (c.event) btn = `<span class="row-done small">${t('wardrobe.event', { ev: t('loc.event:' + c.event) })}</span>`;
+          else btn = `<button class="row-buy ${G.sprinkles >= c.price ? 'can' : ''}" data-buy="${c.id}">${c.price} ${ICON.sprinkle}</button>`;
+          return `<div class="row"><span class="row-ic cos" style="background:${sw}">${slot === 'hat' ? ICON.person : ''}</span><span class="row-txt"><b>${t('cos.' + c.id)}</b></span>${btn}</div>`;
+        })
+        .join('');
+      return `<h3 class="sub-h">${t('wardrobe.' + slot)}</h3><div class="rows">${items}</div>`;
+    });
+    body.innerHTML = `<p class="sheet-text">${t('wardrobe.text')}</p>${slots.join('')}`;
+    const after = () => {
+      audio.play('upgrade');
+      hud.toast(t('wardrobe.applied'));
+      hud.refresh();
+      renderWardrobe(body, api);
+      bus.emit('cosmetics');
+    };
+    body.querySelectorAll('[data-eq]').forEach((b) => b.addEventListener('click', () => equip(G, b.dataset.eq) && after()));
+    body.querySelectorAll('[data-buy]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (buyCosmetic(G, b.dataset.buy)) after();
+        else {
+          audio.play('nope');
+          hud.toast(t('wardrobe.need'));
+        }
+      }),
+    );
+  }
+  addNav('wardrobe', NAV_ICON.wardrobe, t('wardrobe.title'), openWardrobe);
+
+  /* ================= winkel (C3: alleen plaatshouders, geen echte betalingen) ================= */
+  function openShop() {
+    hud.openSheet({ kind: 'shop', render: renderShop });
+  }
+  function renderShop(body, api) {
+    const G = root.G;
+    api.$('sheet-title').textContent = t('shop.title');
+    api.$('sheet-sub').textContent = t('shop.sub');
+    api.$('sheet-swatch').style.background = '#DFF8FF';
+    api.$('sheet-swatch').innerHTML = NAV_ICON.shop;
+    api.$('sheet-buy').hidden = true;
+    const mins = (ms) => Math.ceil(Math.max(0, ms) / 60000);
+    const turboLeft = (G.turboUntil || 0) - Date.now();
+    const free = [
+      { id: 'turbo', ready: meta.turboReady(G), wait: mins((G.turboReadyAt || 0) - Date.now()), sub: turboLeft > 0 ? t('shop.turboOn', { m: mins(turboLeft) }) : t('shop.turboSub') },
+      { id: 'freeUpgrade', ready: meta.freeUpgradeReady(G), wait: mins((G.freeUpgradeAt || 0) - Date.now()), sub: t('shop.freeUpgradeSub') },
+    ]
+      .map((f) => `<div class="row"><span class="row-ic">${f.id === 'turbo' ? ICON.boot : ICON.stack}</span><span class="row-txt"><b>${t('shop.' + f.id)}</b><small>${f.sub}</small></span>${
+        f.ready ? `<button class="row-buy can" data-free="${f.id}">${t('shop.free')}</button>` : `<span class="row-done small">${t('shop.wait', { m: f.wait })}</span>`
+      }</div>`)
+      .join('');
+    const IAP = [
+      { id: 'starter', price: '€ 2,99' },
+      { id: 'double', price: '€ 4,99' },
+      { id: 'noads', price: '€ 3,99' },
+      { id: 'sprinkles1', price: '€ 1,99' },
+      { id: 'sprinkles2', price: '€ 4,99' },
+      { id: 'sprinkles3', price: '€ 9,99' },
+    ]
+      .map((p) => `<div class="row iap"><span class="row-ic">${p.id.startsWith('sprinkles') ? ICON.sprinkle : ICON.star(true)}</span><span class="row-txt"><b>${t('iap.' + p.id)}</b><small>${t('iap.' + p.id + '.sub')}</small></span><button class="row-buy" disabled>${p.price}</button></div>`)
+      .join('');
+    body.innerHTML = `<h3 class="sub-h">${t('shop.freeTitle')}</h3><p class="sheet-text small">${t('shop.freeText')}</p><div class="rows">${free}</div>
+      <h3 class="sub-h">${t('shop.iapTitle')}</h3><p class="sheet-text small">${t('shop.iapText')}</p><div class="rows">${IAP}</div>`;
+    body.querySelectorAll('[data-free]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (b.dataset.free === 'turbo') {
+          if (meta.startTurbo(G)) {
+            audio.play('hire');
+            hud.toast(t('shop.turboStarted'));
+          }
+        } else {
+          // gratis upgrade: goedkoopste vitrine 1 niveau omhoog
+          const ids = eco.unlockedFlavors(state).filter((id) => !eco.isMaxLevel(state, id));
+          ids.sort((a, b2) => eco.upgradeCost(state, a) - eco.upgradeCost(state, b2));
+          if (ids[0] && eco.freeUpgrade(state, ids[0])) {
+            G.freeUpgradeAt = Date.now() + meta.FREE_UPGRADE_COOLDOWN * 1000;
+            audio.play('upgrade');
+            hud.toast(t('shop.freeUpgradeDone', { flavor: t('flavor.' + ids[0]) }));
+          }
+        }
+        renderShop(body, api);
+      }),
+    );
+  }
+  addNav('shop', NAV_ICON.shop, t('shop.title'), openShop);
+
   // stipje als er iets te doen is
   bus.on('locationUnlocked', (id) => {
     dot('map', true);
@@ -162,9 +391,14 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       const c = meta.starCost(root.G, it.id);
       return c != null && root.G.stars >= c;
     }));
+    dot('lab', RECIPES.some((r) => meta.canMake(root.G, r.id)));
+    dot('daily', daily.dailyHasSomething(state));
+    dot('shop', meta.turboReady(root.G) || meta.freeUpgradeReady(root.G));
   }
   refreshDots();
   bus.on('starShop', refreshDots);
+  bus.on('goal', refreshDots);
+  setInterval(refreshDots, 2000);
 
   return { addNav, dot, buttons, openMap, openStars };
 }

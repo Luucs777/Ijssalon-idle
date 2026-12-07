@@ -229,6 +229,28 @@ function makeHat(kind, color) {
   if (kind === 'chef') {
     g.add(part(new THREE.CylinderGeometry(0.24, 0.22, 0.2, 16), PAL.white, 0, 0.1, 0));
     g.add(part(new THREE.SphereGeometry(0.27, 16, 10), PAL.white, 0, 0.3, 0));
+  } else if (kind === 'waffle') {
+    const w = part(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), PAL.wafel, 0, -0.02, 0);
+    g.add(w);
+    g.add(part(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 14, 1, false, -Math.PI / 2, Math.PI), PAL.wafel, 0, 0.0, 0.22));
+    g.add(part(new THREE.SphereGeometry(0.06, 8, 6), 0xe8465f, 0, 0.3, 0));
+  } else if (kind === 'sunhat') {
+    g.add(part(new THREE.CylinderGeometry(0.48, 0.5, 0.04, 20), 0xf7e3b5, 0, 0.0, 0));
+    g.add(part(new THREE.CylinderGeometry(0.22, 0.26, 0.2, 16), 0xf7e3b5, 0, 0.1, 0));
+    g.add(part(new THREE.CylinderGeometry(0.265, 0.265, 0.06, 16), PAL.aardbei, 0, 0.04, 0));
+  } else if (kind === 'witch') {
+    g.add(part(new THREE.CylinderGeometry(0.42, 0.44, 0.04, 18), 0x3b2a4a, 0, 0, 0));
+    const c = part(new THREE.ConeGeometry(0.24, 0.6, 14), 0x3b2a4a, 0, 0.3, -0.04);
+    c.rotation.x = -0.25;
+    g.add(c);
+    g.add(part(new THREE.CylinderGeometry(0.245, 0.245, 0.06, 14), 0xff8c20, 0, 0.05, 0));
+  } else if (kind === 'santa') {
+    const c = part(new THREE.ConeGeometry(0.28, 0.55, 14), 0xe8465f, 0, 0.26, -0.05);
+    c.rotation.x = -0.45;
+    g.add(c);
+    g.add(part(new THREE.TorusGeometry(0.26, 0.06, 8, 18), PAL.white, 0, 0.02, 0));
+    g.children[g.children.length - 1].rotation.x = Math.PI / 2;
+    g.add(part(new THREE.SphereGeometry(0.09, 10, 8), PAL.white, 0, 0.45, -0.28));
   } else if (kind === 'crown') {
     g.add(part(new THREE.CylinderGeometry(0.24, 0.22, 0.16, 8, 1, true), 0xffc857, 0, 0.08, 0));
     for (let i = 0; i < 5; i++) {
@@ -260,11 +282,11 @@ export function makeKid() {
   return new Person({ scale: 0.68 });
 }
 
-export function makeOwner() {
-  return new Person({ model: 'mini_male_b', hat: 'chef', scale: 1.06 });
+export function makeOwner(hat = 'chef', hatColor) {
+  return new Person({ model: 'mini_male_b', hat, hatColor, scale: 1.06 });
 }
 
 const WORKER_MODELS = ['mini_female_b', 'mini_male_f', 'mini_female_e', 'mini_male_a'];
-export function makeWorker(i) {
-  return new Person({ model: WORKER_MODELS[i % WORKER_MODELS.length], hat: 'cap', hatColor: i % 2 ? PAL.mint : PAL.aardbei, scale: 1 });
+export function makeWorker(i, color) {
+  return new Person({ model: WORKER_MODELS[i % WORKER_MODELS.length], hat: 'cap', hatColor: color ?? (i % 2 ? PAL.mint : PAL.aardbei), scale: 1 });
 }

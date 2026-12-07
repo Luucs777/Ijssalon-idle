@@ -10,6 +10,7 @@ import { createHud } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
+import { t } from './i18n.js';
 
 async function fontsReady() {
   try {
@@ -49,7 +50,12 @@ async function boot() {
   hud.attachWorld(world);
 
   // menu's (kaart, sterrenwinkel, ...) en reizen tussen locaties
-  bus.on('locationComplete', (id) => meta.onLocationComplete(root, id));
+  bus.on('locationComplete', (id) => {
+    if (id.startsWith('event:')) {
+      const r = meta.eventComplete(root, id);
+      if (r) setTimeout(() => hud.toast(t('event.reward')), 1500);
+    } else meta.onLocationComplete(root, id);
+  });
   const menus = createMenus({
     root,
     state,

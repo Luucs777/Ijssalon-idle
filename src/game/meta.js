@@ -27,7 +27,7 @@ export const isUnlocked = (root, id) => root.G.unlocked.includes(id);
 
 /** Reizen: sterren van de huidige zaak innen en naar de andere locatie gaan (pagina laadt opnieuw). */
 export function travel(root, id) {
-  if (!isUnlocked(root, id) || id === root.current) return 0;
+  if (!canVisit(root, id) || id === root.current) return 0;
   const n = claimStars(root, root.current);
   root.current = id;
   return n;
@@ -68,3 +68,53 @@ export function buyStar(G, id) {
   bus.emit('starShop', id);
   return true;
 }
+
+/* ---- smakenlab (B3) ---- */
+import { RECIPES } from './metadata.js';
+export const recipe = (id) => RECIPES.find((r) => r.id === id);
+export function canMake(G, id) {
+  const r = recipe(id);
+  if (!r || G.recipes[id]) return false;
+  return Object.entries(r.needs).every(([k, n]) => (G.ingredients[k] || 0) >= n);
+}
+export function makeRecipe(G, id) {
+  if (!canMake(G, id)) return false;
+  for (const [k, n] of Object.entries(recipe(id).needs)) G.ingredients[k] -= n;
+  G.recipes[id] = true;
+  bus.emit('recipe', id);
+  return true;
+}
+export const toppings = (G) => [...new Set(RECIPES.filter((r) => G.recipes[r.id]).map((r) => r.topping))];
+
+/* ---- events (C1) ---- */
+import { EVENTS, isActive } from './events.js';
+export const eventFor = (locId) => EVENTS.find((e) => 'event:' + e.id === locId);
+export function canVisit(root, id) {
+  if (id.startsWith('event:')) {
+    const ev = eventFor(id);
+    return !!ev && isActive(ev);
+  }
+  return isUnlocked(root, id);
+}
+export function eventComplete(root, id) {
+  const ev = eventFor(id);
+  if (!ev || root.G.events[ev.id]) return null;
+  root.G.events[ev.id] = true;
+  if (ev.reward?.cosmetic) root.G.cosmetics.owned[ev.reward.cosmetic] = true;
+  root.G.sprinkles += ev.reward?.sprinkles || 0;
+  return ev.reward;
+}
+
+/* ---- gratis bonussen (C3 plaatshouders voor vrijwillige beloningsvideo's) ---- */
+export const TURBO_SECONDS = 180,
+  TURBO_COOLDOWN = 600,
+  FREE_UPGRADE_COOLDOWN = 600;
+export const turboReady = (G) => Date.now() >= (G.turboReadyAt || 0);
+export function startTurbo(G) {
+  if (!turboReady(G)) return false;
+  G.turboUntil = Date.now() + TURBO_SECONDS * 1000;
+  G.turboReadyAt = Date.now() + TURBO_COOLDOWN * 1000;
+  bus.emit('turbo');
+  return true;
+}
+export const freeUpgradeReady = (G) => Date.now() >= (G.freeUpgradeAt || 0);

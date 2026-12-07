@@ -81,5 +81,13 @@ export const LOCATIONS = [
   },
 ];
 
-export const locationById = (id) => LOCATIONS.find((l) => l.id === id);
+import { EVENTS, eventLocation } from './events.js';
+
+export const locationById = (id) => {
+  if (id?.startsWith('event:')) {
+    const ev = EVENTS.find((e) => 'event:' + e.id === id);
+    return ev ? eventLocation(ev) : null;
+  }
+  return LOCATIONS.find((l) => l.id === id);
+};
 export const locationIndex = (id) => LOCATIONS.findIndex((l) => l.id === id);

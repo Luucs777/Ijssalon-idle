@@ -1,0 +1,14 @@
+{
+  "id": "winter",
+  "start": "12-01",
+  "end": "01-10",
+  "theme": "snow",
+  "mult": 2,
+  "flavors": [
+    { "id": "warmechoco", "color": 10184266, "base": 5 },
+    { "id": "pepermunt", "color": 16777215, "base": 8 },
+    { "id": "speculaas", "color": 13209163, "base": 13 }
+  ],
+  "goals": 12,
+  "reward": { "cosmetic": "hat.santa", "sprinkles": 15 }
+}

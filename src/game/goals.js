@@ -43,6 +43,7 @@ const MECHANIC_GOAL = {
 };
 
 export function goalList() {
+  if (CONFIG.loc?.event) return TEMPLATE.slice(0, CONFIG.loc.event.goals || 12);
   const list = TEMPLATE.slice();
   const extra = CONFIG.loc?.mechanic && MECHANIC_GOAL[CONFIG.loc.mechanic];
   if (extra) list.splice(12, 0, extra);
@@ -117,6 +118,6 @@ export function claimGoal(s) {
   if (r.sprinkles) s.G.sprinkles += r.sprinkles;
   const stars = starsOf(s);
   bus.emit('goal', s.goal, r, stars > starsBefore ? stars : 0);
-  if (stars === 3) bus.emit('locationComplete', CONFIG.loc.id);
+  if (stars === 3 && starsBefore < 3) bus.emit('locationComplete', CONFIG.loc.id);
   return r;
 }

@@ -6,6 +6,8 @@ export const THEMES = {
   fair: { ground: 0x95d47f, tiles: ['#E9C7D8', '#FFE4F0', '#FBDCEA', '#FFF0F6', '#F6D4E3'], curb: 0xe2b3c8, sky: ['#9ad6ff', '#e4d9ff', '#ffe9f4'], fog: 0xe4d9ff },
   snow: { ground: 0xf4f8fb, tiles: ['#D5DEE6', '#EEF3F7', '#E6EDF2', '#F7FAFC', '#E0E8EF'], curb: 0xc9d4de, sky: ['#9cc9ec', '#dbeaf5', '#f7fbff'], fog: 0xdbeaf5 },
   factory: { ground: 0xb7b9a8, tiles: ['#A7A9AD', '#C9CBCF', '#BFC1C5', '#D3D5D9', '#B5B7BB'], curb: 0x8e9095, sky: ['#a8c6dc', '#d8e2ea', '#efe7dc'], fog: 0xd8e2ea },
+  kingsday: { ground: 0x8fcf7e, tiles: ['#F3C9A0', '#FFE2C4', '#FFD9B0', '#FFEBD6', '#F7D2AE'], curb: 0xe8a96f, sky: ['#7fc6f2', '#cfeaf7', '#ffe4c4'], fog: 0xcfeaf7 },
+  halloween: { ground: 0x6f8f5e, tiles: ['#8B7B9E', '#B7A9C9', '#AA9BBE', '#C2B5D3', '#9F90B3'], curb: 0x6e5f80, sky: ['#3b2a5a', '#7b4a7a', '#f4a259'], fog: 0x7b4a7a },
   moon: { ground: 0x8d8aa6, tiles: ['#77748F', '#A7A3C2', '#9C98B8', '#B3AFCC', '#908CAB'], curb: 0x6c6987, sky: ['#120f2b', '#2b2650', '#5a4f8a'], fog: 0x2b2650 },
 };
 export const themeOf = (id) => THEMES[id] ?? THEMES.village;

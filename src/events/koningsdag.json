@@ -1,0 +1,14 @@
+{
+  "id": "koningsdag",
+  "start": "04-20",
+  "end": "05-05",
+  "theme": "kingsday",
+  "mult": 2,
+  "flavors": [
+    { "id": "oranjesorbet", "color": 16750848, "base": 5 },
+    { "id": "tompouce", "color": 16762571, "base": 8 },
+    { "id": "kroonkers", "color": 15222368, "base": 13 }
+  ],
+  "goals": 12,
+  "reward": { "cosmetic": "hat.crown", "sprinkles": 15 }
+}

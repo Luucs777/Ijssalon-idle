@@ -50,6 +50,7 @@ export function createHud(state, audio) {
       <span class="goal-reward" id="goal-reward"></span>
     </button>
     <div class="hint" id="hint" hidden></div>
+    <div class="turbo" id="turbo" hidden>${ICON.boot}<b id="turbo-t"></b></div>
     <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t('hud.combo')}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
     <div class="stick" id="stick" hidden><span class="stick-knob" id="stick-knob"></span></div>
@@ -513,6 +514,12 @@ export function createHud(state, audio) {
   refresh();
   renderGoal();
 
+  function renderTurbo() {
+    const left = (state.G.turboUntil || 0) - Date.now();
+    $('turbo').hidden = left <= 0;
+    if (left > 0) $('turbo-t').textContent = `×2 ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`;
+  }
+
   let goalT = 0;
   return {
     attachWorld(w) {
@@ -536,6 +543,7 @@ export function createHud(state, audio) {
       if (goalT <= 0) {
         goalT = 0.2;
         renderGoal();
+        renderTurbo();
       }
       updatePointer();
     },

@@ -123,6 +123,7 @@ export function upgradeFlavor(s, id, n = 1) {
   if (!spend(s, upgradeCostN(s, id, n))) return false;
   const before = milestonesReached(s.flavors[id].level);
   s.flavors[id].level += n;
+  stat(s, 'upgrades', n);
   const milestone = milestonesReached(s.flavors[id].level) > before;
   bus.emit('upgrade', id, s.flavors[id].level, milestone);
   return true;

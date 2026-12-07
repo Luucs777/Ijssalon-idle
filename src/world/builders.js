@@ -215,7 +215,7 @@ export function buildParasol(radius, colA, colB, x, y, z) {
 
 /* ---------------- De zaak ---------------- */
 
-export function buildShop() {
+export function buildShop(awningColor = PAL.aardbei) {
   const g = new THREE.Group();
 
   // vloer
@@ -253,11 +253,13 @@ export function buildShop() {
   const n = 14;
   const segW = 11.4 / n;
   for (let i = 0; i < n; i++) {
-    const seg = M(rbox(segW + 0.01, 0.1, 1.35, 0.03, 2), toon(i % 2 ? PAL.white : PAL.aardbei), -5.7 + segW * (i + 0.5), 0, 0.6);
+    const seg = M(rbox(segW + 0.01, 0.1, 1.35, 0.03, 2), toon(i % 2 ? PAL.white : awningColor), -5.7 + segW * (i + 0.5), 0, 0.6);
+    if (!(i % 2)) seg.userData.awning = true;
     awning.add(seg);
-    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.1, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.white : PAL.aardbei), -5.7 + segW * (i + 0.5), -0.02, 1.27);
+    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.1, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.white : awningColor), -5.7 + segW * (i + 0.5), -0.02, 1.27);
     sc.rotation.x = Math.PI / 2;
     sc.rotation.z = Math.PI;
+    if (!(i % 2)) sc.userData.awning = true;
     awning.add(sc);
   }
   awning.rotation.x = 0.38;
@@ -373,8 +375,55 @@ export function buildVitrine(index, flavor) {
     const sp = M(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6), toon(PAL.steel), 0.1, 0.32, -0.05);
     sp.rotation.z = 0.5;
     t.add(sp);
+    const top = new THREE.Group();
+    top.position.set(0.03, 0.4, 0.06);
+    t.add(top);
+    t.userData.top = top;
     tubs.add(t);
     tubList.push(t);
+  }
+
+  // toppings van recepten uit het smakenlab (B3)
+  const TOP = {
+    cherry: () => M(new THREE.SphereGeometry(0.06, 10, 8), toon(0xe8465f), 0, 0.02, 0),
+    nuts: () => {
+      const g2 = new THREE.Group();
+      for (let k = 0; k < 4; k++) g2.add(M(new THREE.IcosahedronGeometry(0.035, 0), toon(0xb07a4e, { flat: true }), Math.cos(k * 1.6) * 0.07, -0.03, Math.sin(k * 1.6) * 0.07));
+      return g2;
+    },
+    sprinkles: () => {
+      const g2 = new THREE.Group();
+      const cols = [PAL.aardbei, PAL.mint, PAL.mango, 0xb39ddb];
+      for (let k = 0; k < 7; k++) {
+        const sp = M(new THREE.CapsuleGeometry(0.012, 0.04, 2, 4), toon(cols[k % 4], { outline: false }), Math.cos(k) * 0.08, -0.03, Math.sin(k * 1.7) * 0.08, { cast: false });
+        sp.rotation.z = k;
+        g2.add(sp);
+      }
+      return g2;
+    },
+    mint: () => {
+      const l = M(new THREE.SphereGeometry(0.05, 8, 6), toon(0x6fcf97), -0.04, 0.0, 0.03);
+      l.scale.set(1.4, 0.3, 0.8);
+      return l;
+    },
+    wafer: () => {
+      const w = M(rbox(0.05, 0.16, 0.12, 0.02, 1), toon(PAL.wafel), 0.06, 0.04, 0);
+      w.rotation.z = -0.4;
+      return w;
+    },
+    honey: () => M(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), toon(0xffc857, { outline: false }), 0, -0.04, 0, { cast: false }),
+    caramel: () => M(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), toon(0xe8a33d, { outline: false }), 0, -0.04, 0, { cast: false }),
+    choco: () => M(new THREE.CylinderGeometry(0.09, 0.09, 0.02, 12), toon(0x7a4a30, { outline: false }), 0, -0.04, 0, { cast: false }),
+  };
+  function setToppings(list) {
+    tubList.forEach((tb, i) => {
+      const top = tb.userData.top;
+      top.clear();
+      if (!list.length) return;
+      const kind = list[i % list.length];
+      if (TOP[kind]) top.add(TOP[kind]());
+      if (list.length > 1 && TOP[list[(i + 1) % list.length]]) top.add(TOP[list[(i + 1) % list.length]]());
+    });
   }
 
   // decoratie per niveau
@@ -454,6 +503,7 @@ export function buildVitrine(index, flavor) {
     flavor,
     scoopTop: new THREE.Vector3(VITRINE_X[index], 1.45, VITRINE_Z + 0.1),
     setLevel,
+    setToppings,
     setLocked(locked) {
       // nog niet gekocht: lege vitrine (geen doek meer), het bouwvak toont de prijs
       cloth.visible = false;

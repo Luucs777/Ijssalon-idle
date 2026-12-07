@@ -1,0 +1,14 @@
+{
+  "id": "halloween",
+  "start": "10-20",
+  "end": "11-05",
+  "theme": "halloween",
+  "mult": 2,
+  "flavors": [
+    { "id": "pompoen", "color": 16748576, "base": 5 },
+    { "id": "spookvanille", "color": 15921906, "base": 8 },
+    { "id": "heksenbes", "color": 9068238, "base": 13 }
+  ],
+  "goals": 12,
+  "reward": { "cosmetic": "hat.witch", "sprinkles": 15 }
+}

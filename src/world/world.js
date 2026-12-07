@@ -6,11 +6,13 @@ import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { money, t } from '../i18n.js';
-import { PAL, OUTLINE_RGB } from './materials.js';
+import { PAL, OUTLINE_RGB, toon as toonMat } from './materials.js';
 import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox } from './builders.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
+import { equipped } from '../game/cosmetics.js';
+import { toppings } from '../game/meta.js';
 import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
@@ -63,7 +65,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const decor = buildDecor(CONFIG.loc?.theme ?? 'village');
   scene.add(decor);
   const pets = createPets(scene, CONFIG.loc?.theme);
-  const shop = buildShop();
+  const shop = buildShop(equipped(state.G, 'awning')?.color);
   scene.add(shop.group);
   const vitrines = CONFIG.flavors.map((f, i) => {
     const v = buildVitrine(i, f);
@@ -152,6 +154,16 @@ export function createWorld(canvas, state, { audio, hud }) {
     builds.refresh();
   });
   bus.on('gotoBuild', (id) => player.walkTo(builds.center(id)));
+  // cosmetica direct toepassen
+  bus.on('cosmetics', () => {
+    const hat = equipped(state.G, 'hat');
+    sim.owner.p.addHat(hat?.hat ?? 'chef', hat?.color);
+    const staffC = equipped(state.G, 'staff')?.color;
+    sim.workers.forEach((w) => w.p.addHat('cap', staffC));
+    const aw = equipped(state.G, 'awning')?.color;
+    shop.group.traverse((o) => o.userData.awning && (o.material = toonMat(aw)));
+    fx.confetti(sim.owner.p.root.position.clone().setY(2.2), 30);
+  });
 
   const trees = [];
   decor.traverse((o) => o.userData.sway !== undefined && trees.push(o));
@@ -169,6 +181,16 @@ export function createWorld(canvas, state, { audio, hud }) {
     if (v.badge) v.badge.userData.tap = tap;
   }
   vitrines.forEach((_, i) => refreshVitrine(i));
+  const applyToppings = () => vitrines.forEach((v) => v.setToppings(toppings(state.G)));
+  applyToppings();
+  bus.on('recipe', () => {
+    applyToppings();
+    vitrines.forEach((v) => celebrateBody(v));
+  });
+  function celebrateBody(v) {
+    gsap.fromTo(v.body.scale, { y: 0.8 }, { y: 1, duration: 0.7, ease: 'elastic.out(1,0.35)' });
+    fx.confetti(v.scoopTop.clone().setY(2.2), 25);
+  }
 
   function celebrate(i) {
     const v = vitrines[i];
