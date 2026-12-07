@@ -82,7 +82,7 @@ function drawCone(ctx, cx, cy, s, scoopColor) {
 }
 
 /** Bestelballonnetje met een hoorntje in de smaakkleur. */
-export function orderBubbleTexture(scoopColor) {
+export function orderBubbleTexture(scoopColor, count = 1) {
   const [c, ctx] = canvas(256, 256);
   ctx.fillStyle = '#fff';
   ctx.strokeStyle = CHOC;
@@ -100,7 +100,16 @@ export function orderBubbleTexture(scoopColor) {
   ctx.stroke();
   ctx.fillStyle = '#fff';
   ctx.fillRect(100, 186, 56, 14);
-  drawCone(ctx, 128, 112, 92, scoopColor);
+  drawCone(ctx, 128 - (count > 1 ? 22 : 0), 112, 92, scoopColor);
+  if (count > 1) {
+    ctx.font = `700 64px ${FONT}`;
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 12;
+    ctx.strokeStyle = '#fff';
+    ctx.strokeText('×' + count, 150, 116);
+    ctx.fillStyle = '#E96D95';
+    ctx.fillText('×' + count, 150, 116);
+  }
   return tex(c);
 }
 

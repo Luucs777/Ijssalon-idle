@@ -264,5 +264,8 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
       return stack.length;
     },
     stackHas: (f) => stack.some((s) => s.flavor === f),
+    takeFrom: (f) => take(f),
+    canCarry: () => stack.length < eco.playerCapacity(state),
+    give: (f) => push(null, f),
   };
 }

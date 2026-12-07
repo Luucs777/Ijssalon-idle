@@ -14,6 +14,7 @@ import { themeOf } from './themes.js';
 import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
+import { createSpecials } from './specials.js';
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
@@ -129,6 +130,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   });
   const player = createPlayer({ state, sim, fx, audio, hud, vitrines, cash, builds, toScreen: (p) => toScreen(p) });
 
+  const specials = createSpecials({ scene, overlay, state, sim, fx, audio, hud, player, sun });
+
   bus.on('built', (id) => {
     const b = eco.buildDef(id);
     audio.play('upgrade');
@@ -219,6 +222,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...cash.piles.map((p) => p.hit),
       ...sim.customerHits(),
       ...builds.hits(),
+      ...specials.hits(),
       ...vitrines.map((v) => v.hit),
       ...Object.values(huts)
         .filter((h) => h.visible)
@@ -226,7 +230,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       bolle.group.children.find((c) => c.userData.tap),
     ];
   }
-  const PRIORITY = { cash: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const PRIORITY = { cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -274,6 +278,8 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'van') {
+      if (!specials.claimVan()) player.walkTo(new THREE.Vector3(0, 0, 9.4));
     } else if (tap.type === 'staff') {
       audio.play('tap');
       gsap.fromTo(huts.staff.scale, { y: 0.9 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
@@ -411,6 +417,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     time += dt;
     sim.update(dt);
     player.update(dt);
+    specials.update(dt);
     fx.update(dt);
   }
   function update(dt) {
@@ -428,7 +435,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { V3: THREE.Vector3, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, specials, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

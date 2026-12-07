@@ -17,6 +17,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   const spots = LAYOUT.spots.map(() => null);
   const seats = LAYOUT.tables.flatMap((t, ti) => t.seats.map((p) => ({ p, table: t.pos, ti, who: null })));
   const bubbleTex = Object.fromEntries(CONFIG.flavors.map((f) => [f.id, orderBubbleTexture(f.color)]));
+  const countTex = {};
+  const bubbleFor = (flavor, n) => (n > 1 ? (countTex[flavor + n] ??= orderBubbleTexture(eco.flavorDef(flavor).color, n)) : bubbleTex[flavor]);
   let spawnTimer = 0.3;
   let warmup = 2;
   let time = 0;
@@ -233,6 +235,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
   /** Klant krijgt zijn ijsje en betaalt (prijs + fooi) op de toonbank. */
   function serve(c, cone, tipFactor) {
+    // grote bestelling (bezorgfiets, raket): pas betalen bij het laatste hoorntje
+    if (c.need > 1) {
+      c.need--;
+      if (cone) cone.parent?.remove(cone);
+      c.delivered = (c.delivered || 0) + 1;
+      fx.floatText(c.p.root.position.clone().setY(2.9), t('fx.more', { n: c.need }), '#FFFFFF', 0.4);
+      fx.sprinkles(c.p.root.position.clone().setY(1.6), 6);
+      audio.play('pop');
+      if (c.bubble) c.bubble.material.map = bubbleFor(c.flavor, c.need);
+      unclaim(c);
+      return;
+    }
+    if (c.delivered) c.payMult = (c.payMult || 1) * (c.delivered + 1);
     if (cone) c.p.hold(cone);
     // combo: snel achter elkaar helpen
     combo = time - lastServe < CONFIG.combo.window ? Math.min(combo + 1, CONFIG.combo.max + 1) : 1;
@@ -399,6 +414,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     p.root.position.copy(near ? LAYOUT.entry[side].clone().add(new THREE.Vector3(side ? 1.5 : -1.5, 0, 0.4)) : opts.from ?? LAYOUT.spawn[side]);
     scene.add(p.root);
     const c = { p, state: 'toQueue', qi: q, side, flavor: null, claimedBy: null, bubble: null, spot: -1, wait: null, ...opts.extra };
+    if (opts.extra?.hat) p.addHat?.(opts.extra.hat);
     p.hit.userData.tap = { type: 'customer', c };
     customers.push(c);
     p.setPath([LAYOUT.entry[side], LAYOUT.queue[q]], () => arriveQueue(c));
@@ -449,7 +465,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     c.waitStart = time;
     c.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, -6);
     c.flavor = c.flavor ?? pickFlavor();
-    const b = spriteFrom(bubbleTex[c.flavor], 1.05);
+    const b = spriteFrom(bubbleFor(c.flavor, c.need || 1), 1.05);
     c.bubbleBase = b.scale.x;
     b.userData.tap = { type: 'customer', c };
     b.position.copy(c.p.root.position).setY(BUBBLE_Y);
@@ -595,7 +611,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       if (c.bubble) {
         let shake = 0;
         if (c.state === 'waiting' && !c.claimedBy) {
-          const k = (time - c.waitStart) / (c.patience ?? CONFIG.customers.patience);
+          const k = (time - c.waitStart) / ((c.patience ?? CONFIG.customers.patience) * (c.need > 1 ? 2.5 : 1));
           // wit → oranje → rood naarmate het geduld opraakt
           c.bubble.material.color.setRGB(1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.6);
           if (k > 0.75) shake = Math.sin(time * 40) * 0.05;
@@ -649,6 +665,11 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     releaseManual,
     playerDeliver,
     cleanTable,
+    sendAway(c) {
+      const side = c.p.root.position.x < 0 ? 0 : 1;
+      c.p.pose = 'idle';
+      c.p.setPath([LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
+    },
     setStack(api) {
       stack = api;
     },

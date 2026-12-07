@@ -76,15 +76,19 @@ export class Person {
       this.hand.scale.setScalar(inv);
     } else body.add(this.hand);
 
-    // extra's op het hoofd (koksmuts, pet)
-    const head = this.bones.head;
-    if (head && o.hat) {
+    // extra's op het hoofd (koksmuts, pet, kroon...)
+    this.addHat = (kind, color) => {
+      const head = this.bones.head;
+      if (!head) return;
+      if (this.hatObj) head.remove(this.hatObj);
       const inv = 1 / model.scale.x;
-      const hat = makeHat(o.hat, o.hatColor);
+      const hat = makeHat(kind, color);
       hat.scale.setScalar(inv);
       hat.position.set(0, 0.62 * inv, 0);
       head.add(hat);
-    }
+      this.hatObj = hat;
+    };
+    if (o.hat) this.addHat(o.hat, o.hatColor);
 
     // tikvlak (onzichtbaar, groter dan het poppetje)
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -225,6 +229,21 @@ function makeHat(kind, color) {
   if (kind === 'chef') {
     g.add(part(new THREE.CylinderGeometry(0.24, 0.22, 0.2, 16), PAL.white, 0, 0.1, 0));
     g.add(part(new THREE.SphereGeometry(0.27, 16, 10), PAL.white, 0, 0.3, 0));
+  } else if (kind === 'crown') {
+    g.add(part(new THREE.CylinderGeometry(0.24, 0.22, 0.16, 8, 1, true), 0xffc857, 0, 0.08, 0));
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      g.add(part(new THREE.ConeGeometry(0.06, 0.14, 5), 0xffc857, Math.sin(a) * 0.22, 0.22, Math.cos(a) * 0.22));
+    }
+    g.add(part(new THREE.SphereGeometry(0.05, 8, 6), 0xe8465f, 0, 0.12, 0.23));
+  } else if (kind === 'beret') {
+    const b = part(new THREE.SphereGeometry(0.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x2b2b3a, 0.04, -0.02, 0);
+    b.scale.set(1.1, 0.45, 1.1);
+    g.add(b);
+    g.add(part(new THREE.SphereGeometry(0.04, 6, 4), 0x2b2b3a, 0.04, 0.12, 0));
+  } else if (kind === 'helmet') {
+    g.add(part(new THREE.SphereGeometry(0.31, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? 0x7ec8e3, 0, -0.04, 0));
+    g.add(part(new THREE.BoxGeometry(0.5, 0.05, 0.1), 0xffffff, 0, 0.08, 0.26));
   } else if (kind === 'cap') {
     g.add(part(new THREE.SphereGeometry(0.29, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? PAL.aardbei, 0, 0, 0));
     g.add(part(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 14, 1, false, -Math.PI / 2, Math.PI), color ?? PAL.aardbei, 0, 0.02, 0.2));
