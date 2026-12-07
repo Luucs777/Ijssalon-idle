@@ -14,7 +14,7 @@ const page = `<title>IJssalon Idle</title>
 <style>${css}</style>
 <canvas id="scene"></canvas>
 <div id="hud"></div>
-<div id="loader"><div><div class="blob"></div>IJs wordt geschept…</div></div>
+<div id="loader"><div><div class="blob"></div>IJs wordt geschept…<div class="loadbar"><i id="loader-bar"></i></div></div></div>
 <script>window.__NO_SW__ = true;</script>
 <script type="module">${js}</script>
 `;

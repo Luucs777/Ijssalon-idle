@@ -1,21 +1,28 @@
 # Credits
 
+## 3D-modellen (allemaal CC0 1.0, vrij te gebruiken, ook commercieel)
+| Pakket | Maker | Gebruik |
+|---|---|---|
+| Mini Characters 1.0 | Kenney (kenney.nl) | klanten, personeel, eigenaar (met animaties) |
+| Nature Kit, Food Kit, Car Kit, Space Kit | Kenney (kenney.nl) | bomen, struiken, bloemen, eten, ijscokar, maandecor |
+| Animated Animals (kat, shiba) | Quaternius (quaternius.com) | huisdieren op het plein |
+| City Builder Bits 1.0 | Kay Lousberg (kaylousberg.com) | huizen, bankjes, lantaarns, potplanten |
+
+Licenties zijn gecontroleerd: KayKit `LICENSE.txt` ("Creative Commons Zero, CC0"),
+Kenney/Quaternius via `public/models/kenney/NOTICE.txt` (per pakket nagekeken, alleen CC0-bestanden).
+De Kenney/Quaternius-bestanden komen uit `@netforge/asset-library-files` (geoptimaliseerde GLB's, MIT-pakket, CC0-kunst).
+
 ## Code-bibliotheken
 | Bibliotheek | Licentie | Gebruik |
 |---|---|---|
-| [three.js](https://threejs.org) | MIT | 3D-weergave (incl. OutlineEffect en RoundedBoxGeometry uit de addons) |
-| [GSAP](https://gsap.com) | Standard "no charge" license (vrij te gebruiken, ook commercieel) | UI- en 3D-animaties |
-| [Howler.js](https://howlerjs.com) | MIT | Geluid afspelen |
-| [Vite](https://vite.dev) + [vite-plugin-pwa](https://vite-pwa-org.netlify.app) | MIT | Bouwen en offline (PWA) |
+| three.js | MIT | 3D (incl. OutlineEffect, GLTFLoader, SkeletonUtils, meshopt-decoder) |
+| GSAP | Standard "no charge" license | animaties |
+| Howler.js | MIT | geluid |
+| Vite + vite-plugin-pwa | MIT | bouwen en offline (PWA) |
 
 ## Lettertype
-- **Fredoka** (Google Fonts), SIL Open Font License 1.1.
+- Fredoka (Google Fonts), SIL Open Font License 1.1.
 
-## 3D-modellen, geluid en muziek
-Fase 1 gebruikt **geen externe assets**. Alle modellen (zaak, vitrines, poppetjes, mascotte Bolle, decor),
-alle geluidseffecten en het muziekje worden in code gemaakt en zijn origineel voor dit project.
-
-Gepland (alleen CC0, licentie per pakket controleren vóór gebruik en hier vermelden):
-- KayKit Restaurant Bits (Kay Lousberg), CC0
-- Kenney (Food / Furniture / City Kit / UI / Audio), CC0
-- Quaternius (geanimeerde figuurtjes), CC0
+## Zelfgemaakt
+De ijssalon zelf (toonbank, vitrines, luifel, bord), mascotte Bolle, de personeelsruimte en het kantoor,
+alle geluidseffecten en het muziekje zijn origineel voor dit project en in code gemaakt.

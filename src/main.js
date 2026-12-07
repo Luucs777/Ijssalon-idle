@@ -2,8 +2,10 @@ import './style.css';
 import { CONFIG, applyLocation } from './config.js';
 import { loadSave, writeSave, clearSave, createRoot, hydrate } from './game/save.js';
 import { LOCATIONS, locationById } from './game/locations.js';
+import * as eco from './game/economy.js';
 import { createAudio } from './audio.js';
 import { createWorld } from './world/world.js';
+import { loadAssets } from './world/assets.js';
 import { createHud } from './ui/hud.js';
 
 async function fontsReady() {
@@ -27,6 +29,9 @@ async function boot() {
   applyLocation(loc);
   const state = hydrate(root);
 
+  const bar = document.getElementById('loader-bar');
+  await loadAssets((k) => bar && (bar.style.width = Math.round(k * 100) + '%'));
+
   const audio = createAudio(state);
   const hud = createHud(state, audio);
   let world;
@@ -39,6 +44,19 @@ async function boot() {
     return;
   }
   hud.attachWorld(world);
+
+  // offline-opbrengst via de manager (A5)
+  const awaySec = (Date.now() - (root.savedAt || Date.now())) / 1000;
+  const off = eco.offlineEarnings(state, awaySec);
+  if (off.amount > 0) setTimeout(() => hud.welcomeBack(off, (amount) => eco.earn(state, amount, 'offline')), 600);
+
+  // inkomsten per seconde meten (voor offline-opbrengst)
+  let lastEarned = state.earned;
+  setInterval(() => {
+    const rate = Math.max(0, state.earned - lastEarned);
+    lastEarned = state.earned;
+    state.incomeRate = state.incomeRate * 0.97 + rate * 0.03;
+  }, 1000);
 
   const save = () => writeSave(root);
   setInterval(save, CONFIG.save.intervalSec * 1000);

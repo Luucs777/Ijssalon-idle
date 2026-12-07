@@ -7,7 +7,9 @@ import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { money, t } from '../i18n.js';
 import { PAL, OUTLINE_RGB } from './materials.js';
-import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable } from './builders.js';
+import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox } from './builders.js';
+import { upArrowTexture, spriteFrom } from './sprites.js';
+import { buildDecor, createPets } from './decor.js';
 import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
@@ -23,18 +25,20 @@ export function createWorld(canvas, state, { audio, hud }) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(PAL.sky);
+  renderer.toneMapping = THREE.NoToneMapping;
 
   const effect = new OutlineEffect(renderer, { defaultThickness: 0.0034, defaultColor: OUTLINE_RGB, defaultAlpha: 1 });
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(PAL.sky, 55, 110);
+  scene.fog = new THREE.Fog(0xbfe8f2, 60, 120);
+  scene.background = skyTexture();
   const overlay = new THREE.Scene(); // ballonnetjes en kaartjes, altijd bovenop
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 250);
 
   // licht
-  scene.add(new THREE.HemisphereLight(0xffffff, 0xf6e2cc, 1.35));
-  const sun = new THREE.DirectionalLight(0xfff1dc, 1.85);
+  scene.add(new THREE.HemisphereLight(0xe6f6ff, 0xf3d6b4, 1.45));
+  const sun = new THREE.DirectionalLight(0xfff0d6, 2.15);
   sun.position.set(6, 15, 8);
   sun.castShadow = true;
   const sc = sun.shadow.camera;
@@ -52,6 +56,9 @@ export function createWorld(canvas, state, { audio, hud }) {
   // wereld bouwen
   const plaza = buildPlaza();
   scene.add(plaza);
+  const decor = buildDecor(CONFIG.loc?.theme ?? 'village');
+  scene.add(decor);
+  const pets = createPets(scene, CONFIG.loc?.theme);
   const shop = buildShop();
   scene.add(shop.group);
   const vitrines = CONFIG.flavors.map((f, i) => {
@@ -72,6 +79,35 @@ export function createWorld(canvas, state, { audio, hud }) {
     return g;
   });
 
+  // vieze tafels (kopje + fooi)
+  const messes = LAYOUT.tables.map((tb, i) => {
+    const m = buildTableMess();
+    m.position.copy(tb.pos);
+    m.visible = !!state.dirty[i];
+    scene.add(m);
+    return m;
+  });
+  bus.on('tableDirty', (i) => {
+    messes[i].visible = true;
+    gsap.from(messes[i].scale, { x: 0.3, y: 0.3, z: 0.3, duration: 0.3, ease: 'back.out(2)' });
+  });
+  bus.on('tableClean', (i) => (messes[i].visible = false));
+
+  // personeelsruimte en kantoor: pas zichtbaar als ze gebouwd zijn
+  const huts = {};
+  for (const kind of ['staff', 'office']) {
+    const b = CONFIG.builds.find((x) => x.id === kind);
+    if (!b) continue;
+    const g = buildHut(kind);
+    g.position.set(b.pos[0], 0, b.pos[1] - 0.2);
+    g.visible = eco.isBuilt(state, kind);
+    const hit = hitbox(2.6, 2.8, 2.2, { type: kind });
+    hit.position.y = 1.2;
+    g.add(hit);
+    scene.add(g);
+    huts[kind] = g;
+  }
+
   const fx = createFx(scene, overlay);
   const cash = createCashPiles(scene);
   state.counterCash.forEach((a, i) => cash.set(i, a));
@@ -82,7 +118,11 @@ export function createWorld(canvas, state, { audio, hud }) {
     state,
     fx,
     audio,
-    ghosts: Object.fromEntries(CONFIG.builds.filter((b) => b.kind === 'table').map((b) => [b.id, () => buildTerraceTable({ ...LAYOUT.tables[b.table], pos: new THREE.Vector3() })])),
+    ghosts: {
+      ...Object.fromEntries(CONFIG.builds.filter((b) => b.kind === 'table').map((b) => [b.id, () => buildTerraceTable({ ...LAYOUT.tables[b.table], pos: new THREE.Vector3() })])),
+      staff: () => buildHut('staff'),
+      office: () => buildHut('office'),
+    },
   });
   const player = createPlayer({ state, sim, fx, audio, hud, vitrines, cash, builds, toScreen: (p) => toScreen(p) });
 
@@ -96,12 +136,19 @@ export function createWorld(canvas, state, { audio, hud }) {
       fx.confetti(g.position.clone().setY(2), 50);
       hud.toast(t('toast.builtTable'));
     }
+    if (huts[b.kind] || huts[id]) {
+      const g = huts[id];
+      g.visible = true;
+      gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: 'elastic.out(1,0.45)' });
+      fx.confetti(g.position.clone().setY(2.5), 60);
+      hud.toast(t(id === 'staff' ? 'toast.builtStaff' : 'toast.builtOffice'));
+    }
     builds.refresh();
   });
   bus.on('gotoBuild', (id) => player.walkTo(builds.center(id)));
 
   const trees = [];
-  plaza.traverse((o) => o.userData.sway !== undefined && trees.push(o));
+  decor.traverse((o) => o.userData.sway !== undefined && trees.push(o));
 
   function refreshVitrine(i) {
     const f = CONFIG.flavors[i];
@@ -170,10 +217,13 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...sim.customerHits(),
       ...builds.hits(),
       ...vitrines.map((v) => v.hit),
+      ...Object.values(huts)
+        .filter((h) => h.visible)
+        .map((h) => h.children.find((c) => c.userData.tap)),
       bolle.group.children.find((c) => c.userData.tap),
     ];
   }
-  const PRIORITY = { cash: 0, customer: 1, build: 2, vitrine: 3, bolle: 4 };
+  const PRIORITY = { cash: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -182,7 +232,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     ray.setFromCamera(ndc, camera);
     let tap = null;
     const ov = ray.intersectObjects(
-      overlay.children.filter((o) => o.userData.tap),
+      overlay.children.filter((o) => o.userData.tap && o.visible),
       false,
     );
     if (ov.length) tap = ov[0].object.userData.tap;
@@ -221,6 +271,14 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'staff') {
+      audio.play('tap');
+      gsap.fromTo(huts.staff.scale, { y: 0.9 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
+      hud.openStaff();
+    } else if (tap.type === 'office') {
+      audio.play('tap');
+      gsap.fromTo(huts.office.scale, { y: 0.9 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
+      hud.openOffice();
     } else if (tap.type === 'build') {
       audio.play('tap');
       player.walkTo(builds.center(tap.id));
@@ -279,6 +337,72 @@ export function createWorld(canvas, state, { audio, hud }) {
     return null;
   }
 
+  // groene pijlen "hier kun je iets verbeteren"
+  const arrowTex = upArrowTexture();
+  const arrows = {};
+  function arrowAt(key, pos, show) {
+    let a = arrows[key];
+    if (!a) {
+      a = arrows[key] = spriteFrom(arrowTex, 0.62);
+      a.userData.base = pos.clone();
+      overlay.add(a);
+    }
+    a.visible = show;
+    return a;
+  }
+  function updateArrows(time) {
+    vitrines.forEach((v, i) => {
+      const f = CONFIG.flavors[i];
+      const st = state.flavors[f.id];
+      const show = st.unlocked && !eco.isMaxLevel(state, f.id) && state.money >= eco.upgradeCost(state, f.id);
+      const a = arrowAt('v' + i, v.scoopTop.clone().add(new THREE.Vector3(0.75, 1.35, 0.5)), show);
+      a.position.copy(a.userData.base).setY(a.userData.base.y + Math.abs(Math.sin(time * 4 + i)) * 0.18);
+      a.userData.tap = { type: 'vitrine', index: i, id: f.id };
+    });
+    if (huts.staff) {
+      const hc = eco.hireCost(state),
+        cheapest = Math.min(hc ?? Infinity, eco.upgCost(state, 'speed') ?? Infinity, eco.upgCost(state, 'capacity') ?? Infinity);
+      const a = arrowAt('staff', huts.staff.position.clone().add(new THREE.Vector3(0, 3.6, 0.5)), huts.staff.visible && state.money >= cheapest);
+      a.position.copy(a.userData.base).setY(a.userData.base.y + Math.abs(Math.sin(time * 4)) * 0.18);
+      a.userData.tap = { type: 'staff' };
+    }
+    if (huts.office) {
+      const c = eco.managerUpgradeCost(state);
+      const a = arrowAt('office', huts.office.position.clone().add(new THREE.Vector3(0, 3.6, 0.5)), huts.office.visible && c != null && state.money >= c);
+      a.position.copy(a.userData.base).setY(a.userData.base.y + Math.abs(Math.sin(time * 4 + 1)) * 0.18);
+      a.userData.tap = { type: 'office' };
+    }
+  }
+
+  /** Schermpositie voor de wijzer bij het huidige doel. */
+  function goalTarget(g) {
+    const fi = (i) => vitrines[i];
+    switch (g.t) {
+      case 'selfServe': {
+        if (!player.stackCount) return toScreen(fi(0).scoopTop.clone().setY(2.0));
+        const c = sim.customers.find((q) => q.state === 'waiting' && player.stackHas(q.flavor));
+        return c ? toScreen(c.p.root.position.clone().setY(2.9)) : null;
+      }
+      case 'build': {
+        const b = eco.buildDef(g.id);
+        if (!b || !eco.buildAvailable(state, b)) return null;
+        return toScreen(new THREE.Vector3(b.pos[0], b.kind === 'flavor' ? 2.7 : 1.5, b.kind === 'flavor' ? -2.75 : b.pos[1]));
+      }
+      case 'level':
+        return state.money >= eco.upgradeCost(state, CONFIG.flavors[g.f].id) ? toScreen(fi(g.f).scoopTop.clone().setY(2.6)) : null;
+      case 'hire':
+      case 'staffUpg':
+        return huts.staff?.visible ? toScreen(huts.staff.position.clone().setY(4.3)) : null;
+      case 'manager':
+        return huts.office?.visible ? toScreen(huts.office.position.clone().setY(4.3)) : null;
+      case 'clean': {
+        const i = state.dirty.findIndex(Boolean);
+        return i >= 0 ? toScreen(LAYOUT.tables[i].pos.clone().setY(1.6)) : null;
+      }
+    }
+    return null;
+  }
+
   let time = 0;
   function step(dt) {
     time += dt;
@@ -291,20 +415,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     bolle.update(dt);
     cash.update(time);
     rig.update(dt, player.position);
+    pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
-    // betaalbare vitrine-kaartjes laten wiebelen
-    vitrines.forEach((v, i) => {
-      const sp = v.tag ?? v.badge;
-      if (!sp) return;
-      const f = CONFIG.flavors[i];
-      const st = state.flavors[f.id];
-      const cost = st.unlocked ? eco.upgradeCost(state, f.id) : Infinity;
-      const can = state.money >= cost && !(st.unlocked && eco.isMaxLevel(state, f.id));
-      if (!sp.userData.base) sp.userData.base = sp.scale.clone();
-      const k = can ? 1 + Math.abs(Math.sin(time * 4)) * 0.18 : 1;
-      sp.scale.set(sp.userData.base.x * k, sp.userData.base.y * k, 1);
-      sp.position.y = (st.unlocked ? 2.55 : 2.4) + (can ? Math.abs(Math.sin(time * 4)) * 0.12 : 0);
-    });
+    updateArrows(time);
 
     effect.render(scene, camera);
     renderer.autoClear = false;
@@ -312,5 +425,22 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { V3: THREE.Vector3, update, step, player, toScreen, tutorialTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+}
+
+/** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */
+function skyTexture() {
+  const c = document.createElement('canvas');
+  c.width = 4;
+  c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, '#8fd3f4');
+  gr.addColorStop(0.6, '#cdeee9');
+  gr.addColorStop(1, '#fff1d6');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 4, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

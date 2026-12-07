@@ -1,18 +1,33 @@
-// De HUD: geld, personeel-knop, vitrine-paneel, uitleg en meldingen. Gewone DOM + GSAP.
+// De HUD: geld, doelenbalk, panelen (vitrine, personeel, manager), welkom-terug, meldingen. DOM + GSAP.
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
+import * as goals from '../game/goals.js';
 import { bus } from '../bus.js';
-import { t, money } from '../i18n.js';
+import { t, money, short } from '../i18n.js';
+import { INGREDIENTS } from '../game/metadata.js';
 
-const ICON = {
+export const ICON = {
   coin: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FFC857" stroke="#5B3A29" stroke-width="3.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#E9A13B" stroke-width="3"/><path d="M14 13a9 9 0 0 1 6-3" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`,
   soundOn: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#5B3A29"/><path d="M21 11a7 7 0 0 1 0 10M24.5 7.5a12 12 0 0 1 0 17" stroke="#5B3A29" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
   soundOff: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#5B3A29"/><path d="M21 12l7 8M28 12l-7 8" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/></svg>`,
   person: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7.5" fill="#F7D2B6" stroke="#5B3A29" stroke-width="3"/><path d="M12.5 12a7.5 7.5 0 0 1 15 0z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M7 36c0-8 6-13 13-13s13 5 13 13z" fill="#8EE3D0" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><rect x="15" y="25" width="10" height="11" rx="2" fill="#FFF4DC" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
+  boot: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8h12v14l10 4v8H8V22z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M6 30h28" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><path d="M2 14h6M0 20h7" stroke="#8EE3D0" stroke-width="3" stroke-linecap="round"/></svg>`,
+  stack: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 36 20 22 26 36z" fill="#E9A955" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="18" r="6" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="10" r="5" fill="#FFF1C9" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="4" r="3.5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
+  tie: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="7" fill="#F7D2B6" stroke="#5B3A29" stroke-width="3"/><path d="M6 37c0-9 6-14 14-14s14 5 14 14z" fill="#5B3A29"/><path d="M17 23h6l-1 4 2 9-4 3-4-3 2-9z" fill="#FF8FB1" stroke="#fff" stroke-width="1.5"/></svg>`,
+  clock: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#5B3A29" stroke-width="3.5"/><path d="M20 11v10l7 4" stroke="#5B3A29" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`,
   close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#5B3A29" stroke-width="3.2" stroke-linecap="round"/></svg>`,
   arrow: `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 56 6 30h11V4h14v26h11z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/></svg>`,
+  star: (on) =>
+    `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${on ? '#FFC857' : '#E9DCC7'}" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  sprinkle: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3.5"/><path d="M12 14l5 2M23 11l2 5M14 24l2 5M24 22l5 2M19 19l1 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
 };
+
+/** Klein icoontje voor een ingrediënt (gekleurd bolletje met glans). */
+export function ingIcon(id) {
+  const c = INGREDIENTS.find((x) => x.id === id)?.color ?? '#ccc';
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="14" fill="${c}" stroke="#5B3A29" stroke-width="3.5"/><circle cx="15" cy="16" r="4" fill="#fff" opacity=".7"/></svg>`;
+}
 
 const hexCss = (c) => '#' + c.toString(16).padStart(6, '0');
 
@@ -21,16 +36,21 @@ export function createHud(state, audio) {
   root.innerHTML = `
     <div class="top">
       <div class="money" id="money-pill"><span class="coin">${ICON.coin}</span><b id="money">${money(state.money)}</b></div>
-      <button class="round-btn" id="mute" aria-label=""></button>
+      <div class="top-right">
+        <div class="pill small" id="sprinkle-pill" hidden><span class="ic">${ICON.sprinkle}</span><b id="sprinkles">0</b></div>
+        <button class="round-btn" id="mute" aria-label=""></button>
+      </div>
     </div>
-    <div class="tip" id="tip" hidden><span class="tip-bolle"><i></i><i></i></span><span id="tip-text"></span></div>
-    <div class="bottom">
-      <button class="hire" id="hire">
-        <span class="hire-ic">${ICON.person}</span>
-        <span class="hire-txt"><b id="hire-title"></b><small id="hire-sub"></small></span>
-        <span class="hire-price" id="hire-price"></span>
-      </button>
-    </div>
+    <button class="goal" id="goal">
+      <span class="goal-stars" id="goal-stars"></span>
+      <span class="goal-main">
+        <span class="goal-text" id="goal-text"></span>
+        <span class="goal-bar"><i id="goal-fill"></i><em id="goal-count"></em></span>
+      </span>
+      <span class="goal-reward" id="goal-reward"></span>
+    </button>
+    <div class="hint" id="hint" hidden></div>
+    <nav class="nav" id="nav"></nav>
     <div class="stick" id="stick" hidden><span class="stick-knob" id="stick-knob"></span></div>
     <div class="pointer" id="pointer" hidden><span class="ring"></span><span class="arrow">${ICON.arrow}</span></div>
     <div class="scrim" id="scrim" hidden></div>
@@ -43,6 +63,7 @@ export function createHud(state, audio) {
       <div id="sheet-body"></div>
       <button class="buy" id="sheet-buy"></button>
     </section>
+    <div class="modal" id="modal" hidden role="dialog" aria-modal="true"></div>
     <div class="toasts" id="toasts"></div>
   `;
 
@@ -50,17 +71,16 @@ export function createHud(state, audio) {
   const moneyEl = $('money');
   const shown = { v: state.money };
   let world = null;
-  let sheetId = null;
+  let sheet = null; // { kind: 'vitrine' | 'staff' | 'office' | custom, id? }
   let buyChoice = 1;
 
-  /* ---- geld ---- */
+  /* ---------------- geld ---------------- */
   function renderMoney() {
     moneyEl.textContent = money(shown.v);
   }
   let refreshT = 0;
   bus.on('money', (v, delta, src) => {
     if (src === 'build') {
-      // geld stroomt in een bouwplek: teller direct mee laten lopen
       gsap.killTweensOf(shown);
       shown.v = v;
       renderMoney();
@@ -75,25 +95,10 @@ export function createHud(state, audio) {
     }
   });
 
-  /* ---- joystick (verschijnt waar je duim is) ---- */
-  function showStick(origin, cur) {
-    const el = $('stick');
-    el.hidden = false;
-    el.style.transform = `translate(${origin.x}px, ${origin.y}px)`;
-    const dx = cur.x - origin.x,
-      dy = cur.y - origin.y;
-    const len = Math.hypot(dx, dy),
-      k = Math.min(1, 46 / Math.max(len, 1));
-    $('stick-knob').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
-  }
-  function hideStick() {
-    $('stick').hidden = true;
-  }
-
-  function flyCoins(from, n) {
-    const pill = $('money-pill').querySelector('.coin').getBoundingClientRect();
-    const tx = pill.left + pill.width / 2,
-      ty = pill.top + pill.height / 2;
+  function flyCoins(from, n, to = '#money-pill .coin') {
+    const target = root.querySelector(to).getBoundingClientRect();
+    const tx = target.left + target.width / 2,
+      ty = target.top + target.height / 2;
     for (let i = 0; i < n; i++) {
       const c = document.createElement('span');
       c.className = 'fly-coin';
@@ -113,7 +118,7 @@ export function createHud(state, audio) {
     }
   }
 
-  /* ---- geluid ---- */
+  /* ---------------- geluid ---------------- */
   function renderMute() {
     $('mute').innerHTML = state.muted ? ICON.soundOff : ICON.soundOn;
     $('mute').setAttribute('aria-label', state.muted ? t('hud.soundOff') : t('hud.soundOn'));
@@ -125,50 +130,116 @@ export function createHud(state, audio) {
   });
   renderMute();
 
-  /* ---- personeel ---- */
-  $('hire').addEventListener('click', () => {
-    const cost = eco.hireCost(state);
-    if (cost == null) return;
-    if (eco.hireWorker(state)) {
-      audio.play('hire');
-      toast(t('toast.hired'));
-      gsap.fromTo('#hire', { scale: 0.9 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1,0.4)' });
-    } else {
-      audio.play('nope');
-      gsap.fromTo('#hire', { x: -8 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
-      toast(t('toast.notEnough'));
+  /* ---------------- doelenbalk (A6) ---------------- */
+  let goalWasDone = false;
+  function goalText(g) {
+    const fid = (i) => t('flavor.' + CONFIG.flavors[i]?.id);
+    const b = (id) => t('build.' + (eco.buildDef(id)?.kind === 'flavor' ? 'flavor' : id), { flavor: fid(eco.buildDef(id)?.flavorIndex ?? 0) });
+    switch (g.t) {
+      case 'selfServe':
+        return t('goal.selfServe', { n: g.n });
+      case 'serve':
+        return t('goal.serve', { n: short(g.n) });
+      case 'sell':
+        return t('goal.sell', { n: g.n, flavor: fid(g.f) });
+      case 'build':
+        return t('goal.build', { what: b(g.id) });
+      case 'level':
+        return t('goal.level', { flavor: fid(g.f), n: g.n });
+      case 'hire':
+        return t('goal.hire', { n: g.n });
+      case 'clean':
+        return t('goal.clean', { n: g.n });
+      case 'staffUpg':
+        return t('goal.staffUpg.' + g.id, { n: g.n });
+      case 'manager':
+        return t('goal.manager', { n: g.n });
+      case 'earn':
+        return t('goal.earn', { amount: money(g.n * CONFIG.mult) });
+      case 'stat':
+        return t('goal.stat.' + g.key, { n: g.n });
     }
+    return '';
+  }
+  function rewardHtml(r) {
+    const parts = [];
+    if (r.money) parts.push(`<span class="rw">${ICON.coin}${short(r.money)}</span>`);
+    if (r.ing) for (const [k, v] of Object.entries(r.ing)) parts.push(`<span class="rw">${ingIcon(k)}${v}</span>`);
+    if (r.sprinkles) parts.push(`<span class="rw">${ICON.sprinkle}${r.sprinkles}</span>`);
+    return parts.join('');
+  }
+  function renderGoal() {
+    const g = goals.currentGoal(state);
+    const stars = goals.starsOf(state);
+    $('goal-stars').innerHTML = [1, 2, 3].map((i) => ICON.star(i <= stars)).join('');
+    if (!g) {
+      $('goal-text').textContent = t('goal.allDone');
+      $('goal-fill').style.width = '100%';
+      $('goal-count').textContent = '';
+      $('goal-reward').innerHTML = '';
+      $('goal').classList.remove('done');
+      return;
+    }
+    const p = goals.goalProgress(state, g);
+    const done = p.cur >= p.target;
+    $('goal-text').textContent = goalText(g);
+    $('goal-fill').style.width = Math.min(100, (p.cur / p.target) * 100) + '%';
+    $('goal-count').textContent = p.target > 1 ? `${short(Math.min(p.cur, p.target))} / ${short(p.target)}` : '';
+    $('goal-reward').innerHTML = done ? `<b class="claim">${t('goal.claim')}</b>` : rewardHtml(goals.rewardOf(g));
+    $('goal').classList.toggle('done', done);
+    if (done && !goalWasDone) {
+      audio.play('order');
+      gsap.fromTo('#goal', { scale: 0.94 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' });
+    }
+    goalWasDone = done;
+    // korte uitleg bij de eerste doelen
+    const hint = state.G.tutorial < 2 && state.goal === 0 ? t('hint.move') : state.goal === 1 && !eco.isBuilt(state, 'tafel1') ? t('hint.build') : '';
+    $('hint').hidden = !hint;
+    $('hint').textContent = hint;
+  }
+  $('goal').addEventListener('click', () => {
+    if (!goals.goalDone(state)) {
+      gsap.fromTo('#goal', { x: -5 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' });
+      return;
+    }
+    const r = $('goal').getBoundingClientRect();
+    const rw = goals.claimGoal(state);
+    if (!rw) return;
+    audio.play('upgrade');
+    flyCoins({ x: r.left + r.width * 0.8, y: r.top + r.height / 2 }, 10);
+    if (rw.ing) toast(t('toast.ingredients'));
+    renderGoal();
   });
+  bus.on('goal', (n, r, newStars) => {
+    if (newStars) celebrateStars(newStars);
+  });
+  bus.on('playerServed', () => eco.setTutorial(state, 2));
 
-  function renderHire() {
-    const cost = eco.hireCost(state);
-    const max = eco.maxWorkers();
-    $('hire-sub').textContent = t('hud.staff', { n: state.workers, max });
-    if (cost == null) {
-      $('hire-title').textContent = t('hud.hireFull');
-      $('hire-price').textContent = '✓';
-      $('hire').disabled = true;
-      $('hire').classList.remove('can');
-    } else {
-      $('hire-title').textContent = t('hud.hire');
-      $('hire-price').textContent = money(cost);
-      $('hire').disabled = false;
-      $('hire').classList.toggle('can', state.money >= cost);
-    }
+  function celebrateStars(n) {
+    openModal(`
+      <div class="modal-card stars-card">
+        <div class="big-stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}">${ICON.star(i <= n)}</span>`).join('')}</div>
+        <h2>${t(n === 3 ? 'stars.complete' : 'stars.title', { n })}</h2>
+        <p>${t(n === 3 ? 'stars.completeText' : 'stars.text', { loc: t('loc.' + CONFIG.loc.id) })}</p>
+        <button class="buy can" data-close>${t('stars.ok')}</button>
+      </div>`);
+    gsap.from('.big-stars span.on', { scale: 0, rotate: -90, duration: 0.6, stagger: 0.15, ease: 'back.out(2.5)' });
+    audio.play('hire');
   }
 
-  /* ---- vitrine-paneel ---- */
-  function openVitrine(id) {
-    sheetId = id;
+  /* ---------------- panelen ---------------- */
+  function openSheet(s) {
+    sheet = s;
     renderSheet();
     $('sheet').hidden = false;
     $('scrim').hidden = false;
     gsap.fromTo('#sheet', { yPercent: 110 }, { yPercent: 0, duration: 0.4, ease: 'back.out(1.2)' });
     gsap.fromTo('#scrim', { opacity: 0 }, { opacity: 1, duration: 0.25 });
   }
+  const openVitrine = (id) => openSheet({ kind: 'vitrine', id });
   function closeSheet() {
-    if (!sheetId) return;
-    sheetId = null;
+    if (!sheet) return;
+    sheet = null;
     gsap.to('#sheet', { yPercent: 110, duration: 0.25, ease: 'power2.in', onComplete: () => ($('sheet').hidden = true) });
     gsap.to('#scrim', { opacity: 0, duration: 0.25, onComplete: () => ($('scrim').hidden = true) });
   }
@@ -176,21 +247,34 @@ export function createHud(state, audio) {
   $('scrim').addEventListener('click', closeSheet);
 
   function renderSheet() {
-    if (!sheetId) return;
-    const id = sheetId;
+    if (!sheet) return;
+    if (sheet.kind === 'vitrine') return renderVitrine(sheet.id);
+    if (sheet.kind === 'staff') return renderStaff();
+    if (sheet.kind === 'office') return renderOffice();
+    if (sheet.render) return sheet.render($('sheet-body'), { $, closeSheet, refresh });
+  }
+
+  function setHead(title, sub, swatchCss, iconHtml = '') {
+    $('sheet-title').textContent = title;
+    $('sheet-sub').textContent = sub;
+    $('sheet-swatch').style.background = swatchCss;
+    $('sheet-swatch').innerHTML = iconHtml;
+  }
+
+  function renderVitrine(id) {
     const f = eco.flavorDef(id);
     const st = state.flavors[id];
     const name = t('flavor.' + id);
-    $('sheet-swatch').style.background = hexCss(f.color);
-    $('sheet-title').textContent = name;
+    setHead(name, '', hexCss(f.color));
     const buy = $('sheet-buy');
+    buy.hidden = false;
     if (!st.unlocked) {
       $('sheet-sub').textContent = t('sheet.newFlavor');
       const b = eco.buildForFlavor(id);
       const left = b ? Math.ceil(b.cost - eco.buildPaid(state, b.id)) : f.unlockCost;
       const avail = b ? eco.buildAvailable(state, b) : true;
       $('sheet-body').innerHTML = `<p class="sheet-text">${avail ? t('sheet.lockedText', { flavor: name }) : t('sheet.lockedLater')}</p>
-        <div class="stats"><div><span>${t('sheet.price')}</span><b>${money(eco.priceAtLevel(id, 1))}</b></div></div>`;
+        <div class="stats"><div><span>${t('sheet.price')}</span><b>${money(eco.priceAtLevel(id, 1, state))}</b></div></div>`;
       buy.innerHTML = `<span>${t('sheet.goto')}</span><b>${money(left)}</b>`;
       buy.disabled = !avail;
       buy.classList.toggle('can', avail);
@@ -242,9 +326,69 @@ export function createHud(state, audio) {
     }
   }
 
+  // rij met icoon, titel, uitleg en koopknop
+  function row({ icon, title, sub, cost, action, done, doneText }) {
+    const can = !done && cost != null && state.money >= cost;
+    return `<div class="row">
+      <span class="row-ic">${icon}</span>
+      <span class="row-txt"><b>${title}</b><small>${sub}</small></span>
+      ${done ? `<span class="row-done">${doneText ?? '✓'}</span>` : `<button class="row-buy ${can ? 'can' : ''}" data-act="${action}">${money(cost)}</button>`}
+    </div>`;
+  }
+
+  function renderStaff() {
+    setHead(t('staff.title'), t('staff.sub'), '#FFF0C8', ICON.person);
+    $('sheet-buy').hidden = true;
+    const hc = eco.hireCost(state);
+    const sp = eco.upgLevel(state, 'speed'),
+      ca = eco.upgLevel(state, 'capacity');
+    $('sheet-body').innerHTML = `<div class="rows">
+      ${row({ icon: ICON.person, title: t('staff.hire'), sub: t('staff.hireSub', { n: state.workers, max: eco.maxWorkers() }), cost: hc, action: 'hire', done: hc == null, doneText: t('staff.full') })}
+      ${row({ icon: ICON.boot, title: t('staff.speed', { n: sp }), sub: t('staff.speedSub', { p: Math.round(CONFIG.staff.upgrades.speed.perLevel * 100) }), cost: eco.upgCost(state, 'speed'), action: 'speed', done: eco.upgCost(state, 'speed') == null, doneText: t('staff.max') })}
+      ${row({ icon: ICON.stack, title: t('staff.capacity', { n: eco.playerCapacity(state) }), sub: t('staff.capacitySub', { w: eco.workerCapacity(state) }), cost: eco.upgCost(state, 'capacity'), action: 'capacity', done: eco.upgCost(state, 'capacity') == null, doneText: t('staff.max') })}
+    </div>`;
+    bindRows();
+  }
+
+  function renderOffice() {
+    setHead(t('office.title'), t('office.sub', { n: state.managerLvl }), '#D8F0F7', ICON.tie);
+    $('sheet-buy').hidden = true;
+    const c = eco.managerUpgradeCost(state);
+    const nextLvl = state.managerLvl + 1;
+    const capNext = CONFIG.manager.capHours[nextLvl - 1];
+    $('sheet-body').innerHTML = `
+      <p class="sheet-text">${t('office.text')}</p>
+      <div class="stats">
+        <div><span>${t('office.cap')}</span><b>${t('office.hours', { n: eco.managerCapHours(state) })}${c != null ? ` <em>→ ${t('office.hours', { n: capNext + eco.starLevel(state.G, 'offline') })}</em>` : ''}</b></div>
+        <div><span>${t('office.eff')}</span><b>${Math.round(eco.managerEfficiency(state) * 100)}%${c != null ? ` <em>→ ${Math.round(CONFIG.manager.efficiency[nextLvl - 1] * 100)}%</em>` : ''}</b></div>
+      </div>
+      <div class="rows">${row({ icon: ICON.clock, title: t('office.upgrade'), sub: t('office.upgradeSub'), cost: c, action: 'manager', done: c == null, doneText: t('staff.max') })}</div>`;
+    bindRows();
+  }
+
+  function bindRows() {
+    $('sheet-body')
+      .querySelectorAll('[data-act]')
+      .forEach((b) =>
+        b.addEventListener('click', () => {
+          const a = b.dataset.act;
+          const ok = a === 'hire' ? eco.hireWorker(state) : a === 'manager' ? eco.upgradeManager(state) : eco.buyStaffUpgrade(state, a);
+          if (ok) {
+            audio.play(a === 'hire' ? 'hire' : 'upgrade');
+            if (a === 'hire') toast(t('toast.hired'));
+            renderSheet();
+          } else {
+            audio.play('nope');
+            gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
+            toast(t('toast.notEnough'));
+          }
+        }),
+      );
+  }
+
   $('sheet-buy').addEventListener('click', () => {
-    const id = sheetId;
-    if (!id) return;
+    if (sheet?.kind !== 'vitrine') return;
+    const id = sheet.id;
     const name = t('flavor.' + id);
     if ($('sheet-buy').dataset.action === 'goto') {
       const b = eco.buildForFlavor(id);
@@ -255,7 +399,7 @@ export function createHud(state, audio) {
     }
     const ok = eco.upgradeFlavor(state, id, +$('sheet-buy').dataset.n || 1);
     if (ok) {
-      toast(state.flavors[id].level > 1 ? t('toast.upgraded', { flavor: name, n: state.flavors[id].level }) : t('toast.unlocked', { flavor: name }));
+      toast(t('toast.upgraded', { flavor: name, n: state.flavors[id].level }));
       gsap.fromTo('#sheet-buy', { scale: 0.92 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1,0.4)' });
       renderSheet();
     } else {
@@ -265,7 +409,48 @@ export function createHud(state, audio) {
     }
   });
 
-  /* ---- meldingen ---- */
+  /* ---------------- modaal venster ---------------- */
+  function openModal(html, onClose) {
+    const m = $('modal');
+    m.innerHTML = html;
+    m.hidden = false;
+    gsap.fromTo(m.firstElementChild, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)' });
+    const close = () => {
+      gsap.to(m.firstElementChild, { scale: 0.85, opacity: 0, duration: 0.2, onComplete: () => (m.hidden = true) });
+      onClose?.();
+    };
+    m.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+    return { el: m, close };
+  }
+
+  /** Welkom terug met offline-opbrengst (A5). x2 is een plaatshouder voor een vrijwillige beloningsvideo. */
+  function welcomeBack(res, onClaim) {
+    const hours = Math.floor(res.seconds / 3600),
+      mins = Math.floor((res.seconds % 3600) / 60);
+    const away = hours ? t('welcome.hm', { h: hours, m: mins }) : t('welcome.m', { m: Math.max(1, mins) });
+    const m = openModal(`
+      <div class="modal-card welcome">
+        <div class="bag"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 18h24l-6 10H34z" fill="#C98535" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/><path d="M34 28h12c14 6 22 18 22 30 0 10-8 14-28 14S12 68 12 58c0-12 8-24 22-30z" fill="#E9A955" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/><text x="40" y="62" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="24" fill="#5B3A29">€</text></svg></div>
+        <h2>${t('welcome.title')}</h2>
+        <p>${t('welcome.text', { away })}${res.capped ? ' ' + t('welcome.capped') : ''}</p>
+        <div class="welcome-amount">${money(res.amount)}</div>
+        <button class="buy can" id="wb-double"><span>${t('welcome.double')}</span><b>${money(res.amount * 2)}</b></button>
+        <small class="later">${t('welcome.videoLater')}</small>
+        <button class="buy" id="wb-claim"><span>${t('welcome.claim')}</span><b>${money(res.amount)}</b></button>
+      </div>`);
+    gsap.fromTo('.bag', { y: -30, rotate: -10 }, { y: 0, rotate: 0, duration: 0.8, ease: 'bounce.out' });
+    const claim = (mult) => {
+      const r = $('wb-claim').getBoundingClientRect();
+      onClaim(res.amount * mult);
+      flyCoins({ x: r.left + r.width / 2, y: r.top }, 12);
+      audio.play('cash');
+      m.close();
+    };
+    $('wb-double').addEventListener('click', () => claim(2));
+    $('wb-claim').addEventListener('click', () => claim(1));
+  }
+
+  /* ---------------- meldingen ---------------- */
   function toast(msg) {
     const el = document.createElement('div');
     el.className = 'toast';
@@ -276,63 +461,66 @@ export function createHud(state, audio) {
     while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
   }
 
-  /* ---- uitleg ---- */
-  const TIP_KEYS = ['tut.serve', 'tut.collect', 'tut.build', 'tut.upgrade'];
-  let tipStep = -1;
-  bus.on('playerServed', () => state.tutorial === 0 && eco.setTutorial(state, 1));
-  bus.on('counterCash', (_, amount, delta) => {
-    if (delta < 0 && state.tutorial === 1) eco.setTutorial(state, 2);
-  });
-  bus.on('built', () => eco.setTutorial(state, 3));
-  bus.on('upgrade', () => eco.setTutorial(state, 4));
-
-  function tipVisibleFor(step) {
-    if (step === 1) return state.counterCash.some((a) => a > 0);
-    if (step === 2) return CONFIG.builds.some((b) => eco.buildAvailable(state, b)) && state.money >= 5;
-    if (step === 3) return !!world?.tutorialTarget(3);
-    return step < TIP_KEYS.length;
+  /* ---------------- joystick ---------------- */
+  function showStick(origin, cur) {
+    const el = $('stick');
+    el.hidden = false;
+    el.style.transform = `translate(${origin.x}px, ${origin.y}px)`;
+    const dx = cur.x - origin.x,
+      dy = cur.y - origin.y;
+    const len = Math.hypot(dx, dy),
+      k = Math.min(1, 46 / Math.max(len, 1));
+    $('stick-knob').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  }
+  function hideStick() {
+    $('stick').hidden = true;
   }
 
-  function updateTip() {
-    const step = state.tutorial;
-    const want = step < TIP_KEYS.length && tipVisibleFor(step) ? step : -1;
-    if (want !== tipStep) {
-      tipStep = want;
-      if (want < 0) {
-        gsap.to('#tip', { opacity: 0, y: -8, duration: 0.2, onComplete: () => ($('tip').hidden = true) });
-      } else {
-        $('tip-text').textContent = t(TIP_KEYS[want]);
-        $('tip').hidden = false;
-        gsap.fromTo('#tip', { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'back.out(2)' });
-      }
-    }
-    // wijzer
+  /* ---------------- wijzer naar het doel ---------------- */
+  function updatePointer() {
+    const g = goals.currentGoal(state);
     let target = null;
-    if (tipStep >= 0 && world) target = world.tutorialTarget(tipStep);
+    if (g && world && !goals.goalDone(state) && state.goalsClaimed < 12) target = world.goalTarget(g);
     const ptr = $('pointer');
-    if (target && !sheetId) {
+    if (target && !sheet && $('modal').hidden) {
       ptr.hidden = false;
       ptr.style.transform = `translate(${target.x}px, ${target.y}px)`;
     } else ptr.hidden = true;
   }
 
   function refresh() {
-    renderHire();
-    if (sheetId) renderSheet();
+    if (sheet) renderSheet();
+    $('sprinkle-pill').hidden = !state.G.sprinkles;
+    $('sprinkles').textContent = short(state.G.sprinkles);
   }
   refresh();
+  renderGoal();
 
+  let goalT = 0;
   return {
     attachWorld(w) {
       world = w;
     },
     flyCoins,
     openVitrine,
+    openStaff: () => openSheet({ kind: 'staff' }),
+    openOffice: () => openSheet({ kind: 'office' }),
+    openSheet,
+    closeSheet,
+    openModal,
+    welcomeBack,
     showStick,
     hideStick,
     toast,
-    update() {
-      updateTip();
+    refresh,
+    nav: $('nav'),
+    update(dt) {
+      goalT -= dt;
+      if (goalT <= 0) {
+        goalT = 0.2;
+        renderGoal();
+      }
+      updatePointer();
     },
   };
 }

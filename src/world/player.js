@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
-import { LAYOUT, route, WALK_BOUNDS, OBSTACLE_BOXES, OBSTACLE_CIRCLES } from './layout.js';
+import { LAYOUT, route, WALK_BOUNDS, OBSTACLE_BOXES, OBSTACLE_BOXES_EXTRA, OBSTACLE_CIRCLES } from './layout.js';
 import { makeCone } from './characters.js';
 
 export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, builds, toScreen }) {
@@ -85,7 +85,7 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
   function collide() {
     const r = P.radius;
     for (let it = 0; it < 2; it++) {
-      for (const [x1, x2, z1, z2] of OBSTACLE_BOXES) {
+      for (const [x1, x2, z1, z2] of [...OBSTACLE_BOXES, ...OBSTACLE_BOXES_EXTRA]) {
         const cx = THREE.MathUtils.clamp(pos.x, x1, x2),
           cz = THREE.MathUtils.clamp(pos.z, z1, z2);
         const dx = pos.x - cx,
@@ -152,7 +152,7 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
       }
       const before = pos.clone();
       if (dir) {
-        const speed = P.walkSpeed * (sim.isBoosted() ? CONFIG.tap.boostWalk : 1);
+        const speed = P.walkSpeed * eco.walkMult(state) * (sim.isBoosted() ? CONFIG.tap.boostWalk : 1);
         pos.addScaledVector(dir, speed * mag * dt);
         collide();
         p.face(dir.x, dir.z, dt);
@@ -192,7 +192,7 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
       const fid = CONFIG.flavors[i].id;
       if (state.flavors[fid].unlocked && Math.hypot(sp.x - pos.x, sp.z - pos.z) < P.scoopRadius) atVitrine = i;
     });
-    if (atVitrine >= 0 && stack.length < P.capacity && !moving) {
+    if (atVitrine >= 0 && stack.length < eco.playerCapacity(state) && !moving) {
       const fid = CONFIG.flavors[atVitrine].id;
       lastInput = time; // bezig met scheppen telt als zelf spelen
       p.pose = 'scoop';
@@ -229,6 +229,13 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
 
     // 3) geld oppakken
     pickupCash();
+
+    // 4) vieze tafel afruimen door erlangs te lopen
+    state.dirty.forEach((d, i) => {
+      if (!d) return;
+      const tp = LAYOUT.tables[i].pos;
+      if (Math.hypot(tp.x - pos.x, tp.z - pos.z) < P.cleanRadius && sim.cleanTable(i)) lastInput = time;
+    });
   }
 
   function pickupCash() {

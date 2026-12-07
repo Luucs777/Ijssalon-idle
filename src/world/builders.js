@@ -73,40 +73,12 @@ export function buildPlaza() {
   curb.position.y = 0.002;
   g.add(curb);
 
-  // bomen, lantaarns, plantenbakken, huizen
-  const trees = [
-    [-8.2, -1.2, 1.15],
-    [8.4, -0.6, 1.0],
-    [-10.5, 4.5, 1.3],
-    [10.6, 5.5, 1.2],
-    [-9.6, 10.5, 1.1],
-    [9.8, 11.2, 1.25],
-    [-13, -3, 1.4],
-    [13.5, -2, 1.3],
-    [-12.5, 8, 1.0],
-    [12.8, 9, 0.95],
-  ];
-  for (const [x, z, s] of trees) g.add(buildTree(x, z, s));
-
-  for (const x of [-7.2, 7.2]) g.add(buildLamp(x, 7.6));
+  // plantenbakken (de rest van de aankleding komt uit decor.js)
   for (const [x, z, c] of [
     [-7.6, 1.6, PAL.aardbei],
     [7.6, 1.6, PAL.mango],
-    [-3.2, 11.6, PAL.lilac],
-    [3.2, 11.6, PAL.aardbei],
   ])
     g.add(buildPlanter(x, z, c));
-
-  // dorpshuisjes achter en naast de zaak
-  const houses = [
-    { x: -8.6, z: -6.2, w: 3.6, h: 3.4, d: 3.2, c: 0xffd9a0, roof: PAL.aardbeiDark },
-    { x: -12.6, z: -5.6, w: 3.4, h: 4.2, d: 3.2, c: 0xbfe6f2, roof: PAL.choc },
-    { x: 8.8, z: -6.4, w: 3.8, h: 4.0, d: 3.2, c: 0xd8f0c8, roof: 0xc0603c },
-    { x: 12.9, z: -5.4, w: 3.2, h: 3.2, d: 3.2, c: 0xf6d2e2, roof: PAL.choc },
-    { x: -3.2, z: -8.4, w: 4.2, h: 5.0, d: 3.0, c: 0xfff0c8, roof: 0xc0603c },
-    { x: 3.4, z: -8.6, w: 4.0, h: 4.4, d: 3.0, c: 0xe6dcf8, roof: PAL.aardbeiDark },
-  ];
-  for (const h of houses) g.add(buildHouse(h));
 
   return g;
 }
@@ -374,19 +346,21 @@ export function buildVitrine(index, flavor) {
   body.add(tubs);
   const tubMat = toon(PAL.steel);
   const scoopMat = toon(flavor.color);
+  const scoopLight = toon(new THREE.Color(flavor.color).lerp(new THREE.Color(0xffffff), 0.35).getHex());
   const tubGeo = rbox(0.42, 0.14, 0.7, 0.03, 2);
-  const domeGeo = new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  const domeGeo = new THREE.SphereGeometry(0.24, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   const tubList = [];
   for (let i = 0; i < 4; i++) {
     const t = new THREE.Group();
     t.position.x = -0.66 + i * 0.44;
     t.add(M(tubGeo, tubMat, 0, 0, 0));
-    const dome = M(domeGeo, scoopMat, 0, 0.06, 0);
-    dome.scale.set(0.95, 0.95, 1.5);
+    const dome = M(domeGeo, i % 2 ? scoopLight : scoopMat, 0, 0.06, 0);
+    dome.scale.set(0.9, 1.1, 1.45);
     t.add(dome);
-    // losse bolletjes bovenop: volle bak
-    t.add(M(new THREE.SphereGeometry(0.12, 12, 10), scoopMat, 0.03, 0.22, 0.12));
-    t.add(M(new THREE.SphereGeometry(0.1, 12, 10), scoopMat, -0.05, 0.2, -0.16));
+    // golvende bolletjes bovenop: een volle, romige bak
+    t.add(M(new THREE.SphereGeometry(0.14, 14, 10), scoopMat, 0.03, 0.26, 0.14));
+    t.add(M(new THREE.SphereGeometry(0.12, 14, 10), scoopLight, -0.05, 0.24, -0.15));
+    t.add(M(new THREE.SphereGeometry(0.1, 12, 10), scoopMat, 0.06, 0.3, -0.02));
     // ijsschep in de bak
     const sp = M(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6), toon(PAL.steel), 0.1, 0.32, -0.05);
     sp.rotation.z = 0.5;
@@ -444,7 +418,7 @@ export function buildVitrine(index, flavor) {
 
   // zichtbaar beter bij elke mijlpaal (10/25/50/75/100); daartussen vullen de bakken zich
   function setLevel(level) {
-    tubList.forEach((t, i) => (t.visible = i < Math.min(4, 1 + Math.floor(level / 4))));
+    tubList.forEach((t, i) => (t.visible = i < Math.min(4, 2 + Math.floor(level / 5))));
     trim.visible = level >= 10;
     lights.visible = level >= 25;
     topper.visible = level >= 50;
@@ -473,8 +447,11 @@ export function buildVitrine(index, flavor) {
     scoopTop: new THREE.Vector3(VITRINE_X[index], 1.45, VITRINE_Z + 0.1),
     setLevel,
     setLocked(locked) {
-      cloth.visible = locked;
-      body.visible = !locked;
+      // nog niet gekocht: lege vitrine (geen doek meer), het bouwvak toont de prijs
+      cloth.visible = false;
+      body.visible = true;
+      tubs.visible = !locked;
+      glass.material.opacity = locked ? 0.45 : 0.28;
     },
     refreshSprites(overlay, { locked, level, cost, moneyText }) {
       if (badge) {

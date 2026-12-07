@@ -15,6 +15,9 @@
   --safe-r: env(safe-area-inset-right, 0px);
   color-scheme: light;
 }
+[hidden] {
+  display: none !important;
+}
 * {
   box-sizing: border-box;
 }
@@ -573,4 +576,327 @@ button:focus-visible {
 .seg button[aria-pressed='true'] {
   background: var(--aardbei);
   color: #fff;
+}
+.loadbar {
+  width: 180px;
+  height: 12px;
+  margin: 12px auto 0;
+  border: 3px solid var(--choc);
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+}
+.loadbar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--aardbei);
+  transition: width 0.2s;
+}
+
+/* ---- top rechts ---- */
+.top-right {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.pill.small {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--vanille);
+  border: 3px solid var(--choc);
+  border-radius: 999px;
+  padding: 2px 12px 2px 3px;
+  box-shadow: 0 3px 0 var(--choc);
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.pill.small .ic {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+.pill.small svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- doelenbalk ---- */
+.goal {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(var(--safe-t) + 70px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 24px), 440px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px 7px 8px;
+  background: #fff;
+  border: 3px solid var(--choc);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--choc);
+  text-align: left;
+}
+.goal.done {
+  background: var(--mint);
+  animation: goalpulse 1.1s ease-in-out infinite;
+}
+@keyframes goalpulse {
+  50% {
+    box-shadow: 0 4px 0 var(--choc), 0 0 0 6px rgba(142, 227, 208, 0.5);
+  }
+}
+.goal-stars {
+  display: flex;
+  flex: none;
+}
+.goal-stars svg {
+  width: 20px;
+  height: 20px;
+  margin-right: -3px;
+}
+.goal-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.goal-text {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 1.15;
+}
+.goal-bar {
+  position: relative;
+  height: 14px;
+  border-radius: 8px;
+  background: #f1e6d6;
+  border: 2px solid var(--choc);
+  overflow: hidden;
+}
+.goal-bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--mango);
+  transition: width 0.3s;
+}
+.goal-bar em {
+  position: absolute;
+  inset: 0;
+  font-style: normal;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 10px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.goal-reward {
+  flex: none;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.goal-reward .rw {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.goal-reward svg {
+  width: 20px;
+  height: 20px;
+}
+.goal-reward .claim {
+  background: var(--aardbei);
+  color: #fff;
+  border: 2.5px solid var(--choc);
+  border-radius: 12px;
+  padding: 6px 10px;
+  font-size: 0.95rem;
+}
+.hint {
+  position: absolute;
+  top: calc(var(--safe-t) + 140px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 40px), 400px);
+  background: rgba(91, 58, 41, 0.85);
+  color: var(--vanille);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 6px 12px;
+  border-radius: 12px;
+  text-align: center;
+  pointer-events: none;
+}
+.toasts {
+  top: calc(var(--safe-t) + 186px) !important;
+}
+
+/* ---- onderbalk (navigatie) ---- */
+.nav {
+  position: absolute;
+  bottom: calc(var(--safe-b) + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+.nav button {
+  pointer-events: auto;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  border: 3px solid var(--choc);
+  background: var(--vanille);
+  box-shadow: 0 4px 0 var(--choc);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  position: relative;
+}
+.nav button svg {
+  width: 34px;
+  height: 34px;
+}
+.nav button .dot {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--aardbei);
+  border: 2.5px solid var(--choc);
+}
+.nav button:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--choc);
+}
+
+/* ---- rijen in panelen ---- */
+.rows {
+  display: grid;
+  gap: 8px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 2.5px solid var(--choc);
+  border-radius: 16px;
+  padding: 8px 10px;
+}
+.row-ic {
+  flex: none;
+  width: 42px;
+  height: 42px;
+}
+.row-ic svg {
+  width: 100%;
+  height: 100%;
+}
+.row-txt {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.row-txt b {
+  font-weight: 700;
+}
+.row-txt small {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+.row-buy {
+  flex: none;
+  border: 2.5px solid var(--choc);
+  border-radius: 12px;
+  background: #f1e6d6;
+  font-weight: 700;
+  padding: 8px 10px;
+  box-shadow: 0 3px 0 var(--choc);
+  font-variant-numeric: tabular-nums;
+}
+.row-buy.can {
+  background: var(--mint);
+}
+.row-buy:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--choc);
+}
+.row-done {
+  flex: none;
+  font-weight: 700;
+  padding: 0 8px;
+}
+.swatch svg {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+}
+
+/* ---- modaal ---- */
+.modal {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(91, 58, 41, 0.35);
+  pointer-events: auto;
+  padding: 20px;
+  z-index: 6;
+}
+.modal-card {
+  width: min(100%, 360px);
+  background: var(--vanille);
+  border: 3px solid var(--choc);
+  border-radius: 26px;
+  box-shadow: 0 6px 0 var(--choc);
+  padding: 20px;
+  text-align: center;
+  display: grid;
+  gap: 10px;
+}
+.modal-card h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.modal-card p {
+  margin: 0;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.big-stars {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.big-stars svg {
+  width: 64px;
+  height: 64px;
+}
+.bag svg {
+  width: 96px;
+  height: 96px;
+}
+.welcome-amount {
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.later {
+  font-size: 0.75rem;
+  opacity: 0.7;
+  margin-top: -6px;
 }

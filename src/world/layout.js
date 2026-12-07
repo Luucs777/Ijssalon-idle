@@ -21,7 +21,8 @@ export const LAYOUT = {
   exitVia: [V(-3.3, 9.3), V(3.3, 9.3)],
   exit: [V(-16, 11.5), V(16, 11.5)],
   ownerHome: V(4.15, -1.65),
-  workerHomes: [V(-1.5, -1.7), V(1.5, -1.7)],
+  workerHomes: [V(-1.5, -1.7), V(1.5, -1.7), V(-4.3, -1.6), V(0, -1.55)],
+  staffDoor: V(-5.45, 8.7),
   door: V(4.4, -3.35),
   tables: [
     { pos: V(-5.2, 4.3), seats: [V(-6.0, 4.3), V(-4.4, 4.3)] },
@@ -51,6 +52,10 @@ export const OBSTACLE_BOXES = [
   [-5.62, -5.18, -3.9, -1.72],
   [7.0, 8.2, 1.3, 1.9], // plantenbakken
   [-8.2, -7.0, 1.3, 1.9],
+];
+export const OBSTACLE_BOXES_EXTRA = [
+  [7.75, 8.45, 3.5, 5.1], // bankjes
+  [-8.45, -7.75, 3.5, 5.1],
 ];
 export const OBSTACLE_CIRCLES = [
   [7.2, 7.6, 0.35], // lantaarns

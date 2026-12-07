@@ -13,7 +13,7 @@ export const PAL = {
   cream: 0xfffaf0,
   wafel: 0xe9a955,
   wafelDark: 0xc98535,
-  grass: 0xa3d495,
+  grass: 0x8fcf7e,
   grassDark: 0x86c27a,
   leaf: 0x86c98a,
   leafDark: 0x6fb879,
@@ -30,7 +30,7 @@ let gradientMap;
 function gradient() {
   if (gradientMap) return gradientMap;
   // 3 tonen: schaduw, midden, licht — zachte cartoon-overgang
-  const data = new Uint8Array([150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]);
+  const data = new Uint8Array([140, 140, 140, 255, 210, 210, 210, 255, 255, 255, 255, 255]);
   gradientMap = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
   gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter;
   gradientMap.generateMipmaps = false;
@@ -59,4 +59,27 @@ export function toon(color, opts = {}) {
 export function texturedToon(map, opts = {}) {
   map.colorSpace = THREE.SRGBColorSpace;
   return toon(0xffffff, { ...opts, params: { map, ...(opts.params || {}) } });
+}
+
+const toonCache = new Map();
+/** Zet de materialen van een geladen model om naar onze toon-shading (gedeeld per origineel materiaal). */
+export function toonify(obj, { outline = true } = {}) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map((m) => {
+      const key = m.uuid + (outline ? '' : '-no');
+      if (!toonCache.has(key)) {
+        if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+        const t = new THREE.MeshToonMaterial({ color: m.color ?? 0xffffff, map: m.map ?? null, gradientMap: gradient() });
+        if (!outline) t.userData.outlineParameters = { visible: false };
+        toonCache.set(key, t);
+      }
+      return toonCache.get(key);
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  return obj;
 }
