@@ -30,6 +30,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     return { p: person, kind, home, task: null, queue: [], state: 'idle', wait: null };
   }
   const owner = makeStaff(makeOwner(), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
+  owner.boostUntil = 0;
+  const boosted = (s) => s.kind === 'owner' && time < s.boostUntil;
   const workers = [];
   for (let i = 0; i < state.workers; i++) workers.push(makeStaff(makeWorker(i), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed));
 
@@ -81,7 +83,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         const q = s.queue.shift();
         if (q.state === 'waiting') c = q;
       }
-    } else c = findOrder(s);
+    }
+    if (!c) c = findOrder(s);
     if (!c) {
       s.task = null;
       goHome(s);
@@ -129,12 +132,15 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const cone = s.p.drop();
     s.p.pose = 'idle';
     if (cone) c.p.hold(cone);
-    const price = eco.priceOf(state, c.flavor);
+    const base = eco.priceOf(state, c.flavor);
+    const tip = c.tapped ? Math.max(1, Math.round(base * CONFIG.tap.tip)) : 0;
+    const price = base + tip;
     const spot = c.spot;
     eco.addCounterCash(state, spot, price);
     const mat = LAYOUT.spots[spot].mat;
-    fx.coins(mat.clone().setY(1.15), 5);
-    fx.floatText(mat.clone().setY(1.75), '+' + money(price), '#FFC857');
+    fx.coins(mat.clone().setY(1.15), tip ? 8 : 5);
+    fx.floatText(mat.clone().setY(1.75), '+' + money(base), '#FFC857');
+    if (tip) fx.floatText(mat.clone().setY(2.35), '+' + money(tip) + ' fooi', '#8EE3D0', 0.42);
     fx.heart(c.p.root.position.clone().setY(2.3));
     audio.play('cash');
     leave(c);
@@ -282,11 +288,22 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   /* ---------- tikken ---------- */
   function tapCustomer(c) {
     if (c.state !== 'waiting') return 'no';
-    if (c.claimedBy) return 'busy';
-    if (owner.queue.length >= CONFIG.staff.ownerQueueMax) return 'busy';
-    claim(c, owner);
-    owner.queue.push(c);
+    if (c.tapped) return 'busy';
+    if (c.claimedBy && c.claimedBy !== owner) return 'busy';
+    if (!c.claimedBy) {
+      if (owner.queue.length >= CONFIG.staff.ownerQueueMax) return 'busy';
+      claim(c, owner);
+      owner.queue.push(c);
+    }
+    c.tapped = true;
+    owner.boostUntil = time + CONFIG.tap.boostSeconds;
+    fx.floatText(owner.p.root.position.clone().setY(2.6), 'Haast!', '#FF8FB1', 0.4);
     if (!owner.task) nextTask(owner);
+    // eigenaar automatisch bezig met een andere klant? deze getikte klant gaat dan voor bij de volgende
+    else if (owner.task !== c) {
+      const i = owner.queue.indexOf(c);
+      if (i > 0) owner.queue.unshift(owner.queue.splice(i, 1)[0]);
+    }
     gsap.fromTo(c.p.body.scale, { y: 0.85 }, { y: 1, duration: 0.4, ease: 'elastic.out(1,0.35)' });
     return 'ok';
   }
@@ -335,9 +352,11 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
     for (const s of [owner, ...workers]) {
       tickWait(s, dt);
+      if (s.kind === 'owner') s.p.speed = CONFIG.staff.ownerWalkSpeed * (boosted(s) ? CONFIG.tap.boostWalk : 1);
       s.p.update(dt);
+      if (boosted(s) && s.p.walking && Math.random() < dt * 12) fx.sprinkles(s.p.root.position.clone().setY(0.4), 1);
       if (s.state === 'scooping') {
-        s.scoopT -= dt;
+        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop : 1);
         s.sprT -= dt;
         if (s.sprT <= 0) {
           fx.sprinkles(vitrines[eco.flavorIndex(s.task.flavor)].scoopTop, 3);
@@ -345,7 +364,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         }
         if (s.scoopT <= 0) finishScoop(s);
       }
-      if (s.kind === 'worker' && !s.task && (s.state === 'idle' || s.state === 'toHome')) {
+      if (!s.task && (s.state === 'idle' || s.state === 'toHome')) {
         const c = findOrder(s);
         if (c) startTask(s, c);
       }
@@ -358,7 +377,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     customerHits: () => customers.map((c) => c.p.hit),
     firstOpenOrder() {
       let best = null;
-      for (const c of customers) if (c.state === 'waiting' && !c.claimedBy && (!best || c.waitStart < best.waitStart)) best = c;
+      const tappable = (c) => c.state === 'waiting' && !c.tapped && (!c.claimedBy || c.claimedBy === owner);
+      for (const c of customers) if (tappable(c) && (!best || c.waitStart < best.waitStart)) best = c;
       return best ? best.p.root.position.clone().setY(BUBBLE_Y) : null;
     },
     get customers() {

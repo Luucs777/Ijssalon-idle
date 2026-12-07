@@ -29,6 +29,14 @@ export const CONFIG = {
     ownerQueueMax: 3, // hoeveel tikken de eigenaar vooruit onthoudt
   },
 
+  // De eigenaar helpt ook zelf, maar zelf tikken loont: haast + fooi.
+  tap: {
+    boostSeconds: 4, // zo lang duurt de haast na een tik
+    boostWalk: 1.7, // × loopsnelheid tijdens haast
+    boostScoop: 2.2, // × schepsnelheid tijdens haast
+    tip: 0.5, // +50% fooi op bestellingen waar jij op tikte
+  },
+
   customers: {
     spawnMin: 2.4,
     spawnMax: 4.6,

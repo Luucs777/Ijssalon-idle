@@ -24,7 +24,7 @@ export default {
   'sheet.lockedText': 'Zet {flavor} in de vitrine. Klanten gaan het meteen bestellen, en er komen meer klanten.',
   'sheet.close': 'Sluiten',
 
-  'tut.serve': 'Tik op een klant om een ijsje te scheppen!',
+  'tut.serve': 'Tik op een klant: je helpt sneller én krijgt fooi!',
   'tut.collect': 'Tik op het geld op de toonbank.',
   'tut.hire': 'Neem een medewerker aan. Die helpt klanten voor jou.',
   'tut.upgrade': 'Tik op een vitrine om hem te verbeteren.',
