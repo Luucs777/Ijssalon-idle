@@ -50,15 +50,15 @@ function roundedRectShape(w, h, r) {
   return s;
 }
 
-export function buildPlaza() {
+export function buildPlaza(th = null) {
   const g = new THREE.Group();
 
-  const grass = M(new THREE.CircleGeometry(60, 48), toon(PAL.grass, { outline: false }), 0, -0.02, 0, { cast: false });
+  const grass = M(new THREE.CircleGeometry(60, 48), toon(th?.ground ?? PAL.grass, { outline: false }), 0, -0.02, 0, { cast: false });
   grass.rotation.x = -Math.PI / 2;
   g.add(grass);
 
   // tegelplein
-  const tiles = plazaTileTexture();
+  const tiles = plazaTileTexture(th?.tiles);
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
   tiles.repeat.set(0.55, 0.55);
   const plazaGeo = new THREE.ShapeGeometry(roundedRectShape(19, 16.5, 2.2), 6);
@@ -66,12 +66,20 @@ export function buildPlaza() {
   plaza.rotation.x = -Math.PI / 2;
   g.add(plaza);
   // stoeprand
-  const curb = M(new THREE.ShapeGeometry(roundedRectShape(19.6, 17.1, 2.5), 6), toon(0xe7d3b0, { outline: false }), 0, 0.0, 3.2, {
+  const curb = M(new THREE.ShapeGeometry(roundedRectShape(19.6, 17.1, 2.5), 6), toon(th?.curb ?? 0xe7d3b0, { outline: false }), 0, 0.0, 3.2, {
     cast: false,
   });
   curb.rotation.x = -Math.PI / 2;
   curb.position.y = 0.002;
   g.add(curb);
+
+  // zee (strand) of gracht (stad) als band achter het plein
+  if (th?.sea || th?.canal) {
+    const water = M(new THREE.PlaneGeometry(120, th.sea ? 30 : 4), toon(th.sea ?? th.canal, { outline: false, params: { transparent: true, opacity: 0.92 } }), 0, 0.01, th.sea ? -26 : 13.8, { cast: false });
+    water.rotation.x = -Math.PI / 2;
+    water.userData.water = true;
+    g.add(water);
+  }
 
   // plantenbakken (de rest van de aankleding komt uit decor.js)
   for (const [x, z, c] of [

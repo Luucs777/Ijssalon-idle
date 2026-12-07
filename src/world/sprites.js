@@ -200,11 +200,11 @@ export function heartTexture() {
 }
 
 /** Tegels voor het plein. */
-export function plazaTileTexture() {
+export function plazaTileTexture(palette = ['#EBDCC0', '#FFF4DC', '#FCEFD3', '#FFF7E6', '#F9EBCC']) {
   const [c, ctx] = canvas(256, 256);
-  ctx.fillStyle = '#EBDCC0';
+  ctx.fillStyle = palette[0];
   ctx.fillRect(0, 0, 256, 256);
-  const cols = ['#FFF4DC', '#FCEFD3', '#FFF7E6', '#F9EBCC'];
+  const cols = palette.slice(1);
   const s = 128;
   for (let y = 0; y < 2; y++)
     for (let x = 0; x < 2; x++) {

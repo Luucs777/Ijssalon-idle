@@ -20,6 +20,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   let spawnTimer = 0.3;
   let warmup = 2;
   let time = 0;
+  let combo = 0,
+    lastServe = -99;
   const hooks = { spawnMult: () => 1, onServe: null, decorate: null }; // voor weer/events/specials (B4)
 
   /* ================= personeel ================= */
@@ -232,7 +234,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   /** Klant krijgt zijn ijsje en betaalt (prijs + fooi) op de toonbank. */
   function serve(c, cone, tipFactor) {
     if (cone) c.p.hold(cone);
-    const base = eco.priceOf(state, c.flavor) * (c.payMult || 1);
+    // combo: snel achter elkaar helpen
+    combo = time - lastServe < CONFIG.combo.window ? Math.min(combo + 1, CONFIG.combo.max + 1) : 1;
+    lastServe = time;
+    const comboMult = 1 + (combo - 1) * CONFIG.combo.step;
+    bus.emit('combo', combo, comboMult);
+    const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult;
     const tipBonus = 1 + eco.bonus(state, 'tip');
     const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor * tipBonus)) : 0;
     const price = Math.round(base) + tip;
@@ -498,6 +505,16 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     bus.emit('customerLeft', c);
   }
 
+  function angryLeave(c) {
+    fx.floatText(c.p.root.position.clone().setY(2.9), t('fx.tooLong'), '#FF6B6B', 0.42);
+    audio.play('nope');
+    state.rep = Math.max(0, (state.rep || 0) - 1);
+    combo = 0;
+    bus.emit('combo', 0, 1);
+    c.noSit = true;
+    leave(c);
+  }
+
   function standUp(c) {
     c.state = 'leaving';
     c.p.pose = 'idle';
@@ -575,7 +592,17 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     for (const c of [...customers]) {
       tickWait(c, dt);
       c.p.update(dt);
-      if (c.bubble) c.bubble.position.set(c.p.root.position.x, BUBBLE_Y + Math.sin(time * 3 + c.p.t) * 0.05, c.p.root.position.z);
+      if (c.bubble) {
+        let shake = 0;
+        if (c.state === 'waiting' && !c.claimedBy) {
+          const k = (time - c.waitStart) / (c.patience ?? CONFIG.customers.patience);
+          // wit → oranje → rood naarmate het geduld opraakt
+          c.bubble.material.color.setRGB(1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.6);
+          if (k > 0.75) shake = Math.sin(time * 40) * 0.05;
+          if (k >= 1) angryLeave(c);
+        } else c.bubble?.material.color.setRGB(1, 1, 1);
+        c.bubble?.position.set(c.p.root.position.x + shake, BUBBLE_Y + Math.sin(time * 3 + c.p.t) * 0.05, c.p.root.position.z);
+      }
       if (c.state === 'sitting') {
         c.sitT -= dt;
         const sc = c.p.holding?.userData.scoop;

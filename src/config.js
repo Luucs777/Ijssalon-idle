@@ -86,7 +86,11 @@ export const CONFIG = {
     sitTimeMin: 6,
     sitTimeMax: 11,
     tableTip: 0.5, // fooi op tafel = 50% van een ijsje
+    patience: 32, // seconden wachten aan de toonbank voordat een klant boos weggaat
   },
+
+  // Snel achter elkaar helpen bouwt een combo op: elke stap +10% (max ×2)
+  combo: { window: 5, step: 0.1, max: 10 },
 };
 
 // Sjabloon bouwplekken (posities gelden voor elke locatie)

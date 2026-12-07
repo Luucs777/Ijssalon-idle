@@ -50,6 +50,7 @@ export function createHud(state, audio) {
       <span class="goal-reward" id="goal-reward"></span>
     </button>
     <div class="hint" id="hint" hidden></div>
+    <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t('hud.combo')}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
     <div class="stick" id="stick" hidden><span class="stick-knob" id="stick-knob"></span></div>
     <div class="pointer" id="pointer" hidden><span class="ring"></span><span class="arrow">${ICON.arrow}</span></div>
@@ -214,6 +215,22 @@ export function createHud(state, audio) {
     if (newStars) celebrateStars(newStars);
   });
   bus.on('playerServed', () => eco.setTutorial(state, 2));
+
+  /* ---------------- combo ---------------- */
+  let comboTween = null;
+  bus.on('combo', (n, mult) => {
+    const el = $('combo');
+    if (n < 2) {
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    $('combo-x').textContent = '×' + mult.toFixed(1).replace('.', ',');
+    gsap.fromTo(el, { scale: 1.35 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+    comboTween?.kill();
+    comboTween = gsap.fromTo('#combo-bar', { width: '100%' }, { width: '0%', duration: CONFIG.combo.window, ease: 'none', onComplete: () => (el.hidden = true) });
+    if (n >= 3) audio.play('tick');
+  });
 
   function celebrateStars(n) {
     openModal(`

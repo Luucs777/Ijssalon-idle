@@ -60,7 +60,7 @@ function migrate(d) {
   root.G.unlocked = Array.isArray(root.G.unlocked) && root.G.unlocked.length ? root.G.unlocked : ['dorpsplein'];
   for (const k of ['starsFrom', 'starShop', 'completed', 'ingredients', 'recipes', 'events']) root.G[k] = obj(root.G[k]);
   root.G.cosmetics = { owned: obj(d.G?.cosmetics?.owned), equipped: obj(d.G?.cosmetics?.equipped) };
-  for (const [id, loc] of Object.entries(obj(d.locs))) root.locs[id] = cleanLoc(loc);
+  for (const [id, loc] of Object.entries(obj(d.locs))) root.locs[id] = loc && loc.replayOf !== undefined ? { replayOf: num(loc.replayOf) } : cleanLoc(loc);
   return root;
 }
 
@@ -101,7 +101,23 @@ export function cleanLoc(d) {
 export function hydrate(root) {
   const id = root.current;
   let s = root.locs[id];
-  if (!s) s = root.locs[id] = createLocState();
+  if (!s || s.replayOf !== undefined) {
+    // nieuwe (of opnieuw gestarte) locatie: met startbonussen uit de sterrenwinkel
+    const carry = s?.replayOf || 0;
+    s = root.locs[id] = createLocState();
+    s.earnedTotal = carry;
+    const lvl = (k) => root.G.starShop?.[k] || 0;
+    s.money = lvl('startcash') * 100 * CONFIG.mult;
+    if (lvl('startworker')) {
+      const staff = CONFIG.builds.find((b) => b.id === 'staff');
+      const t1 = CONFIG.builds.find((b) => b.id === 'tafel1');
+      if (staff && t1) {
+        s.buildPaid.tafel1 = t1.cost;
+        s.buildPaid.staff = staff.cost;
+        s.workers = 1;
+      }
+    }
+  }
   // smaken koppelen op volgorde
   if (s._flavorList) {
     const list = s._flavorList;

@@ -7,6 +7,9 @@ import { createAudio } from './audio.js';
 import { createWorld } from './world/world.js';
 import { loadAssets } from './world/assets.js';
 import { createHud } from './ui/hud.js';
+import { createMenus } from './ui/menus.js';
+import * as meta from './game/meta.js';
+import { bus } from './bus.js';
 
 async function fontsReady() {
   try {
@@ -44,6 +47,28 @@ async function boot() {
     return;
   }
   hud.attachWorld(world);
+
+  // menu's (kaart, sterrenwinkel, ...) en reizen tussen locaties
+  bus.on('locationComplete', (id) => meta.onLocationComplete(root, id));
+  const menus = createMenus({
+    root,
+    state,
+    hud,
+    audio,
+    onTravel: (stars) => {
+      writeSave(root);
+      const l = document.createElement('div');
+      l.id = 'travel';
+      l.innerHTML = `<div><div class="blob"></div>${stars ? '+' + stars + ' ★<br>' : ''}Op reis…</div>`;
+      document.body.appendChild(l);
+      setTimeout(() => {
+        const u = new URL(location.href);
+        u.searchParams.delete('reset');
+        location.replace(u.toString());
+      }, 700);
+    },
+  });
+  void menus;
 
   // offline-opbrengst via de manager (A5)
   const awaySec = (Date.now() - (root.savedAt || Date.now())) / 1000;

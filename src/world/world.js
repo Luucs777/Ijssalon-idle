@@ -10,6 +10,7 @@ import { PAL, OUTLINE_RGB } from './materials.js';
 import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox } from './builders.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
+import { themeOf } from './themes.js';
 import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
@@ -30,8 +31,9 @@ export function createWorld(canvas, state, { audio, hud }) {
   const effect = new OutlineEffect(renderer, { defaultThickness: 0.0034, defaultColor: OUTLINE_RGB, defaultAlpha: 1 });
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xbfe8f2, 60, 120);
-  scene.background = skyTexture();
+  const th0 = themeOf(CONFIG.loc?.theme);
+  scene.fog = new THREE.Fog(th0.fog, 60, 120);
+  scene.background = skyTexture(th0.sky);
   const overlay = new THREE.Scene(); // ballonnetjes en kaartjes, altijd bovenop
 
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 250);
@@ -54,7 +56,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   scene.add(sun);
 
   // wereld bouwen
-  const plaza = buildPlaza();
+  const theme = themeOf(CONFIG.loc?.theme);
+  const plaza = buildPlaza(theme);
   scene.add(plaza);
   const decor = buildDecor(CONFIG.loc?.theme ?? 'village');
   scene.add(decor);
@@ -429,15 +432,15 @@ export function createWorld(canvas, state, { audio, hud }) {
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */
-function skyTexture() {
+function skyTexture(cols = ['#8fd3f4', '#cdeee9', '#fff1d6']) {
   const c = document.createElement('canvas');
   c.width = 4;
   c.height = 256;
   const g = c.getContext('2d');
   const gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#8fd3f4');
-  gr.addColorStop(0.6, '#cdeee9');
-  gr.addColorStop(1, '#fff1d6');
+  gr.addColorStop(0, cols[0]);
+  gr.addColorStop(0.6, cols[1]);
+  gr.addColorStop(1, cols[2]);
   g.fillStyle = gr;
   g.fillRect(0, 0, 4, 256);
   const t = new THREE.CanvasTexture(c);
