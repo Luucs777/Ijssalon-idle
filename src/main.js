@@ -1,0 +1,66 @@
+import './style.css';
+import { CONFIG } from './config.js';
+import { createState } from './game/economy.js';
+import { loadSave, writeSave, clearSave } from './game/save.js';
+import { createAudio } from './audio.js';
+import { createWorld } from './world/world.js';
+import { createHud } from './ui/hud.js';
+
+async function fontsReady() {
+  try {
+    await Promise.race([
+      Promise.all([document.fonts.load('700 64px "Fredoka"'), document.fonts.load('600 64px "Fredoka"')]),
+      new Promise((r) => setTimeout(r, 1800)),
+    ]);
+  } catch {
+    /* val terug op systeemlettertype */
+  }
+}
+
+async function boot() {
+  await fontsReady();
+  const params = new URLSearchParams(location.search);
+  if (params.has('reset')) clearSave();
+  const state = loadSave() ?? createState();
+
+  const audio = createAudio(state);
+  const hud = createHud(state, audio);
+  const world = createWorld(document.getElementById('scene'), state, { audio, hud });
+  hud.attachWorld(world);
+
+  const save = () => writeSave(state);
+  setInterval(save, CONFIG.save.intervalSec * 1000);
+  addEventListener('visibilitychange', () => document.hidden && save());
+  addEventListener('pagehide', save);
+
+  if (params.has('debug')) window.__game = { state, world };
+
+  let last = performance.now();
+  function frame(now) {
+    // langzame toestellen: simulatie in kleine stapjes zodat het spel niet vertraagt
+    let dt = Math.min(0.5, (now - last) / 1000);
+    last = now;
+    while (dt > 0.05) {
+      world.step(0.05);
+      dt -= 0.05;
+    }
+    world.update(dt);
+    hud.update(dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  const loader = document.getElementById('loader');
+  loader.style.transition = 'opacity .35s';
+  loader.style.opacity = '0';
+  setTimeout(() => loader.remove(), 400);
+
+  // offline spelen (PWA). In een omgeving zonder service workers gebeurt er gewoon niets.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && !window.__NO_SW__) {
+    import('virtual:pwa-register')
+      .then(({ registerSW }) => registerSW({ immediate: true }))
+      .catch(() => {});
+  }
+}
+
+boot();

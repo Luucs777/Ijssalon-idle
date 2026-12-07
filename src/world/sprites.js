@@ -1,0 +1,299 @@
+// Getekende textures (canvas) voor ballonnetjes, prijskaartjes, tegels en tekst.
+import * as THREE from 'three';
+
+const FONT = '"Fredoka", "Baloo 2", system-ui, sans-serif';
+const CHOC = '#5B3A29';
+
+export function hex(c) {
+  return '#' + c.toString(16).padStart(6, '0');
+}
+
+function canvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return [c, c.getContext('2d')];
+}
+
+function tex(c) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawCone(ctx, cx, cy, s, scoopColor) {
+  // hoorntje
+  ctx.fillStyle = '#E9A955';
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = s * 0.09;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.42, cy - s * 0.05);
+  ctx.lineTo(cx + s * 0.42, cy - s * 0.05);
+  ctx.lineTo(cx, cy + s * 0.95);
+  ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(91,58,41,.35)';
+  ctx.lineWidth = s * 0.05;
+  for (let i = -3; i <= 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(cx + i * s * 0.22 - s, cy - s * 0.1);
+    ctx.lineTo(cx + i * s * 0.22 + s, cy + s * 1.2);
+    ctx.moveTo(cx + i * s * 0.22 + s, cy - s * 0.1);
+    ctx.lineTo(cx + i * s * 0.22 - s, cy + s * 1.2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = s * 0.09;
+  ctx.beginPath();
+  ctx.moveTo(cx - s * 0.42, cy - s * 0.05);
+  ctx.lineTo(cx + s * 0.42, cy - s * 0.05);
+  ctx.lineTo(cx, cy + s * 0.95);
+  ctx.closePath();
+  ctx.stroke();
+  // bolletje
+  ctx.fillStyle = hex(scoopColor);
+  ctx.beginPath();
+  ctx.arc(cx, cy - s * 0.22, s * 0.48, Math.PI * 0.95, Math.PI * 2.05);
+  ctx.quadraticCurveTo(cx + s * 0.25, cy + s * 0.12, cx, cy + s * 0.02);
+  ctx.quadraticCurveTo(cx - s * 0.25, cy + s * 0.12, cx - s * 0.48, cy - s * 0.12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  // glans
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.beginPath();
+  ctx.ellipse(cx - s * 0.18, cy - s * 0.42, s * 0.11, s * 0.07, -0.5, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+/** Bestelballonnetje met een hoorntje in de smaakkleur. */
+export function orderBubbleTexture(scoopColor) {
+  const [c, ctx] = canvas(256, 256);
+  ctx.fillStyle = '#fff';
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 12;
+  roundRect(ctx, 22, 16, 212, 186, 60);
+  ctx.fill();
+  ctx.stroke();
+  // staartje
+  ctx.beginPath();
+  ctx.moveTo(104, 196);
+  ctx.lineTo(128, 238);
+  ctx.lineTo(152, 196);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(100, 186, 56, 14);
+  drawCone(ctx, 128, 112, 92, scoopColor);
+  return tex(c);
+}
+
+/** Pil met tekst (prijskaartje, niveau-badge). */
+export function pillTexture(text, { bg = '#FFF4DC', fg = CHOC, icon = null } = {}) {
+  const [m, mctx] = canvas(8, 8);
+  mctx.font = `700 64px ${FONT}`;
+  const tw = mctx.measureText(text).width;
+  void m;
+  const iconW = icon ? 70 : 0;
+  const w = Math.ceil(tw + iconW + 70);
+  const [c, ctx] = canvas(w, 112);
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 9;
+  roundRect(ctx, 6, 6, w - 12, 92, 46);
+  ctx.fill();
+  ctx.stroke();
+  if (icon === 'lock') drawLock(ctx, 52, 52);
+  if (icon === 'star') drawStar(ctx, 52, 52, 26);
+  ctx.fillStyle = fg;
+  ctx.font = `700 64px ${FONT}`;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, 35 + iconW, 56);
+  const t = tex(c);
+  t.userData = { aspect: w / 112 };
+  return t;
+}
+
+function drawLock(ctx, x, y) {
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(x, y - 6, 14, Math.PI, 0);
+  ctx.stroke();
+  ctx.fillStyle = '#FFC857';
+  roundRect(ctx, x - 22, y - 6, 44, 34, 8);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawStar(ctx, x, y, r) {
+  ctx.fillStyle = '#FFC857';
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.48 : r;
+    ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+/** Zwevende tekst zoals "+€ 7". */
+export function floatTextTexture(text, color = '#FFC857') {
+  const [m, mctx] = canvas(8, 8);
+  mctx.font = `700 84px ${FONT}`;
+  const tw = mctx.measureText(text).width;
+  void m;
+  const w = Math.ceil(tw + 40);
+  const [c, ctx] = canvas(w, 120);
+  ctx.font = `700 84px ${FONT}`;
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 16;
+  ctx.strokeStyle = CHOC;
+  ctx.strokeText(text, 20, 62);
+  ctx.fillStyle = color;
+  ctx.fillText(text, 20, 62);
+  const t = tex(c);
+  t.userData = { aspect: w / 120 };
+  return t;
+}
+
+export function heartTexture() {
+  const [c, ctx] = canvas(128, 128);
+  ctx.fillStyle = '#FF8FB1';
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(64, 108);
+  ctx.bezierCurveTo(10, 70, 12, 22, 44, 22);
+  ctx.bezierCurveTo(56, 22, 62, 30, 64, 40);
+  ctx.bezierCurveTo(66, 30, 72, 22, 84, 22);
+  ctx.bezierCurveTo(116, 22, 118, 70, 64, 108);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)';
+  ctx.beginPath();
+  ctx.ellipse(40, 42, 9, 6, -0.6, 0, Math.PI * 2);
+  ctx.fill();
+  return tex(c);
+}
+
+/** Tegels voor het plein. */
+export function plazaTileTexture() {
+  const [c, ctx] = canvas(256, 256);
+  ctx.fillStyle = '#EBDCC0';
+  ctx.fillRect(0, 0, 256, 256);
+  const cols = ['#FFF4DC', '#FCEFD3', '#FFF7E6', '#F9EBCC'];
+  const s = 128;
+  for (let y = 0; y < 2; y++)
+    for (let x = 0; x < 2; x++) {
+      ctx.fillStyle = cols[(x + y * 2) % cols.length];
+      roundRect(ctx, x * s + 5, y * s + 5, s - 10, s - 10, 16);
+      ctx.fill();
+    }
+  return tex(c);
+}
+
+/** Geblokte vloer in de zaak. */
+export function checkerTexture(a = '#FFF4DC', b = '#BFEFE3') {
+  const [c, ctx] = canvas(128, 128);
+  ctx.fillStyle = a;
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.fillStyle = b;
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillRect(64, 64, 64, 64);
+  const t = tex(c);
+  t.magFilter = THREE.NearestFilter;
+  return t;
+}
+
+/** Wafelpatroon (Bolle's petje, hoorntjes). */
+export function waffleTexture() {
+  const [c, ctx] = canvas(128, 128);
+  ctx.fillStyle = '#E9A955';
+  ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = '#C98535';
+  ctx.lineWidth = 7;
+  for (let i = -128; i < 256; i += 32) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + 128, 128);
+    ctx.moveTo(i + 128, 0);
+    ctx.lineTo(i, 128);
+    ctx.stroke();
+  }
+  return tex(c);
+}
+
+/** Uithangbord-tekst "Zoet!" */
+export function signTexture(text, sub) {
+  const [c, ctx] = canvas(1024, 300);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineJoin = 'round';
+  ctx.font = `700 190px ${FONT}`;
+  ctx.lineWidth = 30;
+  ctx.strokeStyle = CHOC;
+  ctx.strokeText(text, 512, sub ? 128 : 160);
+  ctx.fillStyle = '#FFF4DC';
+  ctx.fillText(text, 512, sub ? 128 : 160);
+  if (sub) {
+    ctx.font = `600 62px ${FONT}`;
+    ctx.fillStyle = CHOC;
+    ctx.fillText(sub, 512, 256);
+  }
+  return tex(c);
+}
+
+/** Menukaart aan de muur met de drie smaken. */
+export function menuTexture(colors) {
+  const [c, ctx] = canvas(256, 320);
+  ctx.fillStyle = '#5B3A29';
+  roundRect(ctx, 0, 0, 256, 320, 26);
+  ctx.fill();
+  ctx.fillStyle = '#FFF4DC';
+  ctx.font = `700 46px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText('MENU', 128, 58);
+  colors.forEach((col, i) => {
+    const y = 120 + i * 70;
+    ctx.fillStyle = hex(col);
+    ctx.beginPath();
+    ctx.arc(60, y, 22, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,244,220,.85)';
+    roundRect(ctx, 100, y - 7, 110, 14, 7);
+    ctx.fill();
+  });
+  return tex(c);
+}
+
+export function spriteFrom(texture, height, { depthTest = false, opacity = 1 } = {}) {
+  const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest, depthWrite: false, opacity });
+  const s = new THREE.Sprite(mat);
+  const aspect = texture.userData?.aspect ?? texture.image.width / texture.image.height;
+  s.scale.set(height * aspect, height, 1);
+  s.renderOrder = 10;
+  return s;
+}

@@ -1,0 +1,571 @@
+// Alle modellen in code gebouwd: plein, zaak, vitrines, decor en mascotte Bolle.
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { PAL, toon, texturedToon } from './materials.js';
+import {
+  plazaTileTexture,
+  checkerTexture,
+  waffleTexture,
+  signTexture,
+  menuTexture,
+  pillTexture,
+  spriteFrom,
+} from './sprites.js';
+import { VITRINE_X, VITRINE_Z, COUNTER_Z, LAYOUT } from './layout.js';
+
+export const rbox = (w, h, d, r = 0.08, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2, h / 2, d / 2));
+
+export function M(geo, mat, x = 0, y = 0, z = 0, { cast = true, receive = true } = {}) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.castShadow = cast;
+  m.receiveShadow = receive;
+  return m;
+}
+
+const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+hitMat.userData.outlineParameters = { visible: false };
+export function hitbox(w, h, d, tap) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hitMat);
+  m.userData.tap = tap;
+  m.castShadow = m.receiveShadow = false;
+  return m;
+}
+
+/* ---------------- Plein ---------------- */
+
+function roundedRectShape(w, h, r) {
+  const s = new THREE.Shape();
+  const x = -w / 2,
+    y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r);
+  s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h);
+  s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r);
+  s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+export function buildPlaza() {
+  const g = new THREE.Group();
+
+  const grass = M(new THREE.CircleGeometry(60, 48), toon(PAL.grass, { outline: false }), 0, -0.02, 0, { cast: false });
+  grass.rotation.x = -Math.PI / 2;
+  g.add(grass);
+
+  // tegelplein
+  const tiles = plazaTileTexture();
+  tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
+  tiles.repeat.set(0.55, 0.55);
+  const plazaGeo = new THREE.ShapeGeometry(roundedRectShape(19, 16.5, 2.2), 6);
+  const plaza = M(plazaGeo, texturedToon(tiles, { outline: false }), 0, 0.005, 3.2, { cast: false });
+  plaza.rotation.x = -Math.PI / 2;
+  g.add(plaza);
+  // stoeprand
+  const curb = M(new THREE.ShapeGeometry(roundedRectShape(19.6, 17.1, 2.5), 6), toon(0xe7d3b0, { outline: false }), 0, 0.0, 3.2, {
+    cast: false,
+  });
+  curb.rotation.x = -Math.PI / 2;
+  curb.position.y = 0.002;
+  g.add(curb);
+
+  // bomen, lantaarns, plantenbakken, huizen
+  const trees = [
+    [-8.2, -1.2, 1.15],
+    [8.4, -0.6, 1.0],
+    [-10.5, 4.5, 1.3],
+    [10.6, 5.5, 1.2],
+    [-9.6, 10.5, 1.1],
+    [9.8, 11.2, 1.25],
+    [-13, -3, 1.4],
+    [13.5, -2, 1.3],
+    [-12.5, 8, 1.0],
+    [12.8, 9, 0.95],
+  ];
+  for (const [x, z, s] of trees) g.add(buildTree(x, z, s));
+
+  for (const x of [-7.2, 7.2]) g.add(buildLamp(x, 7.6));
+  for (const [x, z, c] of [
+    [-7.6, 1.6, PAL.aardbei],
+    [7.6, 1.6, PAL.mango],
+    [-3.2, 11.6, PAL.lilac],
+    [3.2, 11.6, PAL.aardbei],
+  ])
+    g.add(buildPlanter(x, z, c));
+
+  // dorpshuisjes achter en naast de zaak
+  const houses = [
+    { x: -8.6, z: -6.2, w: 3.6, h: 3.4, d: 3.2, c: 0xffd9a0, roof: PAL.aardbeiDark },
+    { x: -12.6, z: -5.6, w: 3.4, h: 4.2, d: 3.2, c: 0xbfe6f2, roof: PAL.choc },
+    { x: 8.8, z: -6.4, w: 3.8, h: 4.0, d: 3.2, c: 0xd8f0c8, roof: 0xc0603c },
+    { x: 12.9, z: -5.4, w: 3.2, h: 3.2, d: 3.2, c: 0xf6d2e2, roof: PAL.choc },
+    { x: -3.2, z: -8.4, w: 4.2, h: 5.0, d: 3.0, c: 0xfff0c8, roof: 0xc0603c },
+    { x: 3.4, z: -8.6, w: 4.0, h: 4.4, d: 3.0, c: 0xe6dcf8, roof: PAL.aardbeiDark },
+  ];
+  for (const h of houses) g.add(buildHouse(h));
+
+  // terrastafels met parasols
+  for (const t of LAYOUT.tables) g.add(buildTerraceTable(t));
+
+  return g;
+}
+
+export function buildTree(x, z, s = 1) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.scale.setScalar(s);
+  g.add(M(new THREE.CylinderGeometry(0.16, 0.22, 1.4, 7), toon(PAL.trunk), 0, 0.7, 0));
+  const leafA = toon(PAL.leaf, { flat: true });
+  const leafB = toon(PAL.leafDark, { flat: true });
+  g.add(M(new THREE.IcosahedronGeometry(0.95, 0), leafA, 0, 1.9, 0));
+  g.add(M(new THREE.IcosahedronGeometry(0.7, 0), leafB, 0.45, 2.45, 0.1));
+  g.add(M(new THREE.IcosahedronGeometry(0.6, 0), leafA, -0.4, 2.55, -0.15));
+  g.userData.sway = Math.random() * 6;
+  return g;
+}
+
+function buildLamp(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(M(new THREE.CylinderGeometry(0.22, 0.28, 0.25, 10), toon(PAL.choc), 0, 0.12, 0));
+  g.add(M(new THREE.CylinderGeometry(0.07, 0.07, 2.8, 8), toon(PAL.choc), 0, 1.5, 0));
+  g.add(M(new THREE.SphereGeometry(0.28, 14, 10), toon(0xfff6c8, { params: { emissive: 0xffe9a0, emissiveIntensity: 0.4 } }), 0, 3.05, 0));
+  g.add(M(new THREE.ConeGeometry(0.34, 0.25, 10), toon(PAL.choc), 0, 3.35, 0));
+  return g;
+}
+
+function buildPlanter(x, z, flower) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(M(rbox(1.3, 0.5, 0.6, 0.1), toon(PAL.white), 0, 0.25, 0));
+  g.add(M(rbox(1.2, 0.12, 0.5, 0.05), toon(0x8a6040), 0, 0.5, 0));
+  for (let i = 0; i < 5; i++) {
+    const fx = -0.45 + i * 0.22;
+    g.add(M(new THREE.SphereGeometry(0.09, 8, 6), toon(PAL.leafDark), fx, 0.62, (i % 2) * 0.12 - 0.06));
+    g.add(M(new THREE.SphereGeometry(0.11, 10, 8), toon(i % 2 ? flower : PAL.mango), fx, 0.78, (i % 2) * 0.12 - 0.06));
+  }
+  return g;
+}
+
+function buildHouse({ x, z, w, h, d, c, roof }) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  g.add(M(rbox(w, h, d, 0.12), toon(c), 0, h / 2, 0));
+  // zadeldak (driehoekig prisma, nok van links naar rechts)
+  const tri = new THREE.Shape();
+  const half = d / 2 + 0.3;
+  tri.moveTo(-half, 0);
+  tri.lineTo(half, 0);
+  tri.lineTo(0, d * 0.55);
+  tri.closePath();
+  const roofGeo = new THREE.ExtrudeGeometry(tri, { depth: w + 0.4, bevelEnabled: false });
+  roofGeo.translate(0, 0, -(w + 0.4) / 2);
+  const r = M(roofGeo, toon(roof, { flat: true }), 0, h - 0.02, 0);
+  r.rotation.y = Math.PI / 2;
+  g.add(r);
+  // ramen + deur aan de voorkant
+  const win = toon(0xbfe9f5);
+  const frame = toon(PAL.white);
+  const cols = Math.max(2, Math.round(w / 1.4));
+  for (let i = 0; i < cols; i++) {
+    const wx = -w / 2 + (w / cols) * (i + 0.5);
+    for (const wy of h > 3.6 ? [h * 0.42, h * 0.75] : [h * 0.66]) {
+      g.add(M(rbox(0.72, 0.82, 0.08, 0.05), frame, wx, wy, d / 2 + 0.01));
+      g.add(M(rbox(0.56, 0.66, 0.06, 0.04), win, wx, wy, d / 2 + 0.05));
+    }
+  }
+  g.add(M(rbox(0.8, 1.4, 0.1, 0.05), toon(PAL.choc), w * 0.18, 0.7, d / 2 + 0.02));
+  return g;
+}
+
+function buildTerraceTable(t) {
+  const g = new THREE.Group();
+  g.position.copy(t.pos);
+  g.add(M(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 18), toon(PAL.white), 0, 0.78, 0));
+  g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.75, 8), toon(PAL.choc), 0, 0.4, 0));
+  g.add(M(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 14), toon(PAL.choc), 0, 0.03, 0));
+  // parasol
+  g.add(M(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 6), toon(PAL.white), 0, 1.75, 0));
+  g.add(buildParasol(1.25, PAL.aardbei, PAL.white, 0, 2.6, 0));
+  // stoelen
+  for (const s of t.seats) {
+    const ch = new THREE.Group();
+    ch.position.set(s.x - t.pos.x, 0, s.z - t.pos.z);
+    const side = Math.sign(ch.position.x);
+    ch.add(M(rbox(0.5, 0.08, 0.5, 0.04), toon(PAL.mint), 0, 0.48, 0));
+    ch.add(M(rbox(0.08, 0.55, 0.5, 0.04), toon(PAL.mint), side * 0.24, 0.78, 0));
+    for (const [lx, lz] of [
+      [-0.2, -0.2],
+      [0.2, -0.2],
+      [-0.2, 0.2],
+      [0.2, 0.2],
+    ])
+      ch.add(M(new THREE.CylinderGeometry(0.03, 0.03, 0.46, 5), toon(PAL.choc), lx, 0.23, lz));
+    g.add(ch);
+  }
+  return g;
+}
+
+export function buildParasol(radius, colA, colB, x, y, z) {
+  const segs = 8;
+  const geo = new THREE.ConeGeometry(radius, radius * 0.42, segs, 1, true).toNonIndexed();
+  const pos = geo.attributes.position;
+  const colors = [];
+  const ca = new THREE.Color(colA),
+    cb = new THREE.Color(colB);
+  for (let i = 0; i < pos.count; i += 3) {
+    let cx = 0,
+      cz = 0;
+    for (let k = 0; k < 3; k++) {
+      cx += pos.getX(i + k);
+      cz += pos.getZ(i + k);
+    }
+    const seg = Math.floor(((Math.atan2(cz, cx) + Math.PI) / (Math.PI * 2)) * segs) % segs;
+    const c = seg % 2 ? ca : cb;
+    for (let k = 0; k < 3; k++) colors.push(c.r, c.g, c.b);
+  }
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.computeVertexNormals();
+  const mat = toon(0xffffff, { params: { vertexColors: true, side: THREE.DoubleSide } });
+  const m = M(geo, mat, x, y, z);
+  m.add(M(new THREE.SphereGeometry(0.08, 8, 6), toon(colA), 0, radius * 0.24, 0));
+  return m;
+}
+
+/* ---------------- De zaak ---------------- */
+
+export function buildShop() {
+  const g = new THREE.Group();
+
+  // vloer
+  const checker = checkerTexture();
+  checker.wrapS = checker.wrapT = THREE.RepeatWrapping;
+  checker.repeat.set(10.6 / 1.2, 3.6 / 1.2);
+  const floor = M(new THREE.PlaneGeometry(10.6, 3.6), texturedToon(checker, { outline: false }), 0, 0.012, -2.05, { cast: false });
+  floor.rotation.x = -Math.PI / 2;
+  g.add(floor);
+
+  // achterwand met lambrisering
+  g.add(M(rbox(11.2, 3.5, 0.4, 0.12), toon(PAL.vanille), 0, 1.75, -3.95));
+  g.add(M(rbox(11.24, 1.05, 0.44, 0.08), toon(PAL.mint), 0, 0.52, -3.95));
+  g.add(M(rbox(11.26, 0.12, 0.48, 0.05), toon(PAL.white), 0, 1.08, -3.95));
+  // deur voor personeel
+  g.add(M(rbox(1.15, 2.25, 0.14, 0.06), toon(PAL.choc), LAYOUT.door.x, 1.13, -3.72));
+  g.add(M(new THREE.SphereGeometry(0.06, 8, 6), toon(PAL.mango), LAYOUT.door.x - 0.38, 1.1, -3.62));
+  // menukaart
+  const menu = M(new THREE.PlaneGeometry(1.1, 1.38), texturedToon(menuTexture([0xfff1c9, PAL.aardbei, PAL.pistache]), { outline: false }), -4.55, 2.15, -3.73, {
+    cast: false,
+  });
+  g.add(menu);
+
+  // zijmuurtjes en pilaren
+  for (const sx of [-1, 1]) {
+    g.add(M(rbox(0.4, 1.25, 3.3, 0.1), toon(PAL.aardbei), sx * 5.4, 0.62, -2.2));
+    g.add(M(rbox(0.46, 0.14, 3.36, 0.05), toon(PAL.white), sx * 5.4, 1.28, -2.2));
+    g.add(M(new THREE.CylinderGeometry(0.2, 0.2, 3.5, 12), toon(PAL.white), sx * 5.4, 1.75, -3.75));
+  }
+
+  // luifel (streepjes) aan de achterwand
+  const awning = new THREE.Group();
+  awning.position.set(0, 3.55, -3.75);
+  const n = 14;
+  const segW = 11.4 / n;
+  for (let i = 0; i < n; i++) {
+    const seg = M(rbox(segW + 0.01, 0.1, 1.35, 0.03, 2), toon(i % 2 ? PAL.white : PAL.aardbei), -5.7 + segW * (i + 0.5), 0, 0.6);
+    awning.add(seg);
+    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.1, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.white : PAL.aardbei), -5.7 + segW * (i + 0.5), -0.02, 1.27);
+    sc.rotation.x = Math.PI / 2;
+    sc.rotation.z = Math.PI;
+    awning.add(sc);
+  }
+  awning.rotation.x = 0.38;
+  g.add(awning);
+
+  // uithangbord
+  const sign = new THREE.Group();
+  sign.position.set(0, 4.55, -3.9);
+  sign.add(M(rbox(4.6, 1.3, 0.3, 0.3), toon(PAL.aardbei), 0, 0, 0));
+  sign.add(M(rbox(4.2, 0.95, 0.06, 0.25), toon(PAL.aardbeiDark), 0, 0, 0.14));
+  const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture('Zoet!', 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
+    cast: false,
+    receive: false,
+  });
+  signText.material.userData.outlineParameters = { visible: false };
+  sign.add(signText);
+  for (const sx of [-1.6, 1.6]) sign.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), toon(PAL.choc), sx, -0.85, 0));
+  g.add(sign);
+
+  // toonbank
+  g.add(M(rbox(9.8, 0.98, 0.8, 0.1), toon(PAL.aardbei), 0, 0.49, COUNTER_Z));
+  g.add(M(rbox(10.1, 0.13, 1.0, 0.06), toon(PAL.vanille), 0, 1.03, COUNTER_Z));
+  g.add(M(rbox(9.82, 0.14, 0.82, 0.05), toon(PAL.white), 0, 0.1, COUNTER_Z));
+  // bolletjes-decor op de voorkant
+  const dotCols = [PAL.mint, PAL.vanille, PAL.mango];
+  for (let i = 0; i < 12; i++) {
+    const d = M(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 14), toon(dotCols[i % 3]), -4.4 + i * 0.8, 0.58, COUNTER_Z + 0.41, { cast: false });
+    d.rotation.x = Math.PI / 2;
+    g.add(d);
+  }
+  // matjes waar het geld komt
+  for (const s of LAYOUT.spots) {
+    g.add(M(rbox(0.62, 0.03, 0.5, 0.03), toon(PAL.white), s.mat.x, 1.1, s.mat.z, { cast: false }));
+  }
+  // kassa
+  const reg = new THREE.Group();
+  reg.position.set(4.45, 1.1, COUNTER_Z - 0.05);
+  reg.add(M(rbox(0.75, 0.36, 0.55, 0.08), toon(PAL.mango), 0, 0.18, 0));
+  reg.add(M(rbox(0.52, 0.32, 0.06, 0.04), toon(PAL.choc), 0, 0.52, -0.12));
+  reg.children[1].rotation.x = -0.35;
+  reg.add(M(rbox(0.6, 0.06, 0.3, 0.03), toon(PAL.white), 0, 0.38, 0.08));
+  g.add(reg);
+  // servetten- en hoorntjeshouder
+  const holder = new THREE.Group();
+  holder.position.set(-4.4, 1.1, COUNTER_Z);
+  holder.add(M(new THREE.CylinderGeometry(0.22, 0.2, 0.32, 12), toon(PAL.mint), 0, 0.16, 0));
+  for (let i = 0; i < 4; i++) {
+    const c = M(new THREE.ConeGeometry(0.08, 0.32, 8), toon(PAL.wafel), -0.08 + (i % 2) * 0.16, 0.42 + Math.floor(i / 2) * 0.04, -0.06 + Math.floor(i / 2) * 0.12);
+    c.rotation.x = Math.PI;
+    holder.add(c);
+  }
+  g.add(holder);
+
+  return { group: g, signTop: new THREE.Vector3(0, 5.2, -3.85) };
+}
+
+/* ---------------- Vitrine ---------------- */
+
+export function buildVitrine(index, flavor) {
+  const g = new THREE.Group();
+  g.position.set(VITRINE_X[index], 0, VITRINE_Z);
+  const body = new THREE.Group();
+  g.add(body);
+
+  body.add(M(rbox(2.0, 1.0, 1.0, 0.12), toon(PAL.white), 0, 0.5, 0));
+  body.add(M(rbox(2.03, 0.28, 1.03, 0.08), toon(flavor.color), 0, 0.78, 0));
+  body.add(M(rbox(1.92, 0.12, 0.92, 0.05), toon(PAL.steel), 0, 1.0, 0));
+  for (const [x, z] of [
+    [-0.85, -0.38],
+    [0.85, -0.38],
+    [-0.85, 0.38],
+    [0.85, 0.38],
+  ])
+    body.add(M(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 6), toon(PAL.choc), x, 0.03, z));
+
+  // glazen kap (doorzichtig, geen contour)
+  const glassMat = new THREE.MeshToonMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.28, depthWrite: false });
+  glassMat.userData.outlineParameters = { visible: false };
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.62), glassMat);
+  glass.position.set(0, 1.3, 0.36);
+  glass.rotation.x = -0.55;
+  glass.renderOrder = 2;
+  glassMat.side = THREE.DoubleSide;
+  body.add(glass);
+  body.add(M(rbox(1.96, 0.06, 0.12, 0.03), toon(PAL.white), 0, 1.55, 0.2));
+  for (const x of [-0.96, 0.96]) {
+    const side = M(rbox(0.07, 0.5, 0.95, 0.03), toon(PAL.white), x, 1.25, 0);
+    body.add(side);
+  }
+
+  // bakken met ijs
+  const tubs = new THREE.Group();
+  tubs.position.y = 1.06;
+  body.add(tubs);
+  const tubMat = toon(PAL.steel);
+  const scoopMat = toon(flavor.color);
+  const tubGeo = rbox(0.42, 0.14, 0.7, 0.03, 2);
+  const domeGeo = new THREE.SphereGeometry(0.22, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  const tubList = [];
+  for (let i = 0; i < 4; i++) {
+    const t = new THREE.Group();
+    t.position.x = -0.66 + i * 0.44;
+    t.add(M(tubGeo, tubMat, 0, 0, 0));
+    const dome = M(domeGeo, scoopMat, 0, 0.06, 0);
+    dome.scale.set(0.95, 0.95, 1.5);
+    t.add(dome);
+    // losse bolletjes bovenop: volle bak
+    t.add(M(new THREE.SphereGeometry(0.12, 12, 10), scoopMat, 0.03, 0.22, 0.12));
+    t.add(M(new THREE.SphereGeometry(0.1, 12, 10), scoopMat, -0.05, 0.2, -0.16));
+    // ijsschep in de bak
+    const sp = M(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6), toon(PAL.steel), 0.1, 0.32, -0.05);
+    sp.rotation.z = 0.5;
+    t.add(sp);
+    tubs.add(t);
+    tubList.push(t);
+  }
+
+  // decoratie per niveau
+  const trim = M(rbox(2.07, 0.07, 1.07, 0.03), toon(PAL.mango), 0, 0.12, 0);
+  body.add(trim);
+  const topper = new THREE.Group();
+  topper.position.set(0, 1.62, 0);
+  const tc = M(new THREE.ConeGeometry(0.18, 0.5, 10), toon(PAL.wafel), 0, 0.28, 0);
+  tc.rotation.x = Math.PI;
+  topper.add(tc);
+  topper.add(M(new THREE.SphereGeometry(0.22, 14, 10), toon(flavor.color), 0, 0.62, 0));
+  topper.add(M(new THREE.SphereGeometry(0.06, 8, 6), toon(0xe8465f), 0, 0.86, 0));
+  body.add(topper);
+  const lights = new THREE.Group();
+  for (let i = 0; i < 7; i++) {
+    const b = M(new THREE.SphereGeometry(0.05, 8, 6), toon([PAL.mango, PAL.aardbei, PAL.mint][i % 3], { outline: false, params: { emissive: 0xffffff, emissiveIntensity: 0.25 } }), -0.9 + i * 0.3, 1.62, 0.47, { cast: false });
+    lights.add(b);
+  }
+  body.add(lights);
+
+  // afdekdoek als de smaak nog niet gekocht is
+  const cloth = new THREE.Group();
+  cloth.add(M(rbox(2.15, 1.7, 1.12, 0.22), toon(PAL.lilac), 0, 0.86, 0));
+  cloth.add(M(rbox(2.2, 0.16, 1.16, 0.06), toon(0xb3a0e0), 0, 0.2, 0));
+  g.add(cloth);
+
+  // niveau-badge en prijskaartje (sprites, worden in de overlay-scene getoond)
+  let badge = null;
+  let tag = null;
+
+  const hit = hitbox(2.3, 2.6, 1.7, { type: 'vitrine', index, id: flavor.id });
+  hit.position.set(0, 1.2, 0.25);
+  g.add(hit);
+
+  function setLevel(level) {
+    tubList.forEach((t, i) => (t.visible = i < Math.min(4, 1 + Math.floor((level + 1) / 2))));
+    trim.visible = level >= 3;
+    lights.visible = level >= 5;
+    topper.visible = level >= 7;
+  }
+
+  function makeBadge(level) {
+    const sp = spriteFrom(pillTexture(String(level), { icon: 'star' }), 0.42);
+    sp.position.set(VITRINE_X[index], 2.55, VITRINE_Z + 0.6);
+    return sp;
+  }
+
+  function makeTag(cost, moneyText) {
+    const sp = spriteFrom(pillTexture(moneyText(cost), { icon: 'lock', bg: '#FFC857' }), 0.5);
+    sp.position.set(VITRINE_X[index], 2.4, VITRINE_Z + 0.7);
+    return sp;
+  }
+
+  return {
+    group: g,
+    body,
+    hit,
+    index,
+    flavor,
+    scoopTop: new THREE.Vector3(VITRINE_X[index], 1.45, VITRINE_Z + 0.1),
+    setLevel,
+    setLocked(locked) {
+      cloth.visible = locked;
+      body.visible = !locked;
+    },
+    refreshSprites(overlay, { locked, level, cost, moneyText }) {
+      if (badge) {
+        overlay.remove(badge);
+        badge.material.map.dispose();
+        badge.material.dispose();
+        badge = null;
+      }
+      if (tag) {
+        overlay.remove(tag);
+        tag.material.map.dispose();
+        tag.material.dispose();
+        tag = null;
+      }
+      if (locked) {
+        tag = makeTag(cost, moneyText);
+        overlay.add(tag);
+      } else {
+        badge = makeBadge(level);
+        overlay.add(badge);
+      }
+    },
+    get tag() {
+      return tag;
+    },
+    get badge() {
+      return badge;
+    },
+  };
+}
+
+/* ---------------- Bolle, de mascotte ---------------- */
+
+export function buildBolle() {
+  const g = new THREE.Group();
+  const inner = new THREE.Group();
+  g.add(inner);
+  const pink = toon(PAL.aardbei);
+
+  inner.add(M(new THREE.SphereGeometry(0.62, 28, 20), pink, 0, 0.62, 0));
+  // druppelrand onderaan
+  const rim = M(new THREE.TorusGeometry(0.5, 0.15, 10, 24), pink, 0, 0.18, 0);
+  rim.rotation.x = Math.PI / 2;
+  inner.add(rim);
+  for (const [x, z, s] of [
+    [0.38, 0.38, 0.13],
+    [-0.45, 0.25, 0.11],
+    [0.05, 0.6, 0.12],
+  ])
+    inner.add(M(new THREE.SphereGeometry(s, 10, 8), pink, x, 0.06, z));
+
+  // ogen
+  const white = toon(PAL.white, { outline: false });
+  const black = toon(0x2b1b14, { outline: false });
+  for (const sx of [-1, 1]) {
+    const eye = M(new THREE.SphereGeometry(0.15, 16, 12), white, sx * 0.21, 0.75, 0.5, { cast: false });
+    eye.scale.set(0.9, 1.1, 0.55);
+    inner.add(eye);
+    const pupil = M(new THREE.SphereGeometry(0.085, 12, 10), black, sx * 0.2, 0.73, 0.58, { cast: false });
+    pupil.scale.set(1, 1.15, 0.6);
+    inner.add(pupil);
+    inner.add(M(new THREE.SphereGeometry(0.03, 8, 6), white, sx * 0.2 + 0.03, 0.78, 0.62, { cast: false }));
+    const cheek = M(new THREE.SphereGeometry(0.09, 12, 8), toon(0xff6f9a, { outline: false }), sx * 0.4, 0.55, 0.45, { cast: false });
+    cheek.scale.set(1, 0.6, 0.35);
+    inner.add(cheek);
+  }
+  // mond
+  const mouth = M(new THREE.TorusGeometry(0.09, 0.028, 8, 16, Math.PI), toon(0x2b1b14, { outline: false }), 0, 0.6, 0.6, { cast: false });
+  mouth.rotation.z = Math.PI;
+  inner.add(mouth);
+
+  // wafelpetje
+  const waffle = waffleTexture();
+  waffle.wrapS = waffle.wrapT = THREE.RepeatWrapping;
+  waffle.repeat.set(3, 1.5);
+  const capMat = texturedToon(waffle);
+  const cap = new THREE.Group();
+  cap.position.set(0.05, 1.06, -0.04);
+  cap.rotation.set(-0.12, 0, -0.18);
+  cap.add(M(new THREE.SphereGeometry(0.46, 22, 12, 0, Math.PI * 2, 0, Math.PI / 2), capMat, 0, 0, 0));
+  const brim = M(new THREE.CylinderGeometry(0.34, 0.34, 0.05, 18, 1, false, -Math.PI / 2, Math.PI), capMat, 0, 0.01, 0.3);
+  brim.scale.set(1, 1, 0.9);
+  cap.add(brim);
+  cap.add(M(new THREE.SphereGeometry(0.08, 10, 8), toon(0xe8465f), 0, 0.46, 0));
+  inner.add(cap);
+
+  // armpjes
+  for (const sx of [-1, 1]) {
+    const arm = M(new THREE.SphereGeometry(0.13, 12, 10), toon(PAL.aardbeiDark), sx * 0.66, 0.5, 0.1);
+    arm.scale.set(0.8, 1.1, 0.8);
+    inner.add(arm);
+  }
+
+  const hit = hitbox(1.5, 1.7, 1.2, { type: 'bolle' });
+  hit.position.y = 0.75;
+  g.add(hit);
+
+  let t = Math.random() * 3;
+  return {
+    group: g,
+    inner,
+    update(dt) {
+      t += dt;
+      const s = Math.sin(t * 3.2);
+      inner.position.y = Math.max(0, s) * 0.12;
+      inner.scale.set(1 - s * 0.03, 1 + s * 0.04, 1 - s * 0.03);
+      inner.rotation.y = Math.sin(t * 0.7) * 0.25;
+    },
+  };
+}
