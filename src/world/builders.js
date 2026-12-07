@@ -238,6 +238,9 @@ export function buildShop(awningColor = PAL.aardbei) {
     cast: false,
   });
   g.add(menu);
+  const menuHit = hitbox(1.5, 1.8, 0.6, { type: 'menu' });
+  menuHit.position.set(-4.55, 2.15, -3.6);
+  g.add(menuHit);
 
   // zijmuurtjes en pilaren
   for (const sx of [-1, 1]) {

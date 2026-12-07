@@ -333,3 +333,97 @@ export function spriteFrom(texture, height, { depthTest = false, opacity = 1 } =
   s.renderOrder = 10;
   return s;
 }
+
+/** Ballonnetje met een gerecht van de menukaart (coupe, milkshake, wafel, bolbom). */
+export function menuBubbleTexture(id) {
+  const [c, ctx] = canvas(256, 256);
+  ctx.fillStyle = '#FFF4DC';
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 12;
+  roundRect(ctx, 22, 16, 212, 186, 60);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(104, 196);
+  ctx.lineTo(128, 238);
+  ctx.lineTo(152, 196);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#FFF4DC';
+  ctx.fillRect(100, 186, 56, 14);
+  ctx.lineWidth = 9;
+  ctx.lineJoin = 'round';
+  const blob = (x, y, r, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  };
+  if (id === 'shake') {
+    ctx.fillStyle = '#FFB3C9';
+    ctx.beginPath();
+    ctx.moveTo(88, 70);
+    ctx.lineTo(168, 70);
+    ctx.lineTo(156, 176);
+    ctx.lineTo(100, 176);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(140, 74);
+    ctx.lineTo(160, 30);
+    ctx.stroke();
+    blob(128, 66, 26, '#FFFFFF');
+  } else if (id === 'wafel') {
+    ctx.fillStyle = '#E9A955';
+    roundRect(ctx, 66, 112, 124, 62, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    for (let x = 92; x < 180; x += 26) (ctx.moveTo(x, 116), ctx.lineTo(x, 170));
+    ctx.moveTo(70, 143);
+    ctx.lineTo(186, 143);
+    ctx.stroke();
+    blob(128, 100, 30, '#FFF1C9');
+  } else {
+    // coupe (en bolbom: groter, met kers)
+    const big = id === 'bolbom';
+    ctx.fillStyle = '#DFF4FF';
+    ctx.beginPath();
+    ctx.moveTo(74, 112);
+    ctx.quadraticCurveTo(128, 178, 182, 112);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(128, 150);
+    ctx.lineTo(128, 180);
+    ctx.moveTo(100, 182);
+    ctx.lineTo(156, 182);
+    ctx.stroke();
+    blob(104, 100, 24, '#FF8FB1');
+    blob(152, 100, 24, '#A8D5A2');
+    blob(128, big ? 72 : 84, big ? 30 : 24, big ? '#5B3A29' : '#FFF1C9');
+    if (big) blob(128, 38, 12, '#E8465F');
+  }
+  return tex(c);
+}
+
+/** Bordje met achtergrondkleur en tekst. */
+export function boardTexture(text, bg = '#FFC857', fg = CHOC) {
+  const [c, ctx] = canvas(768, 256);
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 16;
+  roundRect(ctx, 10, 10, 748, 236, 48);
+  ctx.fill();
+  ctx.stroke();
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `700 120px ${FONT}`;
+  ctx.fillStyle = fg;
+  ctx.fillText(text, 384, 134);
+  return tex(c);
+}

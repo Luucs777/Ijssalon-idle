@@ -26,22 +26,46 @@ export const LAYOUT = {
   staffDoor: V(-5.45, 8.7),
   door: V(4.4, -3.35),
   tables: [
+    // terras
     { pos: V(-5.2, 4.3), seats: [V(-6.0, 4.3), V(-4.4, 4.3)] },
     { pos: V(5.2, 4.3), seats: [V(4.4, 4.3), V(6.0, 4.3)] },
+    { pos: V(-2.7, 5.9), seats: [V(-3.5, 5.9), V(-1.9, 5.9)] },
+    { pos: V(2.7, 5.9), seats: [V(1.9, 5.9), V(3.5, 5.9)] },
+    // binnenzaal
+    ...[
+      [12.4, 0.4],
+      [15.4, 0.4],
+      [18.4, 0.4],
+      [12.4, 4.6],
+      [15.4, 4.6],
+      [18.4, 4.6],
+    ].map(([x, z]) => ({ pos: V(x, z), seats: [V(x - 0.8, z), V(x + 0.8, z)], inside: true })),
   ],
+  // binnenzaal rechts van het plein, met een deur vanaf het terras
+  hall: { x1: 9.6, x2: 20.8, z1: -4.2, z2: 7.6, door: V(9.6, 2.6), doorOut: V(8.0, 2.6), doorIn: V(10.6, 2.6), bar: V(15.4, -2.3), barStaff: V(15.4, -2.9) },
+  prep: V(-4.4, -1.3), // waar coupes en milkshakes klaargemaakt worden (achter de toonbank)
 };
 
-// Route voor lopen: tussen binnen (achter de toonbank) en het plein via de opening naast de toonbank.
+// Route voor lopen: achter de toonbank, het plein, en de binnenzaal (via de deur).
 const inShop = (p) => p.z < -0.98 && Math.abs(p.x) < 5.15;
-export function route(from, to) {
+export const inHall = (p) => p.x > LAYOUT.hall.x1 - 0.1;
+function shopLeg(from, to) {
   const fin = inShop(from),
     tin = inShop(to);
-  if (fin === tin) return [to.clone()];
+  if (fin === tin) return [];
   const out = fin ? to : from;
   const side = Math.sign(out.x || 1);
   const a = V(side * 5.35, -1.3),
     b = V(side * 5.35, 0.35);
-  return fin ? [a, b, to.clone()] : [b, a, to.clone()];
+  return fin ? [a, b] : [b, a];
+}
+export function route(from, to) {
+  const H = LAYOUT.hall;
+  const fh = inHall(from),
+    th = inHall(to);
+  if (fh === th) return [...shopLeg(from, to), to.clone()];
+  if (th) return [...shopLeg(from, H.doorOut), H.doorOut.clone(), H.doorIn.clone(), to.clone()];
+  return [H.doorIn.clone(), H.doorOut.clone(), ...shopLeg(H.doorOut, to), to.clone()];
 }
 
 // Waar het eigen poppetje niet doorheen kan (rechthoeken: x1,x2,z1,z2; cirkels: x,z,r).
@@ -74,13 +98,14 @@ export const VIEW_POINTS = [
   new THREE.Vector3(5.6, 3.8, -3.9),
 ];
 export const VIEW_CENTER = new THREE.Vector3(0, 0.6, 2.4);
+const HALL_VIEW = [new THREE.Vector3(9.2, 0, -4.6), new THREE.Vector3(21.2, 0, -4.6), new THREE.Vector3(9.2, 0, 8.2), new THREE.Vector3(21.2, 0, 8.2), new THREE.Vector3(15, 3.4, -4.4)];
 
 // vaste schermen: de zaak met terras, en de straat ervoor
 export const VIEWS = {
   shop: { points: VIEW_POINTS, center: VIEW_CENTER },
-  street: {
-    points: [new THREE.Vector3(-7.5, 0, 5.5), new THREE.Vector3(7.5, 0, 5.5), new THREE.Vector3(-7.5, 0, 18.5), new THREE.Vector3(7.5, 0, 18.5)],
-    center: new THREE.Vector3(0, 0.5, 12),
-    elev: (aspect) => Math.min(40, 27 + (aspect - 0.45) * 12),
+  inside: {
+    points: HALL_VIEW,
+    center: new THREE.Vector3(15, 0.5, 1.8),
+    elev: (aspect) => Math.min(52, 44 + (aspect - 0.45) * 12),
   },
 };

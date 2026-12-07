@@ -112,6 +112,10 @@ export function cleanLoc(d) {
   s.campaigns = obj(d.campaigns);
   s.createdAt = num(d.createdAt) || Date.now();
   s.leftAt = num(d.leftAt);
+  s.menu = {};
+  for (const [k, v] of Object.entries(obj(d.menu))) s.menu[k] = clamp(Math.floor(num(v)), 0, CONFIG.menu.maxLevel);
+  s.rating = clamp(num(d.rating) || CONFIG.rating.start, 1, 5);
+  s.ratingParts = { speed: clamp(num(d.ratingParts?.speed) || 0.7, 0, 1), clean: clamp(d.ratingParts?.clean == null ? 1 : num(d.ratingParts.clean), 0, 1) };
   s.roles = Array.isArray(d.roles) ? d.roles.slice(0, CONFIG.staff.maxWorkers).map((r) => (typeof r === 'string' ? r : 'all')) : [];
   return s;
 }

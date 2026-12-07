@@ -18,6 +18,7 @@ import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
+import { buildHall, buildLot, buildIndoorTable } from './hall.js';
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
@@ -80,8 +81,20 @@ export function createWorld(canvas, state, { audio, hud }) {
   scene.add(bolle.group);
 
   // terrastafels: pas zichtbaar als ze gebouwd zijn
+  // binnenzaal (of bouwterrein)
+  const hall = buildHall();
+  hall.visible = eco.isBuilt(state, 'hall');
+  hall.userData.grand.visible = eco.isBuilt(state, 'grandcafe');
+  scene.add(hall);
+  const lot = buildLot();
+  lot.visible = !hall.visible;
+  scene.add(lot);
+  const barHit = hitbox(4.4, 1.8, 1.4, { type: 'menu' });
+  barHit.position.set(LAYOUT.hall.bar.x, 0.9, LAYOUT.hall.bar.z);
+  scene.add(barHit);
+  const tableBuilder = (t) => (t.inside ? buildIndoorTable(t) : buildTerraceTable(t));
   const tables = LAYOUT.tables.map((t, i) => {
-    const g = buildTerraceTable(t);
+    const g = tableBuilder(t);
     g.visible = eco.tableBuilt(state, i);
     scene.add(g);
     return g;
@@ -127,7 +140,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     fx,
     audio,
     ghosts: {
-      ...Object.fromEntries(CONFIG.builds.filter((b) => b.kind === 'table').map((b) => [b.id, () => buildTerraceTable({ ...LAYOUT.tables[b.table], pos: new THREE.Vector3() })])),
+      ...Object.fromEntries(CONFIG.builds.filter((b) => b.kind === 'table').map((b) => [b.id, () => tableBuilder({ ...LAYOUT.tables[b.table], pos: new THREE.Vector3() })])),
       staff: () => buildHut('staff'),
       office: () => buildHut('office'),
     },
@@ -135,6 +148,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const player = createPlayer({ state, sim, fx, audio, hud, vitrines, cash, builds, toScreen: (p) => toScreen(p) });
 
   const specials = createSpecials({ scene, overlay, state, sim, fx, audio, hud, player, sun });
+  sim.hooks.weather = () => specials.weather;
   const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather: () => specials.weather });
 
   bus.on('built', (id) => {
@@ -146,6 +160,21 @@ export function createWorld(canvas, state, { audio, hud }) {
       gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.7, ease: 'elastic.out(1,0.45)' });
       fx.confetti(g.position.clone().setY(2), 50);
       hud.toast(t('toast.builtTable'));
+    }
+    if (id === 'hall') {
+      lot.visible = false;
+      hall.visible = true;
+      hall.scale.set(1, 0.05, 1);
+      gsap.to(hall.scale, { y: 1, duration: 1.1, ease: 'elastic.out(1,0.5)' });
+      fx.confetti(new THREE.Vector3(15.4, 3, 2), 90);
+      hud.toast(t('toast.builtHall'));
+    }
+    if (id === 'grandcafe') {
+      const gr = hall.userData.grand;
+      gr.visible = true;
+      gsap.from(gr.scale, { x: 0.3, y: 0.3, z: 0.3, duration: 0.9, ease: 'back.out(2)' });
+      fx.confetti(new THREE.Vector3(15.4, 3, 1), 120);
+      hud.toast(t('toast.builtGrand'));
     }
     if (huts[b.kind] || huts[id]) {
       const g = huts[id];
@@ -246,6 +275,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...builds.hits(),
       ...specials.hits(),
       ...street.boardHit(),
+      ...(hall.visible ? [barHit] : []),
       ...vitrines.map((v) => v.hit),
       ...Object.values(huts)
         .filter((h) => h.visible)
@@ -253,7 +283,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       bolle.group.children.find((c) => c.userData.tap),
     ];
   }
-  const PRIORITY = { marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const PRIORITY = { menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -308,6 +338,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'menu') {
+      audio.play('tap');
+      hud.openMenu();
     } else if (tap.type === 'marketing') {
       audio.play('tap');
       hud.openMarketing();
@@ -432,7 +465,12 @@ export function createWorld(canvas, state, { audio, hud }) {
       case 'build': {
         const b = eco.buildDef(g.id);
         if (!b || !eco.buildAvailable(state, b)) return null;
-        return toScreen(new THREE.Vector3(b.pos[0], b.kind === 'flavor' ? 2.7 : 1.5, b.kind === 'flavor' ? -2.75 : b.pos[1]));
+        const v = toScreen(new THREE.Vector3(b.pos[0], b.kind === 'flavor' ? 2.7 : 1.5, b.kind === 'flavor' ? -2.75 : b.pos[1]));
+        return v.x > 0 && v.x < innerWidth && v.y > 0 && v.y < innerHeight ? v : null;
+      }
+      case 'menu': {
+        const v = toScreen(new THREE.Vector3(-4.55, 2.6, -3.7));
+        return state.money >= (eco.menuCost(state, g.id) ?? Infinity) ? v : null;
       }
       case 'level':
         return state.money >= eco.upgradeCost(state, CONFIG.flavors[g.f].id) ? toScreen(fi(g.f).scoopTop.clone().setY(2.6)) : null;

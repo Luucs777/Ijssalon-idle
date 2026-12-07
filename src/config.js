@@ -58,6 +58,9 @@ export const CONFIG = {
     efficiency: [0.4, 0.55, 0.7, 0.85, 1],
     upgradeCosts: [900, 4500, 20000, 90000], // naar niveau 2..5 (× mult)
     minAwaySeconds: 60,
+    // zonder kantoor verdien je ook een beetje als je weg bent
+    baseHours: 1,
+    baseEfficiency: 0.25,
   },
 
   /* ---------------- zelf tikken ---------------- */
@@ -84,6 +87,33 @@ export const CONFIG = {
 
   /* ---------------- bouwplekken (A2) ---------------- */
   build: { fillSeconds: 1.6, minRate: 8, standStill: 0.25 },
+
+  tables: 10, // 4 op het terras + 6 binnen
+
+  /* ---------------- menukaart (tafelbediening) ---------------- */
+  menu: {
+    // prijs = gemiddelde ijsprijs × factor; kosten om op de kaart te zetten (× mult × moneyScale)
+    items: {
+      coupe: { factor: 2.4, prep: 2.6, cost: 60 },
+      shake: { factor: 2.0, prep: 2.0, cost: 220, after: 'coupe' },
+      wafel: { factor: 3.0, prep: 3.4, cost: 900, after: 'shake', needs: 'hall' },
+      bolbom: { factor: 5.0, prep: 4.5, cost: 6000, after: 'wafel', needs: 'grandcafe' },
+    },
+    perLevel: 0.15, // +15% prijs per niveau
+    maxLevel: 20,
+    upgradeGrowth: 1.35,
+    orderChance: 0.55, // kans dat een zittende gast iets van de kaart bestelt (× beoordeling)
+    patience: 40,
+    grandBonus: 0.25, // grand café: +25% op de kaart
+  },
+
+  /* ---------------- beoordeling (sterren van gasten) ---------------- */
+  rating: {
+    start: 3.2,
+    weights: { speed: 0.35, clean: 0.25, choice: 0.2, comfort: 0.2 },
+    crowdMin: 0.75, // 1 ster: 75% van de klanten
+    crowdMax: 1.5, // 5 sterren: 150%
+  },
 
   customers: {
     spawnMin: 2.4,
@@ -133,6 +163,32 @@ const BUILD_TEMPLATE = [
   { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [5.2, 4.3], size: [2.9, 1.9] },
   { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'flavor2', pos: [3, -1.85], size: [1.9, 0.85] },
   { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [5.0, 7.5], size: [2.6, 2.0] },
+  // fase 2: groter terras
+  { id: 'tafel3', kind: 'table', table: 2, cost: 280, after: 'tafel2', pos: [-2.7, 5.9], size: [2.5, 1.6], phase: 2 },
+  { id: 'tafel4', kind: 'table', table: 3, cost: 360, after: 'tafel3', pos: [2.7, 5.9], size: [2.5, 1.6], phase: 2 },
+  // fase 3: binnenzaal (rechts van het plein)
+  { id: 'hall', kind: 'hall', cost: 1500, after: 'tafel3', pos: [15.4, 2.5], size: [4.2, 3.0], phase: 3 },
+  ...[0, 1, 2, 3, 4, 5].map((i) => ({
+    id: 'binnen' + (i + 1),
+    kind: 'table',
+    table: 4 + i,
+    cost: [500, 750, 1100, 1600, 2400, 3500][i],
+    after: i ? 'binnen' + i : 'hall',
+    pos: [[12.4, 15.4, 18.4][i % 3], i < 3 ? 0.4 : 4.6],
+    size: [2.5, 1.6],
+    phase: 3,
+  })),
+  // fase 4: grand café (kroonluchters, piano, gouden luifel: alles op de kaart is meer waard)
+  { id: 'grandcafe', kind: 'phase', cost: 15000, after: 'binnen4', pos: [15.4, -1.6], size: [3.2, 1.2], phase: 4 },
+];
+
+// fases van de zaak (voor de titel en "Mijn zaken")
+export const PHASES = [
+  { id: 'kraam', needs: null },
+  { id: 'terras', needs: 'tafel2' },
+  { id: 'groot', needs: 'tafel4' },
+  { id: 'binnen', needs: 'hall' },
+  { id: 'grand', needs: 'grandcafe' },
 ];
 
 /** Vult CONFIG.flavors en CONFIG.builds voor een locatie (aangeroepen bij het opstarten). */

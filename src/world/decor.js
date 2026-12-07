@@ -7,7 +7,10 @@ import { toonify } from './materials.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
+// rechts van het plein staat de binnenzaal: daar geen huizen, bomen of struiken
+const inHallArea = (x, z) => x > 8.9 && x < 21.6 && z > -5 && z < 8.6;
 function place(group, obj, x, z, rotY = 0, scale = 1) {
+  if (inHallArea(x, z)) return;
   obj.position.set(x, 0, z);
   obj.rotation.y = rotY;
   obj.scale.multiplyScalar(scale);

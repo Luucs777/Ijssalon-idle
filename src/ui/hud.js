@@ -52,6 +52,7 @@ export function createHud(state, audio) {
     </button>
     <div class="hint" id="hint" hidden></div>
     <button class="attract" id="attract" hidden>${ICON.megaphone}<b id="attract-p"></b></button>
+    <button class="rating" id="rating">${ICON.star(true)}<b id="rating-v"></b><span id="weather-ic"></span></button>
     <div class="turbo" id="turbo" hidden>${ICON.boot}<b id="turbo-t"></b></div>
     <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t('hud.combo')}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
@@ -164,6 +165,10 @@ export function createHud(state, audio) {
         return t('goal.stat.' + g.key, { n: g.n });
       case 'mkt':
         return t('goal.mkt', { what: t('mkt.' + g.id).toLowerCase() });
+      case 'menu':
+        return t('goal.menu', { what: t('menu.' + g.id).toLowerCase() });
+      case 'rating':
+        return t('goal.rating', { n: g.n });
     }
     return '';
   }
@@ -274,6 +279,8 @@ export function createHud(state, audio) {
     if (sheet.kind === 'staff') return renderStaff();
     if (sheet.kind === 'office') return renderOffice();
     if (sheet.kind === 'marketing') return renderMarketing();
+    if (sheet.kind === 'menu') return renderMenu();
+    if (sheet.kind === 'rating') return renderRating();
     if (sheet.render) return sheet.render($('sheet-body'), { $, closeSheet, refresh });
   }
 
@@ -397,6 +404,66 @@ export function createHud(state, audio) {
       <p class="sheet-text small">${t('role.legend', { s: Math.round((CONFIG.staff.roles.scoop.scoopMult - 1) * 100), w: Math.round((CONFIG.staff.roles.serve.walkMult - 1) * 100), c: Math.round(CONFIG.staff.roles.cash.upsell * 100) })}</p>`;
   }
 
+  /* ---- menukaart ---- */
+  const MENU_ICON = {
+    coupe: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 17q12 14 24 0z" fill="#DFF4FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M20 27v7M14 35h12" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="15" r="5" fill="#FF8FB1" stroke="#5B3A29" stroke-width="2.5"/><circle cx="25" cy="15" r="5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
+    shake: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 12h18l-3 24H14z" fill="#FFB3C9" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M23 12l5-9" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="11" r="5" fill="#fff" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
+    wafel: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="20" width="28" height="13" rx="3" fill="#E9A955" stroke="#5B3A29" stroke-width="3"/><path d="M13 21v11M20 21v11M27 21v11M7 26h26" stroke="#5B3A29" stroke-width="2"/><circle cx="20" cy="15" r="7" fill="#FFF1C9" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
+    bolbom: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20q14 16 28 0z" fill="#DFF4FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="13" cy="18" r="5" fill="#FF8FB1" stroke="#5B3A29" stroke-width="2.5"/><circle cx="27" cy="18" r="5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/><circle cx="20" cy="13" r="6" fill="#5B3A29"/><circle cx="20" cy="5" r="3" fill="#E8465F" stroke="#5B3A29" stroke-width="2"/></svg>`,
+  };
+  function renderMenu() {
+    setHead(t('menu.title'), t('menu.sub'), '#FFF4DC', MENU_ICON.coupe);
+    $('sheet-buy').hidden = true;
+    const rows = eco.MENU_IDS.map((id) => {
+      const it = CONFIG.menu.items[id];
+      const lvl = eco.menuLevel(state, id);
+      const avail = eco.menuAvailable(state, id);
+      const cost = eco.menuCost(state, id);
+      const sub = !avail
+        ? it.needs && !eco.isBuilt(state, it.needs)
+          ? t('menu.needsBuild', { what: t('menu.build.' + it.needs) })
+          : t('menu.needs', { what: t('menu.' + it.after) })
+        : lvl
+          ? t('menu.price', { p: money(eco.menuPrice(state, id)), l: lvl })
+          : t('menu.new', { p: money(eco.menuPrice(state, id)) });
+      const right = !avail ? '' : cost == null ? `<span class="row-done small">${t('staff.max')}</span>` : `<button class="row-buy ${state.money >= cost ? 'can' : ''}" data-act="menu:${id}">${lvl ? '' : '+ '}${money(cost)}</button>`;
+      return `<div class="row ${avail ? '' : 'locked'}"><span class="row-ic">${MENU_ICON[id]}</span><span class="row-txt"><b>${t('menu.' + id)}</b><small>${sub}</small></span>${right}</div>`;
+    }).join('');
+    $('sheet-body').innerHTML = `<p class="sheet-text">${t('menu.text')}</p><div class="rows">${rows}</div>`;
+    bindRows();
+  }
+
+  /* ---- beoordeling ---- */
+  const WEATHER_IC = { heat: '☀️', rain: '🌧️', none: '' };
+  function renderRating() {
+    const r = state.rating ?? CONFIG.rating.start;
+    setHead(t('rating.title'), t('rating.sub', { r: r.toFixed(1).replace('.', ','), p: Math.round(eco.ratingCrowd(state) * 100) }), '#FFF4DC', ICON.star(true));
+    $('sheet-buy').hidden = true;
+    const parts = eco.ratingParts(state);
+    const bars = Object.entries(parts)
+      .map(([k, v]) => `<div class="rate-row"><span>${t('rating.' + k)}</span><i><em style="width:${Math.round(v * 100)}%"></em></i><b>${Math.round(v * 5 * 10) / 10}</b></div>`)
+      .join('');
+    // drie gastenreviews: de zwakste onderdelen eerst
+    const sorted = Object.entries(parts).sort((a, b) => a[1] - b[1]);
+    const reviews = sorted
+      .slice(0, 3)
+      .map(([k, v], i) => {
+        const good = v > 0.75;
+        const stars = good ? (v > 0.9 ? 5 : 4) : v > 0.5 ? 3 : v > 0.25 ? 2 : 1;
+        return `<div class="review"><span class="rev-stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span><p>“${t('review.' + k + (good ? '.good' : '.bad'))}”</p><small>${t('review.name' + i)}</small></div>`;
+      })
+      .join('');
+    $('sheet-body').innerHTML = `<div class="rate-big">${'★'.repeat(Math.round(r))}<span>${'★'.repeat(5 - Math.round(r))}</span></div>
+      <div class="rate-bars">${bars}</div>
+      <h3 class="sub-h">${t('rating.reviews')}</h3>${reviews}
+      <p class="sheet-text small">${t('rating.tip')}</p>`;
+  }
+  $('rating').addEventListener('click', () => openSheet({ kind: 'rating' }));
+  function renderRatingChip() {
+    $('rating-v').textContent = (state.rating ?? CONFIG.rating.start).toFixed(1).replace('.', ',');
+    $('weather-ic').textContent = WEATHER_IC[world?.specials?.weather ?? 'none'] || '';
+  }
+
   function renderMarketing() {
     setHead(t('mkt.title'), t('mkt.sub', { p: Math.round((world?.street.attraction() ?? 0) * 100) }), '#2E3B33', ICON.megaphone);
     $('sheet-buy').hidden = true;
@@ -454,7 +521,9 @@ export function createHud(state, audio) {
       .forEach((b) =>
         b.addEventListener('click', () => {
           const a = b.dataset.act;
-          const ok = a.startsWith('mkt:')
+          const ok = a.startsWith('menu:')
+            ? eco.buyMenu(state, a.slice(5))
+            : a.startsWith('mkt:')
             ? eco.buyMarketing(state, a.slice(4))
             : a.startsWith('camp:')
               ? eco.startCampaign(state, a.slice(5))
@@ -610,6 +679,7 @@ export function createHud(state, audio) {
     openStaff: () => openSheet({ kind: 'staff' }),
     openOffice: () => openSheet({ kind: 'office' }),
     openMarketing: () => openSheet({ kind: 'marketing' }),
+    openMenu: () => openSheet({ kind: 'menu' }),
     openSheet,
     closeSheet,
     openModal,
@@ -626,6 +696,7 @@ export function createHud(state, audio) {
         renderGoal();
         renderTurbo();
         renderAttract();
+        renderRatingChip();
       }
       updatePointer();
     },

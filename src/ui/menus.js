@@ -133,7 +133,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     const s = root.locs[id];
     if (!s) return 0;
     if (root.G.completed[id]) return 3;
-    const n = 25;
+    const n = goals.goalCount();
     return s.goal >= Math.ceil((n * 2) / 3) ? 2 : s.goal >= Math.ceil(n / 3) ? 1 : 0;
   }
 

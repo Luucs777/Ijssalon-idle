@@ -1,6 +1,6 @@
 // Pure spellogica: geld, prijzen, upgrades, personeel, bouwplekken. Geen 3D, geen DOM.
 // `s` = de staat van de huidige locatie; `s.G` = de globale staat (sterren, recepten, ingrediënten...).
-import { CONFIG } from '../config.js';
+import { CONFIG, PHASES } from '../config.js';
 import { bus } from '../bus.js';
 import { STAR_SHOP, RECIPES } from './metadata.js';
 
@@ -22,8 +22,11 @@ export function createLocState() {
     managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
     buildPaid: {},
-    dirty: [false, false], // vieze terrastafels
-    tableTips: [0, 0],
+    dirty: Array(CONFIG.tables).fill(false), // vieze tafels (terras + binnen)
+    tableTips: Array(CONFIG.tables).fill(0),
+    menu: {}, // id -> niveau (0 = niet op de kaart)
+    rating: CONFIG.rating.start,
+    ratingParts: { speed: 0.7, clean: 1 },
     cleaned: 0,
     goal: 0, // index van het huidige doel
     goalsClaimed: 0,
@@ -247,6 +250,73 @@ export function buyStaffUpgrade(s, id) {
 export const playerCapacity = (s) => CONFIG.player.capacity + upgLevel(s, 'capacity');
 export const workerCapacity = (s) => CONFIG.staff.workerCapacity + upgLevel(s, 'capacity');
 
+/* ================= menukaart ================= */
+export const MENU_IDS = Object.keys(CONFIG.menu.items);
+export const menuLevel = (s, id) => s.menu?.[id] || 0;
+export const onMenu = (s) => MENU_IDS.filter((id) => menuLevel(s, id) > 0);
+export function menuAvailable(s, id) {
+  const it = CONFIG.menu.items[id];
+  return (!it.after || menuLevel(s, it.after) > 0) && (!it.needs || isBuilt(s, it.needs));
+}
+export function menuCost(s, id) {
+  const l = menuLevel(s, id);
+  if (l >= CONFIG.menu.maxLevel) return null;
+  return Math.round(CONFIG.menu.items[id].cost * CONFIG.mult * Math.pow(CONFIG.menu.upgradeGrowth, l));
+}
+export function buyMenu(s, id) {
+  if (!menuAvailable(s, id)) return false;
+  const c = menuCost(s, id);
+  if (c == null || !spend(s, c)) return false;
+  s.menu = s.menu || {};
+  s.menu[id] = menuLevel(s, id) + 1;
+  bus.emit('menu', id, s.menu[id]);
+  return true;
+}
+/** prijs van een gerecht: gemiddelde ijsprijs × factor × niveau */
+export function menuPrice(s, id) {
+  const fl = unlockedFlavors(s);
+  const avg = fl.reduce((a, f) => a + priceOf(s, f), 0) / Math.max(1, fl.length);
+  const lvl = Math.max(1, menuLevel(s, id));
+  const grand = isBuilt(s, 'grandcafe') ? 1 + CONFIG.menu.grandBonus : 1;
+  const v = avg * CONFIG.menu.items[id].factor * (1 + CONFIG.menu.perLevel * (lvl - 1)) * grand;
+  return v < 100 ? Math.round(v * 20) / 20 : Math.round(v);
+}
+
+/* ================= beoordeling ================= */
+export function ratingParts(s) {
+  const fl = unlockedFlavors(s).length;
+  const choice = Math.min(1, (fl + onMenu(s).length) / (CONFIG.flavors.length + MENU_IDS.length));
+  const built = CONFIG.builds.filter((b) => b.kind === 'table' && isBuilt(s, b.id)).length;
+  const comfort = Math.min(1, built / CONFIG.tables + (isBuilt(s, 'grandcafe') ? 0.15 : 0));
+  return { speed: s.ratingParts?.speed ?? 0.7, clean: s.ratingParts?.clean ?? 1, choice, comfort };
+}
+export function ratingTarget(s) {
+  const p = ratingParts(s);
+  const w = CONFIG.rating.weights;
+  return 1 + 4 * (w.speed * p.speed + w.clean * p.clean + w.choice * p.choice + w.comfort * p.comfort);
+}
+/** meting van een gast (0..1) in een onderdeel; de score beweegt langzaam mee */
+export function rateSample(s, part, v, k = 0.06) {
+  s.ratingParts = s.ratingParts || { speed: 0.7, clean: 1 };
+  s.ratingParts[part] = s.ratingParts[part] * (1 - k) + v * k;
+}
+export function tickRating(s, dt) {
+  const target = ratingTarget(s);
+  s.rating = (s.rating ?? CONFIG.rating.start) + (target - (s.rating ?? CONFIG.rating.start)) * Math.min(1, dt * 0.05);
+  return s.rating;
+}
+export const ratingCrowd = (s) => {
+  const r = Math.min(5, Math.max(1, s.rating ?? CONFIG.rating.start));
+  return CONFIG.rating.crowdMin + ((r - 1) / 4) * (CONFIG.rating.crowdMax - CONFIG.rating.crowdMin);
+};
+export function phaseOf(s) {
+  let i = 0;
+  PHASES.forEach((ph, k) => {
+    if (!ph.needs || isBuilt(s, ph.needs)) i = k;
+  });
+  return i;
+}
+
 /* ================= taken van medewerkers ================= */
 export const ROLE_IDS = ['all', 'scoop', 'serve', 'cash'];
 export const roleOf = (s, i) => (ROLE_IDS.includes(s.roles?.[i]) ? s.roles[i] : 'all');
@@ -263,8 +333,8 @@ export const hasCashier = (s) => Array.from({ length: s.workers }, (_, i) => rol
 
 /* ================= manager & offline (A5) ================= */
 
-export const managerCapHours = (s) => (s.managerLvl ? CONFIG.manager.capHours[s.managerLvl - 1] + starLevel(s.G, 'offline') : 0);
-export const managerEfficiency = (s) => (s.managerLvl ? Math.min(1.2, CONFIG.manager.efficiency[s.managerLvl - 1] + bonus(s, 'offline')) : 0);
+export const managerCapHours = (s) => (s.managerLvl ? CONFIG.manager.capHours[s.managerLvl - 1] : CONFIG.manager.baseHours) + starLevel(s.G, 'offline');
+export const managerEfficiency = (s) => Math.min(1.2, (s.managerLvl ? CONFIG.manager.efficiency[s.managerLvl - 1] : CONFIG.manager.baseEfficiency) + bonus(s, 'offline'));
 export const managerUpgradeCost = (s) =>
   s.managerLvl >= 1 && s.managerLvl < CONFIG.manager.capHours.length ? CONFIG.manager.upgradeCosts[s.managerLvl - 1] * CONFIG.mult : null;
 export function upgradeManager(s) {
@@ -277,7 +347,7 @@ export function upgradeManager(s) {
 
 /** Offline-opbrengst over `seconds` weg. */
 export function offlineEarnings(s, seconds) {
-  if (!s.managerLvl || seconds < CONFIG.manager.minAwaySeconds) return { amount: 0, seconds: 0, capped: false };
+  if (seconds < CONFIG.manager.minAwaySeconds) return { amount: 0, seconds: 0, capped: false };
   const cap = managerCapHours(s) * 3600;
   const used = Math.min(seconds, cap);
   // gemeten inkomsten; met een ondergrens zodat een korte sessie niet tot 0 leidt
@@ -325,11 +395,13 @@ export function attraction(s, weather = 'none') {
   for (const [id, it] of Object.entries(CONFIG.marketing.items)) a += mktLevel(s, id) * it.per;
   for (const [id, c] of Object.entries(CONFIG.marketing.campaigns)) if (campaignActive(s, id)) a += c.boost;
   a += (unlockedFlavors(s).length - 1) * 0.05;
-  a += [0, 1].filter((i) => tableBuilt(s, i)).length * 0.03;
+  a += Array.from({ length: CONFIG.tables }, (_, i) => i).filter((i) => tableBuilt(s, i)).length * 0.02;
   a += bonus(s, 'customers') * 0.5;
   if (weather === 'heat') a += 0.25;
-  if (weather === 'rain') a -= 0.12;
-  return Math.max(0.05, Math.min(CONFIG.street.maxAttraction, a));
+  // regen: zonder binnenzaal blijven mensen weg, met binnenzaal juist gezellig
+  if (weather === 'rain') a += isBuilt(s, 'hall') ? 0.05 : -0.12;
+  a *= ratingCrowd(s);
+  return Math.max(0.05, Math.min(CONFIG.street.maxAttraction * 1.2, a));
 }
 
 /* ================= uitleg ================= */

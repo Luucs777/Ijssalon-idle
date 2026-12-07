@@ -4,7 +4,8 @@ import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import { LAYOUT, route } from './layout.js';
 import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
-import { orderBubbleTexture, spriteFrom } from './sprites.js';
+import { orderBubbleTexture, menuBubbleTexture, spriteFrom } from './sprites.js';
+import { makeMenuItem } from './hall.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { equipped } from '../game/cosmetics.js';
@@ -25,7 +26,9 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   let time = 0;
   let combo = 0,
     lastServe = -99;
-  const hooks = { spawnMult: () => 1, onServe: null, decorate: null }; // voor weer/events/specials (B4)
+  const hooks = { spawnMult: () => 1, onServe: null, decorate: null, weather: () => 'none' }; // voor weer/events/specials (B4)
+  const menuTex = {};
+  const menuBubble = (id) => (menuTex[id] ??= menuBubbleTexture(id));
 
   /* ================= personeel ================= */
   function makeStaff(person, kind, home, speed) {
@@ -184,9 +187,18 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       const r = findReady(s);
       if (r) return startDeliverReady(s, r), true;
     }
+    // serveerders: eerst de tafels; de rest: eerst de toonbank
+    if (role === 'serve') {
+      const m = findMenuOrder(s);
+      if (m) return startMenuTask(s, m), true;
+    }
     if (role !== 'serve') {
       const c = findOrder(s);
       if (c) return startTask(s, c), true;
+    }
+    if (role !== 'scoop') {
+      const m = findMenuOrder(s);
+      if (m) return startMenuTask(s, m), true;
     }
     if (role !== 'scoop' && tryClean(s)) return true;
     return false;
@@ -233,10 +245,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (s.kind === 'owner') {
       while (s.queue.length && !c) {
         const q = s.queue.shift();
-        if (q.state === 'waiting') c = q;
+        if (q.state === 'waiting' || (q.state === 'sitting' && q.order && q.order.by === s)) c = q;
       }
     }
-    if (c) return c.ready ? startDeliverReady(s, c) : startTask(s, c);
+    if (c) return c.state === 'sitting' ? startMenuTask(s, c) : c.ready ? startDeliverReady(s, c) : startTask(s, c);
     if (pickWork(s)) return;
     s.task = null;
     goHome(s);
@@ -363,6 +375,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       return;
     }
     if (c.delivered) c.payMult = (c.payMult || 1) * (c.delivered + 1);
+    eco.rateSample(state, 'speed', Math.max(0, Math.min(1, 1.2 - (time - (c.waitStart ?? time)) / (c.patience ?? CONFIG.customers.patience))));
     if (cone) c.p.hold(cone);
     // combo: snel achter elkaar helpen
     combo = time - lastServe < CONFIG.combo.window ? Math.min(combo + 1, CONFIG.combo.max + 1) : 1;
@@ -447,7 +460,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     });
     return true;
   }
-  const cleaningBy = [null, null];
+  const cleaningBy = Array(CONFIG.tables).fill(null);
   function cleanTable(ti) {
     cleaningBy[ti] = null;
     if (!state.dirty[ti]) return false;
@@ -627,19 +640,29 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     c.side = side;
     const step = new THREE.Vector3(spot === 1 ? (side ? 1.4 : -1.4) : x, 0, 1.55);
     let seat = null;
-    if (!c.noSit && Math.random() < CONFIG.customers.sitChance) {
+    const weather = hooks.weather();
+    const sitChance = CONFIG.customers.sitChance + (weather === 'rain' && eco.isBuilt(state, 'hall') ? 0.2 : 0) + (eco.onMenu(state).length ? 0.1 : 0);
+    if (!c.noSit && Math.random() < sitChance) {
       const free = seats.filter((se) => !se.who && eco.tableBuilt(state, se.ti) && !state.dirty[se.ti]);
-      seat = free.find((se) => Math.sign(se.p.x) === (side ? 1 : -1)) ?? free[0] ?? null;
+      const inside = free.filter((se) => LAYOUT.tables[se.ti].inside);
+      const outside = free.filter((se) => !LAYOUT.tables[se.ti].inside);
+      // regen: liefst binnen; zon: liefst buiten; anders willekeurig
+      const wantIn = weather === 'rain' ? 0.9 : weather === 'heat' ? 0.15 : 0.5;
+      const pool = inside.length && (Math.random() < wantIn || !outside.length) ? inside : outside.length ? outside : inside;
+      seat = pool.find((se) => !LAYOUT.tables[se.ti].inside && Math.sign(se.p.x) === (side ? 1 : -1)) ?? pool[Math.floor(Math.random() * pool.length)] ?? null;
+      // in de regen zit niemand graag buiten
+      if (seat && weather === 'rain' && !LAYOUT.tables[seat.ti].inside) seat = null;
     }
     c.p.lookAt = null;
     if (seat) {
       seat.who = c;
       c.seat = seat;
-      c.p.setPath([step, seat.p], () => {
+      c.p.setPath([step, ...route(step, seat.p)], () => {
         c.state = 'sitting';
         c.p.pose = 'sit';
         c.p.lookAt = seat.table.clone();
         c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax);
+        maybeOrderMenu(c);
       });
     } else {
       c.p.setPath([step, LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
@@ -654,11 +677,115 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     combo = 0;
     bus.emit('combo', 0, 1);
     c.noSit = true;
+    eco.rateSample(state, 'speed', 0, 0.12);
     dropReady(c);
     leave(c);
   }
 
+  /* ================= menukaart: bestellen aan tafel ================= */
+  function maybeOrderMenu(c) {
+    const items = eco.onMenu(state);
+    if (!items.length) return;
+    const chance = CONFIG.menu.orderChance * (0.6 + (state.rating ?? 3) / 7.5);
+    if (Math.random() > chance) return;
+    const id = items[Math.floor(Math.random() * items.length)];
+    c.order = { id, t0: time, by: null };
+    const b = spriteFrom(menuBubble(id), 0.95);
+    c.bubbleBase = b.scale.x;
+    b.userData.tap = { type: 'customer', c };
+    b.position.copy(c.p.root.position).setY(BUBBLE_Y);
+    overlay.add(b);
+    c.bubble = b;
+    gsap.from(b.scale, { x: 0.01, y: 0.01, duration: 0.45, ease: 'back.out(2.2)' });
+    audio.play('order');
+  }
+  function findMenuOrder(s) {
+    let best = null;
+    for (const c of customers) if (c.state === 'sitting' && c.order && !c.order.by && (!best || c.order.t0 < best.order.t0)) best = c;
+    if (best) best.order.by = s;
+    return best;
+  }
+  function startMenuTask(s, c) {
+    const inside = LAYOUT.tables[c.seat.ti].inside && eco.isBuilt(state, 'hall');
+    const prep = inside ? LAYOUT.hall.barStaff : LAYOUT.prep;
+    const id = c.order.id;
+    s.task = c;
+    s.tasks = [];
+    s.state = 'toPrep';
+    s.p.pose = 'idle';
+    s.p.lookAt = null;
+    if (c.bubble) gsap.to(c.bubble.material, { opacity: 0.55, duration: 0.2 });
+    s.p.setPath(route(s.p.root.position, prep), () => {
+      s.state = 'preparing';
+      s.p.pose = 'scoop';
+      s.p.lookAt = new THREE.Vector3(prep.x, 0, prep.z - 3);
+      const speed = (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (boosted(s) ? CONFIG.tap.boostScoop : 1);
+      s.wait = {
+        t: CONFIG.menu.items[id].prep / speed,
+        fn: () => {
+          s.p.pose = 'idle';
+          if (c.state !== 'sitting' || !c.order) {
+            s.task = null;
+            s.state = 'idle';
+            return nextTask(s);
+          }
+          const dish = makeMenuItem(id);
+          s.p.hold(dish);
+          audio.play('pop');
+          s.state = 'toTable';
+          const front = new THREE.Vector3(c.seat.p.x, 0, c.seat.p.z + 0.85);
+          s.p.setPath(route(s.p.root.position, front), () => {
+            s.state = 'handing';
+            s.p.pose = 'hand';
+            s.p.lookAt = c.seat.table.clone();
+            s.wait = { t: 0.35, fn: () => deliverMenu(s, c, dish) };
+          });
+        },
+      };
+    });
+  }
+  function deliverMenu(s, c, dish) {
+    s.p.pose = 'idle';
+    s.p.drop();
+    s.task = null;
+    s.state = 'idle';
+    if (c.state === 'sitting' && c.order) {
+      const id = c.order.id;
+      const wait = time - c.order.t0;
+      c.order = null;
+      removeBubble(c);
+      dish.position.copy(c.seat.table).add(new THREE.Vector3((c.seat.p.x - c.seat.table.x) * 0.35, 0.82, 0));
+      dish.rotation.set(0, 0, 0);
+      scene.add(dish);
+      c.dish = dish;
+      const tapped = c.tapped;
+      const price = eco.menuPrice(state, id) * (tapped ? 1 + CONFIG.tap.tip : 1);
+      eco.earn(state, price, 'menu');
+      eco.stat(state, 'menuServed');
+      state.served++;
+      eco.rateSample(state, 'speed', Math.max(0, 1 - wait / CONFIG.menu.patience));
+      const at = c.seat.table.clone().setY(1.6);
+      fx.coins(at, 6);
+      fx.floatText(at.clone().setY(2.2), '+' + money(price), '#FFC857');
+      fx.heart(c.p.root.position.clone().setY(2.1));
+      audio.play('cash');
+      bus.emit('menuServed', id, price, at);
+      if (tapped) bus.emit('playerServed');
+      c.sitT = Math.max(c.sitT, 4); // nog even genieten
+    } else dish.parent?.remove(dish);
+    nextTask(s);
+  }
+
   function standUp(c) {
+    if (c.order) {
+      c.order = null;
+      removeBubble(c);
+    }
+    if (c.dish) {
+      const d = c.dish;
+      c.dish = null;
+      gsap.to(d.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.3, delay: 0.5, onComplete: () => d.parent?.remove(d) });
+    }
     c.state = 'leaving';
     c.p.pose = 'idle';
     c.p.lookAt = null;
@@ -673,7 +800,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       bus.emit('tableDirty', ti);
     }
     const side = c.seat.p.x < 0 ? 0 : 1;
-    c.p.setPath([new THREE.Vector3(c.seat.p.x, 0, 5.6), new THREE.Vector3(side ? 2.7 : -2.7, 0, 5.8), LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
+    if (LAYOUT.tables[ti].inside) {
+      const out = new THREE.Vector3(c.seat.p.x, 0, c.seat.p.z + 0.9);
+      c.p.setPath([out, ...route(out, LAYOUT.exitVia[1]), LAYOUT.exit[1]], () => despawn(c));
+    } else c.p.setPath([new THREE.Vector3(c.seat.p.x, 0, c.seat.p.z + 1.3), new THREE.Vector3(side ? 2.7 : -2.7, 0, 7.2), LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
   }
 
   function despawn(c) {
@@ -687,6 +817,18 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
   /* ================= tikken ================= */
   function tapCustomer(c) {
+    if (c.state === 'sitting' && c.order) {
+      if (c.order.by && c.order.by !== owner) return 'busy';
+      if (c.order.by === owner) return 'busy';
+      c.order.by = owner;
+      c.tapped = true;
+      owner.boostUntil = time + CONFIG.tap.boostSeconds;
+      fx.floatText(owner.p.root.position.clone().setY(2.4), t('fx.haste'), '#FF8FB1', 0.4);
+      if (!owner.task) startMenuTask(owner, c);
+      else owner.queue.unshift(c);
+      gsap.fromTo(c.p.body.scale, { y: 0.85 }, { y: 1, duration: 0.4, ease: 'elastic.out(1,0.35)' });
+      return 'ok';
+    }
     if (c.state !== 'waiting') return 'no';
     if (c.tapped) return 'busy';
     if (c.claimedBy && c.claimedBy !== owner) return 'busy';
@@ -726,14 +868,22 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     }
   }
 
+  let cleanT = 0;
   function update(dt) {
     time += dt;
+    cleanT -= dt;
+    if (cleanT <= 0) {
+      cleanT = 4;
+      const built = state.dirty.map((_, i) => i).filter((i) => eco.tableBuilt(state, i));
+      if (built.length) eco.rateSample(state, 'clean', built.filter((i) => !state.dirty[i]).length / built.length, 0.08);
+    }
+    eco.tickRating(state, dt);
 
     spawnTimer -= dt;
     if (spawnTimer <= 0 && !hooks.externalSpawn) {
       spawn();
       const n = eco.unlockedFlavors(state).length;
-      const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * hooks.spawnMult();
+      const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * eco.ratingCrowd(state) * hooks.spawnMult();
       const empty = inQueue().length === 0 && spots.some((s) => !s);
       spawnTimer = warmup > 0 ? 0.9 : (rand(CONFIG.customers.spawnMin, CONFIG.customers.spawnMax) / pop) * (empty ? 0.5 : 1);
       warmup--;
@@ -754,7 +904,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         } else c.bubble?.material.color.setRGB(1, 1, 1);
         c.bubble?.position.set(c.p.root.position.x + shake, BUBBLE_Y + Math.sin(time * 3 + c.p.t) * 0.05, c.p.root.position.z);
       }
-      if (c.state === 'sitting') {
+      if (c.state === 'sitting' && c.order) {
+        if (c.bubble) c.bubble.position.set(c.p.root.position.x, BUBBLE_Y + Math.sin(time * 3 + c.p.t) * 0.05, c.p.root.position.z);
+        const k = (time - c.order.t0) / CONFIG.menu.patience;
+        if (c.bubble && !c.order.by) c.bubble.material.color.setRGB(1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.6);
+        if (k >= 1 && !c.order.by) {
+          c.order = null;
+          removeBubble(c);
+          fx.floatText(c.p.root.position.clone().setY(2.6), t('fx.tooLong'), '#FF6B6B', 0.42);
+          eco.rateSample(state, 'speed', 0, 0.1);
+          audio.play('nope');
+          c.sitT = Math.min(c.sitT, 1);
+        }
+      } else if (c.state === 'sitting') {
         c.sitT -= dt;
         const sc = c.p.holding?.userData.scoop;
         if (sc) sc.scale.setScalar(Math.max(0.05, c.sitT / c.sitMax));
@@ -783,14 +945,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       if (!s.task && (s.state === 'idle' || s.state === 'toHome')) {
         if (s.kind === 'owner' && tryDeliverStack()) continue;
         if (roleOf(s) === 'cash') goCashier(s);
+        else if (s.state === 'idle') pickWork(s);
         else {
+          // onderweg naar huis: alleen oppakken als er echt iets ligt
           const role = roleOf(s);
           const r = role !== 'scoop' ? findReady(s) : null;
           if (r) startDeliverReady(s, r);
           else {
             const c = role !== 'serve' ? findOrder(s) : null;
             if (c) startTask(s, c);
-            else if (s.state === 'idle' && role !== 'scoop') tryClean(s);
+            else {
+              const m = role !== 'scoop' ? findMenuOrder(s) : null;
+              if (m) startMenuTask(s, m);
+            }
           }
         }
       }

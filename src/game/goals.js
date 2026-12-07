@@ -24,15 +24,23 @@ const TEMPLATE = [
   { t: 'hire', n: 2, r: { money: 300 } },
   { t: 'build', id: 'flavor3', r: { money: 400, ing: { nootjes: 1 } } },
   { t: 'build', id: 'office', r: { money: 500, ing: { wafeltje: 1 } } },
+  { t: 'menu', id: 'coupe', n: 1, r: { money: 400 } },
+  { t: 'build', id: 'tafel3', r: { money: 500 } },
+  { t: 'stat', key: 'menuServed', n: 10, r: { money: 600, ing: { slagroom: 1 } } },
   { t: 'level', f: 1, n: 10, r: { money: 700 } },
   { t: 'sell', f: 2, n: 25, r: { money: 900, ing: { chocosaus: 1 } } },
   { t: 'staffUpg', id: 'capacity', n: 1, r: { money: 1200 } },
   { t: 'serve', n: 200, r: { money: 1500, ing: { munt: 1 }, sprinkles: 5 } },
+  { t: 'build', id: 'hall', r: { money: 1500, sprinkles: 5 } },
+  { t: 'build', id: 'binnen2', r: { money: 1800 } },
+  { t: 'rating', n: 4, r: { money: 2000, ing: { kers: 1 } } },
   { t: 'level', f: 2, n: 10, r: { money: 2000 } },
   { t: 'earn', n: 20000, r: { money: 3000, ing: { honing: 1 } } },
   { t: 'hire', n: 3, r: { money: 4000 } },
   { t: 'level', f: 0, n: 25, r: { money: 6000, ing: { kers: 1, slagroom: 1 } } },
   { t: 'manager', n: 2, r: { money: 8000, sprinkles: 10 } },
+  { t: 'menu', id: 'wafel', n: 1, r: { money: 9000 } },
+  { t: 'build', id: 'grandcafe', r: { money: 15000, sprinkles: 15 } },
 ];
 
 // extra doel per locatie-mechaniek (komt op plek 12)
@@ -84,6 +92,10 @@ export function goalProgress(s, g) {
       return { cur: s.stats[g.key] || 0, target: g.n };
     case 'mkt':
       return { cur: eco.mktLevel(s, g.id), target: g.n };
+    case 'menu':
+      return { cur: eco.menuLevel(s, g.id), target: g.n };
+    case 'rating':
+      return { cur: Math.floor((s.rating ?? 0) * 10) / 10, target: g.n };
   }
   return { cur: 0, target: 1 };
 }
