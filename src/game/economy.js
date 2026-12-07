@@ -27,6 +27,8 @@ export function createLocState() {
     goal: 0, // index van het huidige doel
     goalsClaimed: 0,
     rep: 0, // reputatie 0..100 (B4)
+    marketing: {}, // vaste reclame (niveaus)
+    campaigns: {}, // lopende campagnes
     incomeRate: 0, // gemeten inkomsten per seconde (voor offline)
     stats: {},
     createdAt: Date.now(),
@@ -265,6 +267,52 @@ export function offlineEarnings(s, seconds) {
   const floor = unlockedFlavors(s).reduce((a, id) => a + priceOf(s, id), 0) / 12;
   const rate = Math.max(s.incomeRate || 0, floor);
   return { amount: Math.round(rate * used * managerEfficiency(s)), seconds: used, capped: seconds > cap };
+}
+
+/* ================= straat en reclame ================= */
+
+export const mktLevel = (s, id) => s.marketing?.[id] || 0;
+export const mktMax = (id) => CONFIG.marketing.items[id].costs.length;
+export const mktCost = (s, id) => {
+  const l = mktLevel(s, id);
+  return l < mktMax(id) ? CONFIG.marketing.items[id].costs[l] * CONFIG.mult : null;
+};
+export function buyMarketing(s, id) {
+  const c = mktCost(s, id);
+  if (c == null || !spend(s, c)) return false;
+  s.marketing = s.marketing || {};
+  s.marketing[id] = mktLevel(s, id) + 1;
+  bus.emit('marketing', id, s.marketing[id]);
+  return true;
+}
+export const campaignCost = (id) => CONFIG.marketing.campaigns[id].cost * CONFIG.mult;
+export const campaignActive = (s, id) => (s.campaigns?.[id]?.until || 0) > Date.now();
+export const campaignReady = (s, id) => Date.now() >= (s.campaigns?.[id]?.readyAt || 0);
+export const campaignAvailable = (s, id) => {
+  const a = CONFIG.marketing.campaigns[id].after;
+  return !a || mktLevel(s, a) > 0;
+};
+export function startCampaign(s, id) {
+  const c = CONFIG.marketing.campaigns[id];
+  if (!campaignAvailable(s, id) || !campaignReady(s, id) || !spend(s, campaignCost(id))) return false;
+  s.campaigns = s.campaigns || {};
+  s.campaigns[id] = { until: Date.now() + c.seconds * 1000, readyAt: Date.now() + (c.seconds + c.cooldown) * 1000 };
+  stat(s, 'campaigns');
+  bus.emit('campaign', id);
+  return true;
+}
+
+/** Kans dat een voorbijganger binnenkomt (0..1). */
+export function attraction(s, weather = 'none') {
+  let a = CONFIG.street.baseAttraction;
+  for (const [id, it] of Object.entries(CONFIG.marketing.items)) a += mktLevel(s, id) * it.per;
+  for (const [id, c] of Object.entries(CONFIG.marketing.campaigns)) if (campaignActive(s, id)) a += c.boost;
+  a += (unlockedFlavors(s).length - 1) * 0.05;
+  a += [0, 1].filter((i) => tableBuilt(s, i)).length * 0.03;
+  a += bonus(s, 'customers') * 0.5;
+  if (weather === 'heat') a += 0.25;
+  if (weather === 'rain') a -= 0.12;
+  return Math.max(0.05, Math.min(CONFIG.street.maxAttraction, a));
 }
 
 /* ================= uitleg ================= */

@@ -90,6 +90,9 @@ export function cleanLoc(d) {
   s.rep = clamp(num(d.rep), 0, 100);
   s.incomeRate = Math.max(0, num(d.incomeRate));
   s.stats = obj(d.stats);
+  s.marketing = {};
+  for (const [k, v] of Object.entries(obj(d.marketing))) s.marketing[k] = clamp(Math.floor(num(v)), 0, 10);
+  s.campaigns = obj(d.campaigns);
   s.createdAt = num(d.createdAt) || Date.now();
   return s;
 }

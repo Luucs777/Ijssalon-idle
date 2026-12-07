@@ -415,6 +415,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const side = opts.side ?? (Math.random() < 0.5 ? 0 : 1);
     const p = opts.person ?? makeCustomer();
     p.speed = CONFIG.customers.walkSpeed * rand(0.9, 1.15);
+    p.path = [];
+    p.onArrive = null;
     p.root.position.copy(near ? LAYOUT.entry[side].clone().add(new THREE.Vector3(side ? 1.5 : -1.5, 0, 0.4)) : opts.from ?? LAYOUT.spawn[side]);
     scene.add(p.root);
     const c = { p, state: 'toQueue', qi: q, side, flavor: null, claimedBy: null, bubble: null, spot: -1, wait: null, ...opts.extra };
@@ -599,7 +601,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     time += dt;
 
     spawnTimer -= dt;
-    if (spawnTimer <= 0) {
+    if (spawnTimer <= 0 && !hooks.externalSpawn) {
       spawn();
       const n = eco.unlockedFlavors(state).length;
       const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * hooks.spawnMult();

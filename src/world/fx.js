@@ -59,6 +59,10 @@ export function createFx(scene, overlay) {
       overlay.add(sp);
       sprites.push({ sp, life: 1.2, max: 1.2, rise: 1.3, ownTex: true });
     },
+    flyer(pos) {
+      for (let i = 0; i < 2; i++)
+        spawn(confettiGeo, toon(0xffffff, { outline: false }), pos, new THREE.Vector3(rand(-1.5, 1.5), rand(1.5, 2.5), rand(0.3, 1.5)), { life: 1.2, g: 0.3, floor: 0.02, spin: 6 });
+    },
     heart(pos) {
       const sp = spriteFrom(heartTex, 0.45);
       sp.position.copy(pos);

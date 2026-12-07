@@ -7,7 +7,9 @@ export function createCameraRig(camera, dom, points, center, { onTap, onStick })
   const dir = new THREE.Vector3();
   function setElevation() {
     const aspect = camera.aspect || 1;
-    const deg = THREE.MathUtils.clamp(40 + (aspect - 0.45) * 18, 40, 54);
+    // staand scherm: schuiner (meer van de zijkant), liggend iets hoger. ?cam=graden om te testen
+    const forced = +new URLSearchParams(location.search).get('cam');
+    const deg = forced || THREE.MathUtils.clamp(33 + (aspect - 0.45) * 12, 33, 42);
     elevation = THREE.MathUtils.degToRad(deg);
     dir.set(0, Math.sin(elevation), Math.cos(elevation));
   }

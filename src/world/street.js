@@ -1,0 +1,295 @@
+// De straat voor het plein: voorbijgangers, auto's en reclame. Een deel van de voorbijgangers
+// komt binnen (aantrekkingskracht); is de rij vol, dan lopen ze teleurgesteld door.
+import * as THREE from 'three';
+import gsap from 'gsap';
+import { CONFIG } from '../config.js';
+import * as eco from '../game/economy.js';
+import { bus } from '../bus.js';
+import { t } from '../i18n.js';
+import { makeCustomer } from './characters.js';
+import { prop } from './assets.js';
+import { toonify, toon, PAL } from './materials.js';
+import { M, rbox, hitbox, buildBolle } from './builders.js';
+import { signTexture } from './sprites.js';
+
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export const SIDEWALK_Z = [12.2, 12.75];
+const ROAD = { z1: 13.2, z2: 15.8 };
+
+export function buildStreet(theme) {
+  const g = new THREE.Group();
+  if (theme === 'moon') return g;
+  const side = M(new THREE.PlaneGeometry(80, 1.7), toon(0xd9d4cc, { outline: false }), 0, 0.012, 12.45, { cast: false });
+  side.rotation.x = -Math.PI / 2;
+  g.add(side);
+  const kerb = M(new THREE.BoxGeometry(80, 0.12, 0.22), toon(0xbfb8ae, { outline: false }), 0, 0.06, 13.25, { cast: false });
+  g.add(kerb);
+  const road = M(new THREE.PlaneGeometry(80, ROAD.z2 - ROAD.z1), toon(0x6e6b73, { outline: false }), 0, 0.01, (ROAD.z1 + ROAD.z2) / 2, { cast: false });
+  road.rotation.x = -Math.PI / 2;
+  g.add(road);
+  for (let x = -38; x < 40; x += 3) {
+    const d = M(new THREE.PlaneGeometry(1.4, 0.14), toon(0xffffff, { outline: false }), x, 0.015, (ROAD.z1 + ROAD.z2) / 2, { cast: false });
+    d.rotation.x = -Math.PI / 2;
+    g.add(d);
+  }
+  const far = M(new THREE.PlaneGeometry(80, 1.2), toon(0xd9d4cc, { outline: false }), 0, 0.012, ROAD.z2 + 0.6, { cast: false });
+  far.rotation.x = -Math.PI / 2;
+  g.add(far);
+  // zebrapad naar de ingang
+  for (let i = 0; i < 6; i++) {
+    const z = M(new THREE.PlaneGeometry(0.5, 2.6), toon(0xffffff, { outline: false }), -0.9 + i * 0.36 + 0, 0.016, (ROAD.z1 + ROAD.z2) / 2, { cast: false });
+    z.rotation.x = -Math.PI / 2;
+    z.scale.x = 0.55;
+    g.add(z);
+  }
+  return g;
+}
+
+export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather }) {
+  const theme = CONFIG.loc?.theme;
+  const walkers = [];
+  const cars = [];
+  let walkT = 1,
+    carT = rand(3, 7),
+    time = 0,
+    lostShown = 0;
+  sim.hooks.externalSpawn = theme !== 'moon'; // op de maan komen klanten gewoon met raketjes
+
+  /* ---- reclame-objecten ---- */
+  const board = buildBoard();
+  const bdef = CONFIG.builds.find((b) => b.id === 'board');
+  if (bdef) board.position.set(bdef.pos[0], 0, bdef.pos[1]);
+  scene.add(board);
+  const balloons = buildBalloons();
+  balloons.position.set(-3.2, 0, 10.6);
+  scene.add(balloons);
+  const neon = buildNeon();
+  neon.position.set(-2.4, 2.35, -3.7);
+  shop.group.add(neon);
+  const promoter = buildBolle();
+  promoter.group.scale.setScalar(0.62);
+  promoter.group.position.set(-5, 0, 11.6);
+  scene.add(promoter.group);
+  const promo = { target: new THREE.Vector3(5, 0, 11.6), flyerT: 1 };
+
+  function refreshMarketing() {
+    const built = eco.isBuilt(state, 'board');
+    board.visible = built;
+    board.userData.level?.(eco.mktLevel(state, 'board'));
+    balloons.visible = eco.mktLevel(state, 'balloons') > 0;
+    neon.visible = eco.mktLevel(state, 'neon') > 0;
+    promoter.group.visible = eco.mktLevel(state, 'promoter') > 0;
+  }
+  refreshMarketing();
+  bus.on('marketing', (id) => {
+    refreshMarketing();
+    const obj = { board, balloons, neon, promoter: promoter.group }[id];
+    if (obj) {
+      gsap.fromTo(obj.scale, { x: obj.scale.x * 0.3, y: obj.scale.y * 0.3, z: obj.scale.z * 0.3 }, { x: obj.scale.x, y: obj.scale.y, z: obj.scale.z, duration: 0.7, ease: 'elastic.out(1,0.45)' });
+      const wp = new THREE.Vector3();
+      obj.getWorldPosition(wp);
+      fx.confetti(wp.setY(2.2), 40);
+    }
+  });
+  bus.on('built', (id) => id === 'board' && (refreshMarketing(), bus.emit('marketing', 'board', 1)));
+  bus.on('campaign', (id) => {
+    fx.confetti(new THREE.Vector3(0, 3, 12), 60);
+    hud.toast(t('mkt.started.' + id));
+  });
+
+  /* ---- voorbijgangers ---- */
+  function spawnWalker() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const p = makeCustomer();
+    p.speed = rand(1.3, 1.9);
+    const z = dir > 0 ? SIDEWALK_Z[0] : SIDEWALK_Z[1];
+    p.root.position.set(-22 * dir, 0, z);
+    p.setPath([new THREE.Vector3(22 * dir, 0, z)]);
+    scene.add(p.root);
+    // waar besluit hij of hij binnenkomt?
+    walkers.push({ p, dir, decideX: rand(-6, 6), decided: false });
+  }
+
+  function decide(w) {
+    w.decided = true;
+    const a = eco.attraction(state, getWeather());
+    if (Math.random() > a) return;
+    // wil binnenkomen
+    const side = w.p.root.position.x < 0 ? 0 : 1;
+    const c = sim.spawn(false, { person: w.p, side, from: w.p.root.position.clone() });
+    if (c) {
+      walkers.splice(walkers.indexOf(w), 1);
+      fx.heart(w.p.root.position.clone().setY(2.1));
+    } else {
+      // rij vol: teleurgesteld door
+      eco.stat(state, 'lostCustomers');
+      if (time - lostShown > 2.5) {
+        lostShown = time;
+        fx.floatText(w.p.root.position.clone().setY(2.3), t('street.busy'), '#FF6B6B', 0.38);
+        bus.emit('lostCustomer');
+      }
+    }
+  }
+
+  /* ---- auto's ---- */
+  const CAR_MODELS = ['taxi', 'sedan', 'van'];
+  function spawnCar() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const c = prop(pick(CAR_MODELS), 1.15, toonify);
+    c.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    c.position.set(-26 * dir, 0, dir > 0 ? 14.0 : 15.1);
+    scene.add(c);
+    cars.push({ o: c, dir, speed: rand(5, 7.5) });
+  }
+
+  function update(dt) {
+    time += dt;
+    if (theme === 'moon') return;
+    // voorbijgangers
+    walkT -= dt;
+    if (walkT <= 0 && walkers.length < CONFIG.street.maxPassersby) {
+      spawnWalker();
+      walkT = rand(...CONFIG.street.passerbyEvery) / (getWeather() === 'rain' ? 0.7 : 1);
+    }
+    for (let i = walkers.length - 1; i >= 0; i--) {
+      const w = walkers[i];
+      w.p.update(dt);
+      if (!w.decided && (w.dir > 0 ? w.p.root.position.x > w.decideX : w.p.root.position.x < w.decideX)) {
+        decide(w);
+        if (!walkers.includes(w)) continue;
+      }
+      if (!w.p.path.length) {
+        scene.remove(w.p.root);
+        walkers.splice(i, 1);
+      }
+    }
+    // auto's
+    carT -= dt;
+    if (carT <= 0) {
+      spawnCar();
+      carT = rand(5, 11);
+    }
+    for (let i = cars.length - 1; i >= 0; i--) {
+      const c = cars[i];
+      c.o.position.x += c.dir * c.speed * dt;
+      c.o.position.y = Math.abs(Math.sin(time * 18 + i)) * 0.02;
+      if (Math.abs(c.o.position.x) > 27) {
+        scene.remove(c.o);
+        cars.splice(i, 1);
+      }
+    }
+    // Bolle de promotor loopt heen en weer en deelt folders uit
+    if (promoter.group.visible) {
+      promoter.update(dt);
+      const pg = promoter.group.position;
+      const d = promo.target.clone().sub(pg);
+      if (d.length() < 0.2) promo.target.x = -promo.target.x;
+      else {
+        pg.addScaledVector(d.normalize(), dt * 1.2);
+        promoter.group.rotation.y = Math.atan2(d.x, d.z);
+      }
+      promo.flyerT -= dt;
+      if (promo.flyerT <= 0) {
+        promo.flyerT = rand(1.2, 2.2);
+        fx.flyer?.(pg.clone().setY(1.2));
+      }
+    }
+    // stoepbord wiebelt, neon knippert
+    board.rotation.z = Math.sin(time * 2) * 0.02;
+    if (neon.visible) neon.userData.flicker?.(time);
+    balloons.children.forEach((b, i) => b.userData.bob && (b.position.y = b.userData.bob + Math.sin(time * 2 + i) * 0.06));
+  }
+
+  return {
+    update,
+    boardHit: () => (board.visible ? [board.userData.hit] : []),
+    attraction: () => eco.attraction(state, getWeather()),
+  };
+}
+
+/* ---------------- modellen ---------------- */
+
+function buildBoard() {
+  const g = new THREE.Group();
+  const front = new THREE.Group();
+  front.add(M(rbox(1.0, 1.25, 0.08, 0.05), toon(PAL.choc), 0, 0.68, 0));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 1.08), new THREE.MeshBasicMaterial({ map: boardTexture(), transparent: true }));
+  sign.material.userData.outlineParameters = { visible: false };
+  sign.position.set(0, 0.68, 0.05);
+  front.add(sign);
+  front.rotation.x = -0.22;
+  front.position.z = 0.15;
+  g.add(front);
+  const back = M(rbox(1.0, 1.25, 0.08, 0.05), toon(PAL.choc), 0, 0.68, -0.15);
+  back.rotation.x = 0.22;
+  g.add(back);
+  const hit = hitbox(1.6, 1.8, 1.2, { type: 'marketing' });
+  hit.position.y = 0.8;
+  g.add(hit);
+  g.userData.hit = hit;
+  // grotere stoepborden bij hoger niveau
+  g.userData.level = (l) => g.scale.setScalar(1 + Math.max(0, l - 1) * 0.08);
+  return g;
+}
+
+function boardTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 320;
+  const x = c.getContext('2d');
+  x.fillStyle = '#2E3B33';
+  x.fillRect(0, 0, 256, 320);
+  x.strokeStyle = '#E9A955';
+  x.lineWidth = 10;
+  x.strokeRect(8, 8, 240, 304);
+  x.fillStyle = '#FFF4DC';
+  x.textAlign = 'center';
+  x.font = '700 52px Fredoka, sans-serif';
+  x.fillText('IJS!', 128, 78);
+  x.font = '600 30px Fredoka, sans-serif';
+  x.fillText('vers geschept', 128, 120);
+  // hoorntje
+  x.fillStyle = '#E9A955';
+  x.beginPath();
+  x.moveTo(98, 190);
+  x.lineTo(158, 190);
+  x.lineTo(128, 290);
+  x.closePath();
+  x.fill();
+  x.fillStyle = '#FF8FB1';
+  x.beginPath();
+  x.arc(128, 175, 34, 0, Math.PI * 2);
+  x.fill();
+  const tx = new THREE.CanvasTexture(c);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  return tx;
+}
+
+function buildBalloons() {
+  const g = new THREE.Group();
+  const cols = [PAL.aardbei, PAL.mint, PAL.mango, 0xb39ddb, 0xffffff];
+  for (const x of [-1.2, 1.2]) g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 6), toon(PAL.white), x, 1.3, 0));
+  for (let i = 0; i <= 12; i++) {
+    const a = (i / 12) * Math.PI;
+    const b = M(new THREE.SphereGeometry(0.22, 12, 10), toon(cols[i % cols.length]), -Math.cos(a) * 1.2, 2.6 + Math.sin(a) * 0.9, 0);
+    b.scale.y = 1.15;
+    b.userData.bob = b.position.y;
+    g.add(b);
+  }
+  return g;
+}
+
+function buildNeon() {
+  const g = new THREE.Group();
+  const mat = new THREE.MeshBasicMaterial({ map: signTexture('OPEN'), transparent: true, color: 0xffb3d9 });
+  mat.userData.outlineParameters = { visible: false };
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.47), mat);
+  g.add(p);
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.7), new THREE.MeshBasicMaterial({ color: 0xff8fb1, transparent: true, opacity: 0.35 }));
+  glow.material.userData.outlineParameters = { visible: false };
+  glow.position.z = -0.01;
+  g.add(glow);
+  g.userData.flicker = (t) => (glow.material.opacity = 0.28 + Math.abs(Math.sin(t * 3)) * 0.18 + (Math.random() < 0.01 ? -0.2 : 0));
+  return g;
+}

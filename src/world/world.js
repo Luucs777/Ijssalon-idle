@@ -17,6 +17,7 @@ import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
+import { buildStreet, createStreet } from './street.js';
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
@@ -64,6 +65,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   scene.add(plaza);
   const decor = buildDecor(CONFIG.loc?.theme ?? 'village');
   scene.add(decor);
+  scene.add(buildStreet(CONFIG.loc?.theme));
   const pets = createPets(scene, CONFIG.loc?.theme);
   const shop = buildShop(equipped(state.G, 'awning')?.color);
   scene.add(shop.group);
@@ -133,6 +135,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const player = createPlayer({ state, sim, fx, audio, hud, vitrines, cash, builds, toScreen: (p) => toScreen(p) });
 
   const specials = createSpecials({ scene, overlay, state, sim, fx, audio, hud, player, sun });
+  const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather: () => specials.weather });
 
   bus.on('built', (id) => {
     const b = eco.buildDef(id);
@@ -245,6 +248,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...sim.customerHits(),
       ...builds.hits(),
       ...specials.hits(),
+      ...street.boardHit(),
       ...vitrines.map((v) => v.hit),
       ...Object.values(huts)
         .filter((h) => h.visible)
@@ -252,7 +256,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       bolle.group.children.find((c) => c.userData.tap),
     ];
   }
-  const PRIORITY = { cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const PRIORITY = { marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -300,6 +304,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'marketing') {
+      audio.play('tap');
+      hud.openMarketing();
     } else if (tap.type === 'van') {
       if (!specials.claimVan()) player.walkTo(new THREE.Vector3(0, 0, 9.4));
     } else if (tap.type === 'staff') {
@@ -414,6 +421,10 @@ export function createWorld(canvas, state, { audio, hud }) {
         const c = sim.customers.find((q) => q.state === 'waiting' && player.stackHas(q.flavor));
         return c ? toScreen(c.p.root.position.clone().setY(2.9)) : null;
       }
+      case 'mkt':
+      case 'stat':
+        if (g.t === 'stat' && g.key !== 'campaigns') return null;
+        return eco.isBuilt(state, 'board') ? toScreen(new THREE.Vector3(4.8, 2.4, 10.6)) : null;
       case 'build': {
         const b = eco.buildDef(g.id);
         if (!b || !eco.buildAvailable(state, b)) return null;
@@ -440,6 +451,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     sim.update(dt);
     player.update(dt);
     specials.update(dt);
+    street.update(dt);
     fx.update(dt);
   }
   function update(dt) {
@@ -457,7 +469,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { V3: THREE.Vector3, specials, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, specials, street, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

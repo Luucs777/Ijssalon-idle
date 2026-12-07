@@ -1254,3 +1254,23 @@ button:focus-visible {
   width: 30px;
   height: 30px;
 }
+.attract {
+  pointer-events: auto;
+  position: absolute;
+  top: calc(var(--safe-t) + 140px);
+  right: max(12px, var(--safe-r));
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  background: #2e3b33;
+  color: var(--vanille);
+  border: 3px solid var(--choc);
+  border-radius: 14px;
+  padding: 2px 10px 2px 4px;
+  box-shadow: 0 3px 0 var(--choc);
+  font-weight: 700;
+}
+.attract svg {
+  width: 28px;
+  height: 28px;
+}

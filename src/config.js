@@ -89,12 +89,36 @@ export const CONFIG = {
     patience: 32, // seconden wachten aan de toonbank voordat een klant boos weggaat
   },
 
+  // Straat en reclame: voorbijgangers lopen langs; een deel komt ijs halen (aantrekkingskracht)
+  street: {
+    passerbyEvery: [1.3, 2.4], // seconden tussen voorbijgangers
+    maxPassersby: 9,
+    baseAttraction: 0.2, // 20% komt binnen zonder reclame
+    maxAttraction: 0.9,
+  },
+  marketing: {
+    // vaste reclame: niveaus 1..5, kosten per niveau (× mult), extra aantrekking per niveau
+    items: {
+      board: { costs: [15, 60, 240, 900, 3500], per: 0.05 }, // stoepbord
+      balloons: { costs: [120, 450, 1800, 7000, 26000], per: 0.04 }, // ballonnenboog
+      promoter: { costs: [400, 1500, 6000, 24000, 90000], per: 0.06 }, // Bolle deelt folders uit
+      neon: { costs: [1500, 6000, 24000, 90000, 350000], per: 0.06 }, // lichtreclame
+    },
+    // campagnes: tijdelijk extra aantrekking (actief spelen)
+    campaigns: {
+      flyers: { cost: 10, seconds: 60, boost: 0.2, cooldown: 90 },
+      social: { cost: 150, seconds: 180, boost: 0.35, cooldown: 300, after: 'balloons' },
+      radio: { cost: 2000, seconds: 300, boost: 0.5, cooldown: 600, after: 'neon' },
+    },
+  },
+
   // Snel achter elkaar helpen bouwt een combo op: elke stap +10% (max ×2)
   combo: { window: 5, step: 0.1, max: 10 },
 };
 
 // Sjabloon bouwplekken (posities gelden voor elke locatie)
 const BUILD_TEMPLATE = [
+  { id: 'board', kind: 'marketing', cost: 15, pos: [4.8, 10.6], size: [1.8, 1.3] },
   { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-5.2, 4.3], size: [2.9, 1.9] },
   { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [0, -1.85], size: [1.9, 0.85] },
   { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-5.0, 7.5], size: [2.6, 2.0] },

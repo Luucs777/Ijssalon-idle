@@ -7,10 +7,12 @@ import * as eco from './economy.js';
 // type, waarde(n), beloning: money (× mult), optioneel ingrediënten en sprinkels
 const TEMPLATE = [
   { t: 'selfServe', n: 3, r: { money: 15 } },
+  { t: 'build', id: 'board', r: { money: 15 } },
   { t: 'build', id: 'tafel1', r: { money: 20 } },
   { t: 'level', f: 0, n: 3, r: { money: 25 } },
   { t: 'build', id: 'staff', r: { money: 30 } },
   { t: 'hire', n: 1, r: { money: 40, ing: { kers: 1 } } },
+  { t: 'stat', key: 'campaigns', n: 1, r: { money: 50 } },
   { t: 'serve', n: 25, r: { money: 60 } },
   { t: 'build', id: 'flavor2', r: { money: 80, ing: { slagroom: 1 } } },
   { t: 'sell', f: 1, n: 15, r: { money: 100 } },
@@ -18,6 +20,7 @@ const TEMPLATE = [
   { t: 'build', id: 'tafel2', r: { money: 150 } },
   { t: 'clean', n: 10, r: { money: 200 } },
   { t: 'staffUpg', id: 'speed', n: 1, r: { money: 250, ing: { karamel: 1 } } },
+  { t: 'mkt', id: 'balloons', n: 1, r: { money: 300 } },
   { t: 'hire', n: 2, r: { money: 300 } },
   { t: 'build', id: 'flavor3', r: { money: 400, ing: { nootjes: 1 } } },
   { t: 'build', id: 'office', r: { money: 500, ing: { wafeltje: 1 } } },
@@ -79,6 +82,8 @@ export function goalProgress(s, g) {
       return { cur: s.earned, target: g.n * m };
     case 'stat':
       return { cur: s.stats[g.key] || 0, target: g.n };
+    case 'mkt':
+      return { cur: eco.mktLevel(s, g.id), target: g.n };
   }
   return { cur: 0, target: 1 };
 }

@@ -15,6 +15,7 @@ export const ICON = {
   boot: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8h12v14l10 4v8H8V22z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M6 30h28" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><path d="M2 14h6M0 20h7" stroke="#8EE3D0" stroke-width="3" stroke-linecap="round"/></svg>`,
   stack: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 36 20 22 26 36z" fill="#E9A955" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="18" r="6" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="10" r="5" fill="#FFF1C9" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="4" r="3.5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
   tie: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="7" fill="#F7D2B6" stroke="#5B3A29" stroke-width="3"/><path d="M6 37c0-9 6-14 14-14s14 5 14 14z" fill="#5B3A29"/><path d="M17 23h6l-1 4 2 9-4 3-4-3 2-9z" fill="#FF8FB1" stroke="#fff" stroke-width="1.5"/></svg>`,
+  megaphone: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 16h6l16-9v26l-16-9H6z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M12 24l3 10h5l-3-10" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M32 14c2 3 2 9 0 12" stroke="#5B3A29" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
   clock: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#5B3A29" stroke-width="3.5"/><path d="M20 11v10l7 4" stroke="#5B3A29" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`,
   close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#5B3A29" stroke-width="3.2" stroke-linecap="round"/></svg>`,
   arrow: `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 56 6 30h11V4h14v26h11z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/></svg>`,
@@ -50,6 +51,7 @@ export function createHud(state, audio) {
       <span class="goal-reward" id="goal-reward"></span>
     </button>
     <div class="hint" id="hint" hidden></div>
+    <button class="attract" id="attract" hidden>${ICON.megaphone}<b id="attract-p"></b></button>
     <div class="turbo" id="turbo" hidden>${ICON.boot}<b id="turbo-t"></b></div>
     <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t('hud.combo')}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
@@ -160,6 +162,8 @@ export function createHud(state, audio) {
         return t('goal.earn', { amount: money(g.n * CONFIG.mult) });
       case 'stat':
         return t('goal.stat.' + g.key, { n: g.n });
+      case 'mkt':
+        return t('goal.mkt', { what: t('mkt.' + g.id).toLowerCase() });
     }
     return '';
   }
@@ -269,6 +273,7 @@ export function createHud(state, audio) {
     if (sheet.kind === 'vitrine') return renderVitrine(sheet.id);
     if (sheet.kind === 'staff') return renderStaff();
     if (sheet.kind === 'office') return renderOffice();
+    if (sheet.kind === 'marketing') return renderMarketing();
     if (sheet.render) return sheet.render($('sheet-body'), { $, closeSheet, refresh });
   }
 
@@ -368,6 +373,41 @@ export function createHud(state, audio) {
     bindRows();
   }
 
+  function renderMarketing() {
+    setHead(t('mkt.title'), t('mkt.sub', { p: Math.round((world?.street.attraction() ?? 0) * 100) }), '#2E3B33', ICON.megaphone);
+    $('sheet-buy').hidden = true;
+    const items = Object.keys(CONFIG.marketing.items)
+      .map((id) =>
+        row({
+          icon: ICON.megaphone,
+          title: t('mkt.' + id) + ` (${eco.mktLevel(state, id)}/${eco.mktMax(id)})`,
+          sub: t('mkt.' + id + '.sub', { p: Math.round(CONFIG.marketing.items[id].per * 100) }),
+          cost: eco.mktCost(state, id),
+          action: 'mkt:' + id,
+          done: eco.mktCost(state, id) == null,
+          doneText: t('staff.max'),
+        }),
+      )
+      .join('');
+    const camps = Object.entries(CONFIG.marketing.campaigns)
+      .map(([id, c]) => {
+        const avail = eco.campaignAvailable(state, id);
+        const active = eco.campaignActive(state, id);
+        const ready = eco.campaignReady(state, id);
+        const left = Math.ceil(((state.campaigns?.[id]?.until || 0) - Date.now()) / 1000);
+        const wait = Math.ceil(((state.campaigns?.[id]?.readyAt || 0) - Date.now()) / 60000);
+        const sub = !avail ? t('mkt.needs', { what: t('mkt.' + c.after) }) : active ? t('mkt.active', { s: left }) : t('mkt.camp.sub', { p: Math.round(c.boost * 100), m: Math.round(c.seconds / 60) });
+        const right = !avail || active || !ready ? `<span class="row-done small">${active ? '✓' : !avail ? '' : t('shop.wait', { m: wait })}</span>` : `<button class="row-buy ${state.money >= eco.campaignCost(id) ? 'can' : ''}" data-act="camp:${id}">${money(eco.campaignCost(id))}</button>`;
+        return `<div class="row"><span class="row-ic">${ICON.megaphone}</span><span class="row-txt"><b>${t('mkt.camp.' + id)}</b><small>${sub}</small></span>${right}</div>`;
+      })
+      .join('');
+    const lost = state.stats.lostCustomers || 0;
+    $('sheet-body').innerHTML = `<p class="sheet-text">${t('mkt.text')}</p>${lost ? `<p class="sheet-text small">${t('mkt.lost', { n: lost })}</p>` : ''}
+      <h3 class="sub-h">${t('mkt.campaigns')}</h3><div class="rows">${camps}</div>
+      <h3 class="sub-h">${t('mkt.fixed')}</h3><div class="rows">${items}</div>`;
+    bindRows();
+  }
+
   function renderOffice() {
     setHead(t('office.title'), t('office.sub', { n: state.managerLvl }), '#D8F0F7', ICON.tie);
     $('sheet-buy').hidden = true;
@@ -390,7 +430,15 @@ export function createHud(state, audio) {
       .forEach((b) =>
         b.addEventListener('click', () => {
           const a = b.dataset.act;
-          const ok = a === 'hire' ? eco.hireWorker(state) : a === 'manager' ? eco.upgradeManager(state) : eco.buyStaffUpgrade(state, a);
+          const ok = a.startsWith('mkt:')
+            ? eco.buyMarketing(state, a.slice(4))
+            : a.startsWith('camp:')
+              ? eco.startCampaign(state, a.slice(5))
+              : a === 'hire'
+                ? eco.hireWorker(state)
+                : a === 'manager'
+                  ? eco.upgradeManager(state)
+                  : eco.buyStaffUpgrade(state, a);
           if (ok) {
             audio.play(a === 'hire' ? 'hire' : 'upgrade');
             if (a === 'hire') toast(t('toast.hired'));
@@ -514,6 +562,14 @@ export function createHud(state, audio) {
   refresh();
   renderGoal();
 
+  $('attract').addEventListener('click', () => openSheet({ kind: 'marketing' }));
+  function renderAttract() {
+    if (!world?.street || !eco.isBuilt(state, 'board')) return ($('attract').hidden = true);
+    $('attract').hidden = false;
+    $('attract-p').textContent = Math.round(world.street.attraction() * 100) + '%';
+  }
+  bus.on('lostCustomer', () => gsap.fromTo('#attract', { x: -5 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' }));
+
   function renderTurbo() {
     const left = (state.G.turboUntil || 0) - Date.now();
     $('turbo').hidden = left <= 0;
@@ -529,6 +585,7 @@ export function createHud(state, audio) {
     openVitrine,
     openStaff: () => openSheet({ kind: 'staff' }),
     openOffice: () => openSheet({ kind: 'office' }),
+    openMarketing: () => openSheet({ kind: 'marketing' }),
     openSheet,
     closeSheet,
     openModal,
@@ -544,6 +601,7 @@ export function createHud(state, audio) {
         goalT = 0.2;
         renderGoal();
         renderTurbo();
+        renderAttract();
       }
       updatePointer();
     },

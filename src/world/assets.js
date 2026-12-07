@@ -12,7 +12,7 @@ export const CHARACTER_IDS = [
 ];
 const PROPS = [
   'tree_oak', 'tree_fat', 'tree_pine', 'tree_pine_tall', 'tree_palm', 'tree_autumn', 'bush', 'bush_large',
-  'flower_red', 'rock_small', 'rock_large', 'fence', 'van', 'cat', 'pug', 'shiba', 'ice_cream', 'cupcake', 'donut',
+  'flower_red', 'rock_small', 'rock_large', 'fence', 'van', 'taxi', 'sedan', 'cat', 'pug', 'shiba', 'ice_cream', 'cupcake', 'donut',
   'pumpkin', 'rocket', 'satellite_dish', 'tent', 'crate', 'barrel',
   ...['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map((x) => `kaykit/building_${x}_withoutBase.gltf`),
   'kaykit/bench.gltf', 'kaykit/streetlight.gltf', 'kaykit/firehydrant.gltf', 'kaykit/trash_A.gltf', 'kaykit/bush.gltf',
