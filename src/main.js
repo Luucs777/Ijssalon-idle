@@ -93,7 +93,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root };
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco };
 
   let last = performance.now();
   function frame(now) {

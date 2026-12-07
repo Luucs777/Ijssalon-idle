@@ -46,11 +46,15 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   let stack = null; // stapel van het eigen poppetje (player.js)
   const boosted = (s) => s.kind === 'owner' && time < s.boostUntil;
   const workers = [];
-  for (let i = 0; i < state.workers; i++) workers.push(makeStaff(makeWorker(i, staffColor), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed));
+  for (let i = 0; i < state.workers; i++) workers.push(Object.assign(makeStaff(makeWorker(i, staffColor), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed), { index: i }));
+  // taak van een medewerker: 'all' | 'scoop' | 'serve' | 'cash' (de eigenaar doet altijd alles)
+  const roleOf = (s) => (s.kind === 'worker' ? eco.roleOf(state, s.index) : 'all');
+  const hasRole = (r) => workers.some((w) => roleOf(w) === r && w.state !== 'arriving');
 
   bus.on('hire', (n) => {
     const i = n - 1;
     const s = makeStaff(makeWorker(i, staffColor), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed);
+    s.index = i;
     s.p.root.position.copy(LAYOUT.staffDoor);
     s.state = 'arriving';
     s.p.pose = 'cheer';
@@ -68,9 +72,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     workers.push(s);
   });
 
+  bus.on('roles', (i) => {
+    const w = workers.find((x) => x.index === i);
+    if (w && (w.state === 'cashier' || w.state === 'toCashier') && roleOf(w) !== 'cash') {
+      w.state = 'idle';
+      w.p.path = [];
+      w.p.onArrive = null;
+    }
+  });
+
   function setStaffSpeed(s) {
     const base = s.kind === 'owner' ? CONFIG.staff.ownerWalkSpeed : CONFIG.staff.walkSpeed;
-    s.p.speed = base * eco.walkMult(state) * (boosted(s) ? CONFIG.tap.boostWalk : 1);
+    const roleWalk = CONFIG.staff.roles[roleOf(s)]?.walkMult || 1;
+    s.p.speed = base * eco.walkMult(state) * roleWalk * (boosted(s) ? CONFIG.tap.boostWalk : 1);
   }
 
   function goHome(s) {
@@ -101,9 +115,81 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
   function findOrder(s) {
     let best = null;
-    for (const c of customers) if (c.state === 'waiting' && !c.claimedBy && (!best || c.waitStart < best.waitStart)) best = c;
+    for (const c of customers) if (c.state === 'waiting' && !c.claimedBy && !c.ready && (!best || c.waitStart < best.waitStart)) best = c;
     if (best) claim(best, s);
     return best;
+  }
+  /** klaargezet ijsje op de toonbank dat nog naar de klant moet */
+  function findReady(s) {
+    let best = null;
+    for (const c of customers) if (c.state === 'waiting' && !c.claimedBy && c.ready && (!best || c.waitStart < best.waitStart)) best = c;
+    if (best) claim(best, s);
+    return best;
+  }
+  function startDeliverReady(s, c) {
+    if (c.claimedBy !== s) claim(c, s);
+    s.tasks = [];
+    s.task = c;
+    s.state = 'toSpot';
+    s.p.pose = 'idle';
+    s.p.lookAt = null;
+    s.p.setPath(route(s.p.root.position, LAYOUT.spots[c.spot].staff), () => {
+      s.state = 'handing';
+      s.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, 6);
+      s.p.pose = 'hand';
+      s.wait = {
+        t: CONFIG.staff.handOverTime * 0.7,
+        fn: () => {
+          s.p.pose = 'idle';
+          s.task = null;
+          s.state = 'idle';
+          if (c.state === 'waiting' && c.ready) {
+            const m = c.ready;
+            c.ready = null;
+            m.parent?.remove(m);
+            serve(c, m, c.tapped ? CONFIG.tap.tip : 0);
+            if (c.tapped) {
+              eco.stat(state, 'selfServed');
+              bus.emit('playerServed');
+            }
+          } else if (c.claimedBy === s) unclaim(c);
+          nextTask(s);
+        },
+      };
+    });
+  }
+  function dropReady(c) {
+    if (!c.ready) return;
+    const m = c.ready;
+    c.ready = null;
+    gsap.to(m.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.3, onComplete: () => m.parent?.remove(m) });
+  }
+  function goCashier(s) {
+    s.state = 'toCashier';
+    s.p.pose = 'idle';
+    s.p.lookAt = null;
+    s.p.setPath(route(s.p.root.position, LAYOUT.cashierSpot), () => {
+      s.state = 'cashier';
+      s.p.lookAt = new THREE.Vector3(LAYOUT.cashierSpot.x, 0, 6);
+    });
+  }
+  /** iets te doen zoeken, afhankelijk van de taak */
+  function pickWork(s) {
+    const role = roleOf(s);
+    if (role === 'cash') {
+      goCashier(s);
+      return true;
+    }
+    if (role !== 'scoop') {
+      const r = findReady(s);
+      if (r) return startDeliverReady(s, r), true;
+    }
+    if (role !== 'serve') {
+      const c = findOrder(s);
+      if (c) return startTask(s, c), true;
+    }
+    if (role !== 'scoop' && tryClean(s)) return true;
+    return false;
   }
 
   // ---- cones in handen/op het dienblad van een medewerker ----
@@ -150,10 +236,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         if (q.state === 'waiting') c = q;
       }
     }
-    if (!c) c = findOrder(s);
-    if (c) return startTask(s, c);
-    // niets te doen: tafels afruimen?
-    if (tryClean(s)) return;
+    if (c) return c.ready ? startDeliverReady(s, c) : startTask(s, c);
+    if (pickWork(s)) return;
     s.task = null;
     goHome(s);
   }
@@ -217,12 +301,37 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     }
     const c = (s.task = s.tasks[0]);
     s.state = 'toSpot';
+    const putReady = roleOf(s) === 'scoop' && hasRole('serve') && !c.tapped;
     s.p.setPath(route(s.p.root.position, LAYOUT.spots[c.spot].staff), () => {
+      if (putReady) {
+        s.state = 'handing';
+        s.p.pose = 'hand';
+        s.p.lookAt = new THREE.Vector3(LAYOUT.spots[c.spot].staff.x, 0, 6);
+        s.wait = { t: 0.25, fn: () => placeReady(s, c) };
+        return;
+      }
       s.state = 'handing';
       s.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, 6);
       s.p.pose = 'hand';
       s.wait = { t: CONFIG.staff.handOverTime, fn: () => handOver(s, c) };
     });
+  }
+
+  function placeReady(s, c) {
+    s.p.pose = 'idle';
+    s.tasks.shift();
+    const cone = takeCone(s);
+    if (cone && c.state === 'waiting' && !c.ready) {
+      const sp = LAYOUT.spots[c.spot];
+      cone.position.set(sp.staff.x - 0.35, 1.12, sp.mat.z - 0.05);
+      cone.rotation.set(0, 0, 0);
+      scene.add(cone);
+      gsap.from(cone.position, { y: 1.5, duration: 0.25, ease: 'bounce.out' });
+      c.ready = cone;
+      unclaim(c);
+      audio.play('pop');
+    } else if (cone) cone.parent?.remove(cone);
+    deliverNext(s);
   }
 
   function handOver(s, c) {
@@ -264,9 +373,17 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult;
     const tipBonus = 1 + eco.bonus(state, 'tip');
     const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor * tipBonus)) : 0;
-    const price = Math.round(base) + tip;
+    const cashier = eco.hasCashier(state) ? workers.find((w) => roleOf(w) === 'cash' && w.state === 'cashier') : null;
+    const upsell = cashier ? base * CONFIG.staff.roles.cash.upsell : 0;
+    const price = Math.round((base + upsell) * 100) / 100 + tip;
     const spot = c.spot;
     eco.addCounterCash(state, spot, price, c.flavor);
+    if (cashier) {
+      eco.collectCounterCash(state, spot);
+      cashier.p.pose = 'hand';
+      cashier.wait = { t: 0.4, fn: () => (cashier.p.pose = 'idle') };
+      bus.emit('cashierCollect', spot, price);
+    }
     const mat = LAYOUT.spots[spot].mat;
     fx.coins(mat.clone().setY(1.15), tip ? 8 : 5);
     fx.floatText(mat.clone().setY(1.75), '+' + money(base), '#FFC857');
@@ -537,6 +654,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     combo = 0;
     bus.emit('combo', 0, 1);
     c.noSit = true;
+    dropReady(c);
     leave(c);
   }
 
@@ -559,6 +677,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   }
 
   function despawn(c) {
+    dropReady(c);
     scene.remove(c.p.root);
     const i = customers.indexOf(c);
     if (i >= 0) customers.splice(i, 1);
@@ -576,6 +695,13 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       if (owner.queue.length >= CONFIG.staff.ownerQueueMax) return 'busy';
       claim(c, owner);
       owner.queue.push(c);
+    }
+    if (c.ready && !owner.task) {
+      owner.queue = owner.queue.filter((q) => q !== c);
+      c.tapped = true;
+      owner.boostUntil = time + CONFIG.tap.boostSeconds;
+      startDeliverReady(owner, c);
+      return 'ok';
     }
     c.tapped = true;
     owner.boostUntil = time + CONFIG.tap.boostSeconds;
@@ -645,7 +771,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       s.p.update(dt);
       if (boosted(s) && s.p.walking && Math.random() < dt * 12) fx.sprinkles(s.p.root.position.clone().setY(0.4), 1);
       if (s.state === 'scooping') {
-        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop : 1);
+        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop : 1) * (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1);
         s.sprT -= dt;
         if (s.sprT <= 0) {
           fx.sprinkles(vitrines[eco.flavorIndex(s.task.flavor)].scoopTop, 3);
@@ -656,9 +782,17 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       if (s.kind === 'owner' && s.mode === 'manual') continue;
       if (!s.task && (s.state === 'idle' || s.state === 'toHome')) {
         if (s.kind === 'owner' && tryDeliverStack()) continue;
-        const c = findOrder(s);
-        if (c) startTask(s, c);
-        else if (s.state === 'idle') tryClean(s);
+        if (roleOf(s) === 'cash') goCashier(s);
+        else {
+          const role = roleOf(s);
+          const r = role !== 'scoop' ? findReady(s) : null;
+          if (r) startDeliverReady(s, r);
+          else {
+            const c = role !== 'serve' ? findOrder(s) : null;
+            if (c) startTask(s, c);
+            else if (s.state === 'idle' && role !== 'scoop') tryClean(s);
+          }
+        }
       }
     }
   }
@@ -673,6 +807,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     },
     owner,
     workers,
+    roleOf,
     hooks,
     spawn,
     takeManual,

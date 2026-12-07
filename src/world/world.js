@@ -156,7 +156,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     }
     builds.refresh();
   });
-  bus.on('gotoBuild', (id) => player.walkTo(builds.center(id)));
+  bus.on('gotoBuild', (id) => builds.tapPay(id, sim.owner.p.root.position.clone().setY(1.4)));
   // cosmetica direct toepassen
   bus.on('cosmetics', () => {
     const hat = equipped(state.G, 'hat');
@@ -217,6 +217,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     celebrate(i);
   });
   bus.on('counterCash', (spot, amount) => cash.set(spot, amount));
+  bus.on('cashierCollect', (spot) => hud.flyCoins(toScreen(cash.worldPos(spot)), 3));
 
   // camera
   const rig = createCameraRig(camera, canvas, VIEWS, {

@@ -37,6 +37,13 @@ export const CONFIG = {
     maxWorkers: 4,
     hireCosts: [50, 250, 1200, 6000], // prijs medewerker 1..4 (× mult)
     // upgrades in de personeelsruimte: [kosten per niveau (× mult)], effect per niveau
+    // taken: 'all' = iedereen doet alles; of vaste taken met een voordeel
+    roles: {
+      all: {},
+      scoop: { scoopMult: 1.4 }, // schept sneller, zet hoorntjes klaar op de toonbank
+      serve: { walkMult: 1.3 }, // brengt klaargezette ijsjes, ruimt tafels af
+      cash: { upsell: 0.12 }, // achter de kassa: geld gaat meteen in je kas, +12% per verkoop
+    },
     upgrades: {
       speed: { costs: [80, 300, 1100, 4000, 15000], perLevel: 0.15 }, // +15% loopsnelheid personeel én jij
       capacity: { costs: [150, 700, 3500, 18000], perLevel: 1 }, // +1 hoorntje dragen (jij en personeel)

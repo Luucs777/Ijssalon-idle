@@ -369,8 +369,32 @@ export function createHud(state, audio) {
       ${row({ icon: ICON.person, title: t('staff.hire'), sub: t('staff.hireSub', { n: state.workers, max: eco.maxWorkers() }), cost: hc, action: 'hire', done: hc == null, doneText: t('staff.full') })}
       ${row({ icon: ICON.boot, title: t('staff.speed', { n: sp }), sub: t('staff.speedSub', { p: Math.round(CONFIG.staff.upgrades.speed.perLevel * 100) }), cost: eco.upgCost(state, 'speed'), action: 'speed', done: eco.upgCost(state, 'speed') == null, doneText: t('staff.max') })}
       ${row({ icon: ICON.stack, title: t('staff.capacity', { n: eco.playerCapacity(state) }), sub: t('staff.capacitySub', { w: eco.workerCapacity(state) }), cost: eco.upgCost(state, 'capacity'), action: 'capacity', done: eco.upgCost(state, 'capacity') == null, doneText: t('staff.max') })}
-    </div>`;
+    </div>${renderRoles()}`;
     bindRows();
+    $('sheet-body')
+      .querySelectorAll('[data-role]')
+      .forEach((b) =>
+        b.addEventListener('click', () => {
+          const [i, r] = b.dataset.role.split(':');
+          if (eco.setRole(state, +i, r)) {
+            audio.play('tap');
+            renderStaff();
+          }
+        }),
+      );
+  }
+
+  function renderRoles() {
+    if (!state.workers) return '';
+    const names = ['Sam', 'Noor', 'Daan', 'Lieke'];
+    const rows = Array.from({ length: state.workers }, (_, i) => {
+      const cur = eco.roleOf(state, i);
+      return `<div class="role-row"><b>${names[i] ?? '#' + (i + 1)}</b><span class="role-chips">${eco.ROLE_IDS.map((r) => `<button class="chip ${r === cur ? 'on' : ''}" data-role="${i}:${r}">${t('role.' + r)}</button>`).join('')}</span></div>`;
+    }).join('');
+    const cur = Array.from({ length: state.workers }, (_, i) => eco.roleOf(state, i));
+    const warn = cur.includes('serve') && !cur.includes('scoop') && !cur.includes('all') ? `<p class="sheet-text small">${t('role.warnScoop')}</p>` : '';
+    return `<h3 class="sub-h">${t('role.title')}</h3><p class="sheet-text small">${t('role.text')}</p><div class="roles">${rows}</div>${warn}
+      <p class="sheet-text small">${t('role.legend', { s: Math.round((CONFIG.staff.roles.scoop.scoopMult - 1) * 100), w: Math.round((CONFIG.staff.roles.serve.walkMult - 1) * 100), c: Math.round(CONFIG.staff.roles.cash.upsell * 100) })}</p>`;
   }
 
   function renderMarketing() {

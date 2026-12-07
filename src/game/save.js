@@ -112,6 +112,7 @@ export function cleanLoc(d) {
   s.campaigns = obj(d.campaigns);
   s.createdAt = num(d.createdAt) || Date.now();
   s.leftAt = num(d.leftAt);
+  s.roles = Array.isArray(d.roles) ? d.roles.slice(0, CONFIG.staff.maxWorkers).map((r) => (typeof r === 'string' ? r : 'all')) : [];
   return s;
 }
 

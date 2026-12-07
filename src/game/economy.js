@@ -17,6 +17,7 @@ export function createLocState() {
     servedBy: {},
     flavors,
     workers: 0,
+    roles: [], // taak per medewerker (zie ROLE_IDS)
     staffUpg: { speed: 0, capacity: 0 },
     managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
@@ -245,6 +246,20 @@ export function buyStaffUpgrade(s, id) {
 }
 export const playerCapacity = (s) => CONFIG.player.capacity + upgLevel(s, 'capacity');
 export const workerCapacity = (s) => CONFIG.staff.workerCapacity + upgLevel(s, 'capacity');
+
+/* ================= taken van medewerkers ================= */
+export const ROLE_IDS = ['all', 'scoop', 'serve', 'cash'];
+export const roleOf = (s, i) => (ROLE_IDS.includes(s.roles?.[i]) ? s.roles[i] : 'all');
+export function setRole(s, i, role) {
+  if (!ROLE_IDS.includes(role) || i >= s.workers) return false;
+  // maar één kassa
+  if (role === 'cash') for (let k = 0; k < s.workers; k++) if (k !== i && roleOf(s, k) === 'cash') s.roles[k] = 'all';
+  s.roles = s.roles || [];
+  s.roles[i] = role;
+  bus.emit('roles', i, role);
+  return true;
+}
+export const hasCashier = (s) => Array.from({ length: s.workers }, (_, i) => roleOf(s, i)).includes('cash');
 
 /* ================= manager & offline (A5) ================= */
 
