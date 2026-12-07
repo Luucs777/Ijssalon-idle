@@ -6,8 +6,8 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
   // views: { naam: { points: Vector3[], center: Vector3, elev?: (aspect) => graden } }
   const forced = +new URLSearchParams(location.search).get('cam');
   // ruimte voor de HUD: boven geldbalk + doel, onder de knoppen (in NDC, -1..1)
-  const NDC_TOP = 0.72,
-    NDC_BOTTOM = -0.66,
+  const NDC_TOP = 0.74,
+    NDC_BOTTOM = -0.8,
     NDC_SIDE = 1.0;
   const poses = {}; // naam -> { target, dist, elev }
   let current = Object.keys(views)[0];

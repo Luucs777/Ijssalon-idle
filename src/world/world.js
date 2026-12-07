@@ -33,7 +33,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   renderer.setClearColor(PAL.sky);
   renderer.toneMapping = THREE.NoToneMapping;
 
-  const effect = new OutlineEffect(renderer, { defaultThickness: 0.0034, defaultColor: OUTLINE_RGB, defaultAlpha: 1 });
+  const effect = new OutlineEffect(renderer, { defaultThickness: 0.0026, defaultColor: OUTLINE_RGB, defaultAlpha: 0.85 });
 
   const scene = new THREE.Scene();
   const th0 = themeOf(CONFIG.loc?.theme);
@@ -121,6 +121,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     if (!b) continue;
     const g = buildHut(kind);
     g.position.set(b.pos[0], 0, b.pos[1] - 0.2);
+    g.rotation.y = b.pos[0] < 0 ? 0.35 : -0.35;
+    g.userData.s = 0.82;
+    g.scale.setScalar(0.82);
     g.visible = eco.isBuilt(state, kind);
     const hit = hitbox(2.6, 2.8, 2.2, { type: kind });
     hit.position.y = 1.2;
@@ -179,7 +182,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     if (huts[b.kind] || huts[id]) {
       const g = huts[id];
       g.visible = true;
-      gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: 'elastic.out(1,0.45)' });
+      gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 0.82, y: 0.82, z: 0.82, duration: 0.8, ease: 'elastic.out(1,0.45)' });
       fx.confetti(g.position.clone().setY(2.5), 60);
       hud.toast(t(id === 'staff' ? 'toast.builtStaff' : 'toast.builtOffice'));
     }
@@ -348,11 +351,11 @@ export function createWorld(canvas, state, { audio, hud }) {
       specials.claimVan(true);
     } else if (tap.type === 'staff') {
       audio.play('tap');
-      gsap.fromTo(huts.staff.scale, { y: 0.9 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
+      gsap.fromTo(huts.staff.scale, { y: 0.74 }, { y: 0.82, duration: 0.45, ease: 'elastic.out(1,0.4)' });
       hud.openStaff();
     } else if (tap.type === 'office') {
       audio.play('tap');
-      gsap.fromTo(huts.office.scale, { y: 0.9 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
+      gsap.fromTo(huts.office.scale, { y: 0.74 }, { y: 0.82, duration: 0.45, ease: 'elastic.out(1,0.4)' });
       hud.openOffice();
     } else if (tap.type === 'build') {
       audio.play('tap');
@@ -461,7 +464,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       case 'mkt':
       case 'stat':
         if (g.t === 'stat' && g.key !== 'campaigns') return null;
-        return eco.isBuilt(state, 'board') ? toScreen(new THREE.Vector3(4.8, 2.4, 10.6)) : null;
+        return eco.isBuilt(state, 'board') ? toScreen(new THREE.Vector3(2.2, 2.4, 11.0)) : null;
       case 'build': {
         const b = eco.buildDef(g.id);
         if (!b || !eco.buildAvailable(state, b)) return null;

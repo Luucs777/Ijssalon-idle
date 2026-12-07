@@ -209,18 +209,34 @@ export function heartTexture() {
 }
 
 /** Tegels voor het plein. */
-export function plazaTileTexture(palette = ['#EBDCC0', '#FFF4DC', '#FCEFD3', '#FFF7E6', '#F9EBCC']) {
-  const [c, ctx] = canvas(256, 256);
+export function plazaTileTexture(palette = ['#E6D2B0', '#FFF4DC', '#FCEBCB', '#FFF8EA', '#F7E4C2']) {
+  // klinkers in halfsteensverband, met licht/schaduwrandje en hier en daar een roze tegel
+  const [c, ctx] = canvas(512, 512);
   ctx.fillStyle = palette[0];
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, 512, 512);
   const cols = palette.slice(1);
-  const s = 128;
-  for (let y = 0; y < 2; y++)
-    for (let x = 0; x < 2; x++) {
-      ctx.fillStyle = cols[(x + y * 2) % cols.length];
-      roundRect(ctx, x * s + 5, y * s + 5, s - 10, s - 10, 16);
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const w = 128,
+    h = 64;
+  for (let row = 0; row < 8; row++) {
+    const off = row % 2 ? w / 2 : 0;
+    for (let col = -1; col < 5; col++) {
+      const x = col * w + off,
+        y = row * h;
+      const accent = rnd() < 0.05;
+      const base = accent ? '#FFD6E2' : cols[Math.floor(rnd() * cols.length)];
+      ctx.fillStyle = 'rgba(120,80,40,0.10)';
+      roundRect(ctx, x + 5, y + 6, w - 8, h - 8, 12);
+      ctx.fill();
+      ctx.fillStyle = base;
+      roundRect(ctx, x + 4, y + 4, w - 8, h - 9, 12);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      roundRect(ctx, x + 10, y + 8, w - 26, 6, 3);
       ctx.fill();
     }
+  }
   return tex(c);
 }
 

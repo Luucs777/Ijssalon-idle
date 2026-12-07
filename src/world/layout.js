@@ -23,7 +23,7 @@ export const LAYOUT = {
   ownerHome: V(3.4, -1.65),
   cashierSpot: V(4.6, -1.7),
   workerHomes: [V(-1.5, -1.7), V(1.5, -1.7), V(-4.3, -1.6), V(0, -1.55)],
-  staffDoor: V(-5.45, 8.7),
+  staffDoor: V(-5.0, 9.9),
   door: V(4.4, -3.35),
   tables: [
     // terras
@@ -106,6 +106,6 @@ export const VIEWS = {
   inside: {
     points: HALL_VIEW,
     center: new THREE.Vector3(15, 0.5, 1.8),
-    elev: (aspect) => Math.min(52, 44 + (aspect - 0.45) * 12),
+    elev: (aspect) => Math.min(64, 56 + (aspect - 0.45) * 12),
   },
 };

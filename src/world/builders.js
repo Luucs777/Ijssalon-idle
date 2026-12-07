@@ -60,11 +60,26 @@ export function buildPlaza(th = null) {
   // tegelplein
   const tiles = plazaTileTexture(th?.tiles);
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
-  tiles.repeat.set(0.55, 0.55);
+  tiles.repeat.set(0.42, 0.42);
   const plazaGeo = new THREE.ShapeGeometry(roundedRectShape(19, 16.5, 2.2), 6);
   const plaza = M(plazaGeo, texturedToon(tiles, { outline: false }), 0, 0.005, 3.2, { cast: false });
   plaza.rotation.x = -Math.PI / 2;
   g.add(plaza);
+  // mozaïek met sprinkels midden op het plein
+  const ring = M(new THREE.RingGeometry(1.55, 1.85, 40), toon(0xffb3c9, { outline: false }), 0, 0.012, 4.9, { cast: false });
+  ring.rotation.x = -Math.PI / 2;
+  g.add(ring);
+  const disc = M(new THREE.CircleGeometry(1.55, 40), toon(0xfff1dc, { outline: false }), 0, 0.011, 4.9, { cast: false });
+  disc.rotation.x = -Math.PI / 2;
+  g.add(disc);
+  const sprCols = [0xff8fb1, 0x8ee3d0, 0xffc857, 0xb39ddb, 0x7ec8e3];
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.399,
+      r = 0.25 + Math.sqrt(i / 26) * 1.15;
+    const sp = M(new THREE.PlaneGeometry(0.26, 0.08), toon(sprCols[i % sprCols.length], { outline: false }), Math.cos(a) * r, 0.014, 4.9 + Math.sin(a) * r, { cast: false });
+    sp.rotation.set(-Math.PI / 2, 0, a * 1.7);
+    g.add(sp);
+  }
   // stoeprand
   const curb = M(new THREE.ShapeGeometry(roundedRectShape(19.6, 17.1, 2.5), 6), toon(th?.curb ?? 0xe7d3b0, { outline: false }), 0, 0.0, 3.2, {
     cast: false,
@@ -167,7 +182,7 @@ export function buildTerraceTable(t) {
   g.add(M(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 14), toon(PAL.choc), 0, 0.03, 0));
   // parasol
   g.add(M(new THREE.CylinderGeometry(0.04, 0.04, 2.0, 6), toon(PAL.white), 0, 1.75, 0));
-  g.add(buildParasol(1.25, PAL.aardbei, PAL.white, 0, 2.6, 0));
+  g.add(buildParasol(1.05, PAL.aardbei, PAL.white, 0, 2.6, 0));
   // stoelen
   for (const s of t.seats) {
     const ch = new THREE.Group();

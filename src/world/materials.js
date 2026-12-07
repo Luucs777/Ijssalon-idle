@@ -30,9 +30,10 @@ let gradientMap;
 function gradient() {
   if (gradientMap) return gradientMap;
   // 3 tonen: schaduw, midden, licht — zachte cartoon-overgang
-  const data = new Uint8Array([140, 140, 140, 255, 210, 210, 210, 255, 255, 255, 255, 255]);
-  gradientMap = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
-  gradientMap.minFilter = gradientMap.magFilter = THREE.NearestFilter;
+  // zachter en lichter (casual-stijl): schaduwen blijven kleurrijk
+  const data = new Uint8Array([168, 168, 168, 255, 205, 205, 205, 255, 236, 236, 236, 255, 255, 255, 255, 255]);
+  gradientMap = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
+  gradientMap.minFilter = gradientMap.magFilter = THREE.LinearFilter;
   gradientMap.generateMipmaps = false;
   gradientMap.needsUpdate = true;
   return gradientMap;

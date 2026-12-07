@@ -156,13 +156,13 @@ export const CONFIG = {
 
 // Sjabloon bouwplekken (posities gelden voor elke locatie)
 const BUILD_TEMPLATE = [
-  { id: 'board', kind: 'marketing', cost: 15, pos: [4.8, 10.6], size: [1.8, 1.3] },
+  { id: 'board', kind: 'marketing', cost: 15, pos: [2.2, 11.0], size: [1.8, 1.3] },
   { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-5.2, 4.3], size: [2.9, 1.9] },
   { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [0, -1.85], size: [1.9, 0.85] },
-  { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-5.0, 7.5], size: [2.6, 2.0] },
+  { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-5.3, 9.0], size: [2.3, 1.8] },
   { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [5.2, 4.3], size: [2.9, 1.9] },
   { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'flavor2', pos: [3, -1.85], size: [1.9, 0.85] },
-  { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [5.0, 7.5], size: [2.6, 2.0] },
+  { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [5.3, 9.0], size: [2.3, 1.8] },
   // fase 2: groter terras
   { id: 'tafel3', kind: 'table', table: 2, cost: 280, after: 'tafel2', pos: [-2.7, 5.9], size: [2.5, 1.6], phase: 2 },
   { id: 'tafel4', kind: 'table', table: 3, cost: 360, after: 'tafel3', pos: [2.7, 5.9], size: [2.5, 1.6], phase: 2 },

@@ -124,12 +124,12 @@ export function buildDecor(theme) {
 
   // straatmeubilair (overal behalve maan)
   if (theme !== 'moon') {
-    place(g, P('kaykit/streetlight.gltf', 3.6), -7.2, 7.6, Math.PI / 2);
-    place(g, P('kaykit/streetlight.gltf', 3.6), 7.2, 7.6, -Math.PI / 2);
+    place(g, P('kaykit/streetlight.gltf', 3.6), -8.7, 6.4, Math.PI / 2);
+    place(g, P('kaykit/streetlight.gltf', 3.6), 8.7, 6.4, -Math.PI / 2);
     place(g, P('kaykit/bench.gltf', 0.32), -8.1, 4.3, Math.PI / 2, 1);
     place(g, P('kaykit/bench.gltf', 0.32), 8.1, 4.3, -Math.PI / 2, 1);
-    place(g, P('kaykit/trash_A.gltf', 0.9), -6.6, 9.4, 0);
-    place(g, P('kaykit/firehydrant.gltf', 0.7), 6.6, 9.6, 0);
+    place(g, P('kaykit/trash_A.gltf', 0.9), -8.3, 10.4, 0);
+    place(g, P('kaykit/firehydrant.gltf', 0.7), 8.4, 10.6, 0);
   }
   // potplanten bij de zaak
   place(g, P('kaykit/bush.gltf', 1.2), -6.0, 0.2, 0);
