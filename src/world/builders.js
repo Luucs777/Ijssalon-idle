@@ -66,13 +66,13 @@ export function buildPlaza(th = null) {
   plaza.rotation.x = -Math.PI / 2;
   g.add(plaza);
   // mozaïek met sprinkels midden op het plein
-  const ring = M(new THREE.RingGeometry(1.55, 1.85, 40), toon(0xffb3c9, { outline: false }), 0, 0.012, 4.9, { cast: false });
+  const ring = M(new THREE.RingGeometry(1.55, 1.85, 40), toon(0xd8c2ab, { outline: false }), 0, 0.012, 4.9, { cast: false });
   ring.rotation.x = -Math.PI / 2;
   g.add(ring);
-  const disc = M(new THREE.CircleGeometry(1.55, 40), toon(0xfff1dc, { outline: false }), 0, 0.011, 4.9, { cast: false });
+  const disc = M(new THREE.CircleGeometry(1.55, 40), toon(0xf1e6d6, { outline: false }), 0, 0.011, 4.9, { cast: false });
   disc.rotation.x = -Math.PI / 2;
   g.add(disc);
-  const sprCols = [0xff8fb1, 0x8ee3d0, 0xffc857, 0xb39ddb, 0x7ec8e3];
+  const sprCols = [0xc4705a, 0x7f9f8c, 0xc99a42, 0x9b8aa8, 0x8aa9b8];
   for (let i = 0; i < 26; i++) {
     const a = i * 2.399,
       r = 0.25 + Math.sqrt(i / 26) * 1.15;
@@ -271,10 +271,10 @@ export function buildShop(awningColor = PAL.aardbei) {
   const n = 14;
   const segW = 11.4 / n;
   for (let i = 0; i < n; i++) {
-    const seg = M(rbox(segW + 0.01, 0.1, 1.35, 0.03, 2), toon(i % 2 ? PAL.white : awningColor), -5.7 + segW * (i + 0.5), 0, 0.6);
+    const seg = M(rbox(segW + 0.01, 0.1, 1.35, 0.03, 2), toon(i % 2 ? PAL.cream : awningColor), -5.7 + segW * (i + 0.5), 0, 0.6);
     if (!(i % 2)) seg.userData.awning = true;
     awning.add(seg);
-    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.1, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.white : awningColor), -5.7 + segW * (i + 0.5), -0.02, 1.27);
+    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.1, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.cream : awningColor), -5.7 + segW * (i + 0.5), -0.02, 1.27);
     sc.rotation.x = Math.PI / 2;
     sc.rotation.z = Math.PI;
     if (!(i % 2)) sc.userData.awning = true;
@@ -288,7 +288,7 @@ export function buildShop(awningColor = PAL.aardbei) {
   sign.position.set(0, 4.55, -3.9);
   sign.add(M(rbox(4.6, 1.3, 0.3, 0.3), toon(PAL.aardbei), 0, 0, 0));
   sign.add(M(rbox(4.2, 0.95, 0.06, 0.25), toon(PAL.aardbeiDark), 0, 0, 0.14));
-  const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture('Zoet!', 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
+  const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture('Zoet', 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
     cast: false,
     receive: false,
   });

@@ -29,6 +29,16 @@ export function makeCone(color) {
  * Poppetje op basis van Kenney Mini Characters (CC0), met dezelfde API als voorheen:
  * root, body, hand, hit, setPath(), hold(), drop(), face(), update(), pose, carrying, walking.
  */
+// hoe ver we de mini-poppetjes "volwassener" maken
+const qp = new URLSearchParams(typeof location !== 'undefined' ? location.search : '');
+const LEG = qp.has('chibi') ? 1 : 1.45;
+export const PROPORTIONS = {
+  leg: new THREE.Vector3(1, LEG, 1),
+  torso: new THREE.Vector3(qp.has('chibi') ? 1 : 0.94, qp.has('chibi') ? 1 : 1.18, 1),
+  head: qp.has('chibi') ? 1 : 0.72,
+  lift: 0.17625 * (LEG - 1),
+};
+
 export class Person {
   constructor(opts = {}) {
     const o = { model: pick(CUSTOMER_MODELS), scale: 0.94 + Math.random() * 0.1, ...opts };
@@ -43,13 +53,15 @@ export class Person {
     // zelfde hoogte als de rest van de wereld (~1,55 m)
     const box = new THREE.Box3().setFromObject(model);
     const h = box.max.y - box.min.y || 1;
-    model.scale.setScalar((1.55 / h) * o.scale);
+    model.scale.setScalar((1.62 / h) * o.scale * (qp.has('chibi') ? 1 : 0.86));
     body.add(model);
 
     this.bones = {};
     model.traverse((n) => {
       if (n.isBone) this.bones[n.name] = n;
     });
+
+    this.rest = Object.values(this.bones).map((bn) => [bn, bn.position.clone(), bn.scale.clone()]);
 
     // animaties
     this.mixer = new THREE.AnimationMixer(model);
@@ -181,6 +193,19 @@ export class Person {
     this.animate(dt);
   }
 
+  /** Volwassener verhoudingen: kleiner hoofd, langere benen en romp (na elke animatiestap). */
+  adultify() {
+    const P = PROPORTIONS;
+    const b = this.bones;
+    if (!b.root) return;
+    b.root.position.y += P.lift;
+    b['leg-left']?.scale.multiply(P.leg);
+    b['leg-right']?.scale.multiply(P.leg);
+    b.torso?.scale.multiply(P.torso);
+    // het hoofd erft de rek van de romp: dat compenseren
+    if (b.head) b.head.scale.set(b.head.scale.x * P.head, (b.head.scale.y * P.head) / P.torso.y, b.head.scale.z * P.head);
+  }
+
   animate(dt) {
     // kies de animatie
     let clip = 'idle';
@@ -191,7 +216,10 @@ export class Person {
     else if (this.pose === 'hand') clip = 'pick-up';
     this.play(clip);
     if (this.current) this.current.timeScale = this.walking ? Math.max(0.8, this.speed / 2.2) : 1;
+    // ruststand terugzetten: niet elke animatie zet schaal/positie van elk bot
+    if (this.rest) for (const [bone, pos, scale] of this.rest) bone.position.copy(pos), bone.scale.copy(scale);
     this.mixer.update(dt);
+    this.adultify();
 
     // armen overschrijven als hij iets draagt (lopen + dragen tegelijk)
     const pose = this.carrying && this.pose !== 'scoop' ? this.armPose.both : this.holding && this.pose !== 'hand' && this.pose !== 'scoop' ? this.armPose.right : null;

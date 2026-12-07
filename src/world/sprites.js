@@ -1,8 +1,9 @@
 // Getekende textures (canvas) voor ballonnetjes, prijskaartjes, tegels en tekst.
 import * as THREE from 'three';
 
-const FONT = '"Fredoka", "Baloo 2", system-ui, sans-serif';
-const CHOC = '#5B3A29';
+const FONT = '"Outfit", system-ui, sans-serif';
+const SERIF = '"DM Serif Display", Georgia, serif';
+const CHOC = '#2F2A26';
 
 export function hex(c) {
   return '#' + c.toString(16).padStart(6, '0');
@@ -107,14 +108,14 @@ export function orderBubbleTexture(scoopColor, count = 1) {
     ctx.lineWidth = 12;
     ctx.strokeStyle = '#fff';
     ctx.strokeText('×' + count, 150, 116);
-    ctx.fillStyle = '#E96D95';
+    ctx.fillStyle = '#A95A45';
     ctx.fillText('×' + count, 150, 116);
   }
   return tex(c);
 }
 
 /** Pil met tekst (prijskaartje, niveau-badge). */
-export function pillTexture(text, { bg = '#FFF4DC', fg = CHOC, icon = null } = {}) {
+export function pillTexture(text, { bg = '#F5EEE3', fg = CHOC, icon = null } = {}) {
   const [m, mctx] = canvas(8, 8);
   mctx.font = `700 64px ${FONT}`;
   const tw = mctx.measureText(text).width;
@@ -145,14 +146,14 @@ function drawLock(ctx, x, y) {
   ctx.beginPath();
   ctx.arc(x, y - 6, 14, Math.PI, 0);
   ctx.stroke();
-  ctx.fillStyle = '#FFC857';
+  ctx.fillStyle = '#D6A548';
   roundRect(ctx, x - 22, y - 6, 44, 34, 8);
   ctx.fill();
   ctx.stroke();
 }
 
 function drawStar(ctx, x, y, r) {
-  ctx.fillStyle = '#FFC857';
+  ctx.fillStyle = '#D6A548';
   ctx.strokeStyle = CHOC;
   ctx.lineWidth = 7;
   ctx.beginPath();
@@ -167,7 +168,7 @@ function drawStar(ctx, x, y, r) {
 }
 
 /** Zwevende tekst zoals "+€ 7". */
-export function floatTextTexture(text, color = '#FFC857') {
+export function floatTextTexture(text, color = '#D6A548') {
   const [m, mctx] = canvas(8, 8);
   mctx.font = `700 84px ${FONT}`;
   const tw = mctx.measureText(text).width;
@@ -189,7 +190,7 @@ export function floatTextTexture(text, color = '#FFC857') {
 
 export function heartTexture() {
   const [c, ctx] = canvas(128, 128);
-  ctx.fillStyle = '#FF8FB1';
+  ctx.fillStyle = '#CF7A62';
   ctx.strokeStyle = CHOC;
   ctx.lineWidth = 9;
   ctx.beginPath();
@@ -209,7 +210,7 @@ export function heartTexture() {
 }
 
 /** Tegels voor het plein. */
-export function plazaTileTexture(palette = ['#E6D2B0', '#FFF4DC', '#FCEBCB', '#FFF8EA', '#F7E4C2']) {
+export function plazaTileTexture(palette = ['#E6D2B0', '#F5EEE3', '#FCEBCB', '#FFF8EA', '#F7E4C2']) {
   // klinkers in halfsteensverband, met licht/schaduwrandje en hier en daar een roze tegel
   const [c, ctx] = canvas(512, 512);
   ctx.fillStyle = palette[0];
@@ -225,7 +226,7 @@ export function plazaTileTexture(palette = ['#E6D2B0', '#FFF4DC', '#FCEBCB', '#F
       const x = col * w + off,
         y = row * h;
       const accent = rnd() < 0.05;
-      const base = accent ? '#FFD6E2' : cols[Math.floor(rnd() * cols.length)];
+      const base = accent ? '#EFD9CC' : cols[Math.floor(rnd() * cols.length)];
       ctx.fillStyle = 'rgba(120,80,40,0.10)';
       roundRect(ctx, x + 5, y + 6, w - 8, h - 8, 12);
       ctx.fill();
@@ -241,7 +242,7 @@ export function plazaTileTexture(palette = ['#E6D2B0', '#FFF4DC', '#FCEBCB', '#F
 }
 
 /** Geblokte vloer in de zaak. */
-export function checkerTexture(a = '#FFF4DC', b = '#BFEFE3') {
+export function checkerTexture(a = '#F5EEE3', b = '#BFEFE3') {
   const [c, ctx] = canvas(128, 128);
   ctx.fillStyle = a;
   ctx.fillRect(0, 0, 128, 128);
@@ -277,14 +278,12 @@ export function signTexture(text, sub) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.font = `700 190px ${FONT}`;
-  ctx.lineWidth = 30;
-  ctx.strokeStyle = CHOC;
-  ctx.strokeText(text, 512, sub ? 128 : 160);
-  ctx.fillStyle = '#FFF4DC';
+  ctx.font = `400 190px ${SERIF}`;
+  ctx.fillStyle = '#F5EEE3';
   ctx.fillText(text, 512, sub ? 128 : 160);
   if (sub) {
-    ctx.font = `600 62px ${FONT}`;
+    ctx.font = `600 54px ${FONT}`;
+    ctx.letterSpacing = '12px';
     ctx.fillStyle = CHOC;
     ctx.fillText(sub, 512, 256);
   }
@@ -294,10 +293,10 @@ export function signTexture(text, sub) {
 /** Menukaart aan de muur met de drie smaken. */
 export function menuTexture(colors) {
   const [c, ctx] = canvas(256, 320);
-  ctx.fillStyle = '#5B3A29';
+  ctx.fillStyle = '#2F2A26';
   roundRect(ctx, 0, 0, 256, 320, 26);
   ctx.fill();
-  ctx.fillStyle = '#FFF4DC';
+  ctx.fillStyle = '#F5EEE3';
   ctx.font = `700 46px ${FONT}`;
   ctx.textAlign = 'center';
   ctx.fillText('MENU', 128, 58);
@@ -353,7 +352,7 @@ export function spriteFrom(texture, height, { depthTest = false, opacity = 1 } =
 /** Ballonnetje met een gerecht van de menukaart (coupe, milkshake, wafel, bolbom). */
 export function menuBubbleTexture(id) {
   const [c, ctx] = canvas(256, 256);
-  ctx.fillStyle = '#FFF4DC';
+  ctx.fillStyle = '#F5EEE3';
   ctx.strokeStyle = CHOC;
   ctx.lineWidth = 12;
   roundRect(ctx, 22, 16, 212, 186, 60);
@@ -366,7 +365,7 @@ export function menuBubbleTexture(id) {
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
-  ctx.fillStyle = '#FFF4DC';
+  ctx.fillStyle = '#F5EEE3';
   ctx.fillRect(100, 186, 56, 14);
   ctx.lineWidth = 9;
   ctx.lineJoin = 'round';
@@ -378,7 +377,7 @@ export function menuBubbleTexture(id) {
     ctx.stroke();
   };
   if (id === 'shake') {
-    ctx.fillStyle = '#FFB3C9';
+    ctx.fillStyle = '#E8B4A6';
     ctx.beginPath();
     ctx.moveTo(88, 70);
     ctx.lineTo(168, 70);
@@ -419,16 +418,16 @@ export function menuBubbleTexture(id) {
     ctx.moveTo(100, 182);
     ctx.lineTo(156, 182);
     ctx.stroke();
-    blob(104, 100, 24, '#FF8FB1');
-    blob(152, 100, 24, '#A8D5A2');
-    blob(128, big ? 72 : 84, big ? 30 : 24, big ? '#5B3A29' : '#FFF1C9');
+    blob(104, 100, 24, '#CF7A62');
+    blob(152, 100, 24, '#A7BF9C');
+    blob(128, big ? 72 : 84, big ? 30 : 24, big ? '#2F2A26' : '#FFF1C9');
     if (big) blob(128, 38, 12, '#E8465F');
   }
   return tex(c);
 }
 
 /** Bordje met achtergrondkleur en tekst. */
-export function boardTexture(text, bg = '#FFC857', fg = CHOC) {
+export function boardTexture(text, bg = '#D6A548', fg = CHOC) {
   const [c, ctx] = canvas(768, 256);
   ctx.fillStyle = bg;
   ctx.strokeStyle = CHOC;

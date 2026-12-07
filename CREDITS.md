@@ -21,7 +21,7 @@ De Kenney/Quaternius-bestanden komen uit `@netforge/asset-library-files` (geopti
 | Vite + vite-plugin-pwa | MIT | bouwen en offline (PWA) |
 
 ## Lettertype
-- Fredoka (Google Fonts), SIL Open Font License 1.1.
+- Outfit en DM Serif Display (Google Fonts), SIL Open Font License 1.1.
 
 ## Zelfgemaakt
 De ijssalon zelf (toonbank, vitrines, luifel, bord), mascotte Bolle, de personeelsruimte en het kantoor,

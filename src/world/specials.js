@@ -217,7 +217,7 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
       timers.critic = rand(170, 240);
     }
     if (timers.kid <= 0) {
-      sim.spawn(false, { person: makeKid(), extra: { kid: true } });
+      void makeKid; // kinderen als speciale gast: uitgezet (doelgroep 13+)
       timers.kid = rand(35, 60);
     }
     if (mech === 'vip' && timers.vip <= 0) {

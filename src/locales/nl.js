@@ -368,7 +368,7 @@ export default {
   'review.comfort.good': 'Fijn terras en een gezellige binnenzaal.',
   'review.name0': '— Fenna, 34',
   'review.name1': '— Opa Kees',
-  'review.name2': '— Mila (9 jaar)',
+  'review.name2': '— Mila, 27',
   'street.busy': 'Te druk…',
   'mkt.title': 'Reclame',
   'mkt.sub': '{p}% van de voorbijgangers komt binnen',

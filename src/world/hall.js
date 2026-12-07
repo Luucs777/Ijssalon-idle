@@ -18,7 +18,7 @@ export function buildHall() {
   g.add(M(new THREE.BoxGeometry(w, 0.1, d), toon(0xe7c193, { outline: false }), cx, 0.03, cz, { cast: false }));
   for (let x = h.x1 + 0.7; x < h.x2; x += 0.7) g.add(M(new THREE.BoxGeometry(0.03, 0.02, d - 0.1), toon(0xcf9f6c, { outline: false }), x, 0.09, cz, { cast: false }));
   // loper naar de bar
-  g.add(M(new THREE.BoxGeometry(1.4, 0.02, d - 2), toon(0xff8fb1, { outline: false }), cx, 0.1, cz + 0.5, { cast: false }));
+  g.add(M(new THREE.BoxGeometry(1.4, 0.02, d - 2), toon(0xb56a55, { outline: false }), cx, 0.1, cz + 0.5, { cast: false }));
   const wallMat = toon(0xbfe8dc);
   const trim = toon(PAL.white);
   // achterwand met ramen
@@ -29,7 +29,7 @@ export function buildHall() {
     g.add(M(new THREE.BoxGeometry(0.08, 1.4, 0.12), trim, x, 2.0, h.z1 + 0.2));
   }
   // menubord boven de bar
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.87), new THREE.MeshBasicMaterial({ map: signTexture('Desserts', '#2E3B33', '#FFF4DC'), transparent: true }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.87), new THREE.MeshBasicMaterial({ map: signTexture('Desserts', '#2E3B33', '#F5EEE3'), transparent: true }));
   sign.position.set(h.bar.x, 2.75, h.z1 + 0.17);
   g.add(sign);
   // rechterwand
@@ -40,7 +40,7 @@ export function buildHall() {
   g.add(M(new THREE.BoxGeometry(0.3, 2.4, dz1 - h.z1), wallMat, h.x1, 1.2, (h.z1 + dz1) / 2));
   g.add(M(new THREE.BoxGeometry(0.3, 2.4, h.z2 - dz2), wallMat, h.x1, 1.2, (dz2 + h.z2) / 2));
   g.add(M(new THREE.BoxGeometry(0.34, 0.5, 1.9), toon(PAL.aardbei), h.x1, 2.6, h.door.z));
-  const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.5), new THREE.MeshBasicMaterial({ map: signTexture('Binnen', '#FF8FB1', '#FFFFFF'), transparent: true }));
+  const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.5), new THREE.MeshBasicMaterial({ map: signTexture('Binnen', '#CF7A62', '#FFFFFF'), transparent: true }));
   doorSign.position.set(h.x1 - 0.2, 2.6, h.door.z);
   doorSign.rotation.y = -Math.PI / 2;
   g.add(doorSign);
@@ -134,7 +134,7 @@ export function buildLot() {
     c.rotation.y = r;
     g.add(c);
   }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshBasicMaterial({ map: signTexture('Binnenzaal', '#FFC857', '#5B3A29'), transparent: true }));
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshBasicMaterial({ map: signTexture('Binnenzaal', '#D6A548', '#2F2A26'), transparent: true }));
   sign.position.set(cx, 1.6, h.z1 + 0.1);
   g.add(sign);
   return g;

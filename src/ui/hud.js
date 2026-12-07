@@ -8,26 +8,26 @@ import { t, money, short } from '../i18n.js';
 import { INGREDIENTS } from '../game/metadata.js';
 
 export const ICON = {
-  coin: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FFC857" stroke="#5B3A29" stroke-width="3.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#E9A13B" stroke-width="3"/><path d="M14 13a9 9 0 0 1 6-3" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`,
-  soundOn: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#5B3A29"/><path d="M21 11a7 7 0 0 1 0 10M24.5 7.5a12 12 0 0 1 0 17" stroke="#5B3A29" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
-  soundOff: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#5B3A29"/><path d="M21 12l7 8M28 12l-7 8" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/></svg>`,
-  person: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7.5" fill="#F7D2B6" stroke="#5B3A29" stroke-width="3"/><path d="M12.5 12a7.5 7.5 0 0 1 15 0z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M7 36c0-8 6-13 13-13s13 5 13 13z" fill="#8EE3D0" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><rect x="15" y="25" width="10" height="11" rx="2" fill="#FFF4DC" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
-  boot: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8h12v14l10 4v8H8V22z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M6 30h28" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><path d="M2 14h6M0 20h7" stroke="#8EE3D0" stroke-width="3" stroke-linecap="round"/></svg>`,
-  stack: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 36 20 22 26 36z" fill="#E9A955" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="18" r="6" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="10" r="5" fill="#FFF1C9" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="4" r="3.5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
-  tie: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="7" fill="#F7D2B6" stroke="#5B3A29" stroke-width="3"/><path d="M6 37c0-9 6-14 14-14s14 5 14 14z" fill="#5B3A29"/><path d="M17 23h6l-1 4 2 9-4 3-4-3 2-9z" fill="#FF8FB1" stroke="#fff" stroke-width="1.5"/></svg>`,
-  megaphone: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 16h6l16-9v26l-16-9H6z" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M12 24l3 10h5l-3-10" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M32 14c2 3 2 9 0 12" stroke="#5B3A29" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
-  clock: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#5B3A29" stroke-width="3.5"/><path d="M20 11v10l7 4" stroke="#5B3A29" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`,
-  close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#5B3A29" stroke-width="3.2" stroke-linecap="round"/></svg>`,
-  arrow: `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 56 6 30h11V4h14v26h11z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/></svg>`,
+  coin: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#D6A548" stroke="#2F2A26" stroke-width="3.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#E9A13B" stroke-width="3"/><path d="M14 13a9 9 0 0 1 6-3" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`,
+  soundOn: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#2F2A26"/><path d="M21 11a7 7 0 0 1 0 10M24.5 7.5a12 12 0 0 1 0 17" stroke="#2F2A26" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  soundOff: `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 12h5l7-6v20l-7-6H5z" fill="#2F2A26"/><path d="M21 12l7 8M28 12l-7 8" stroke="#2F2A26" stroke-width="3" stroke-linecap="round"/></svg>`,
+  person: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="14" r="7.5" fill="#F7D2B6" stroke="#2F2A26" stroke-width="3"/><path d="M12.5 12a7.5 7.5 0 0 1 15 0z" fill="#CF7A62" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M7 36c0-8 6-13 13-13s13 5 13 13z" fill="#8FB5A6" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><rect x="15" y="25" width="10" height="11" rx="2" fill="#F5EEE3" stroke="#2F2A26" stroke-width="2.5"/></svg>`,
+  boot: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 8h12v14l10 4v8H8V22z" fill="#CF7A62" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M6 30h28" stroke="#2F2A26" stroke-width="3" stroke-linecap="round"/><path d="M2 14h6M0 20h7" stroke="#8FB5A6" stroke-width="3" stroke-linecap="round"/></svg>`,
+  stack: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M14 36 20 22 26 36z" fill="#E9A955" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="18" r="6" fill="#CF7A62" stroke="#2F2A26" stroke-width="3"/><circle cx="20" cy="10" r="5" fill="#FFF1C9" stroke="#2F2A26" stroke-width="3"/><circle cx="20" cy="4" r="3.5" fill="#A7BF9C" stroke="#2F2A26" stroke-width="2.5"/></svg>`,
+  tie: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="11" r="7" fill="#F7D2B6" stroke="#2F2A26" stroke-width="3"/><path d="M6 37c0-9 6-14 14-14s14 5 14 14z" fill="#2F2A26"/><path d="M17 23h6l-1 4 2 9-4 3-4-3 2-9z" fill="#CF7A62" stroke="#fff" stroke-width="1.5"/></svg>`,
+  megaphone: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 16h6l16-9v26l-16-9H6z" fill="#CF7A62" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M12 24l3 10h5l-3-10" fill="#F5EEE3" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M32 14c2 3 2 9 0 12" stroke="#2F2A26" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`,
+  clock: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#fff" stroke="#2F2A26" stroke-width="3.5"/><path d="M20 11v10l7 4" stroke="#2F2A26" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>`,
+  close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#2F2A26" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+  arrow: `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 56 6 30h11V4h14v26h11z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/></svg>`,
   star: (on) =>
-    `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${on ? '#FFC857' : '#E9DCC7'}" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/></svg>`,
-  sprinkle: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3.5"/><path d="M12 14l5 2M23 11l2 5M14 24l2 5M24 22l5 2M19 19l1 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
+    `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${on ? '#D6A548' : '#E9DCC7'}" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/></svg>`,
+  sprinkle: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#CF7A62" stroke="#2F2A26" stroke-width="3.5"/><path d="M12 14l5 2M23 11l2 5M14 24l2 5M24 22l5 2M19 19l1 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
 };
 
 /** Klein icoontje voor een ingrediënt (gekleurd bolletje met glans). */
 export function ingIcon(id) {
   const c = INGREDIENTS.find((x) => x.id === id)?.color ?? '#ccc';
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="14" fill="${c}" stroke="#5B3A29" stroke-width="3.5"/><circle cx="15" cy="16" r="4" fill="#fff" opacity=".7"/></svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="14" fill="${c}" stroke="#2F2A26" stroke-width="3.5"/><circle cx="15" cy="16" r="4" fill="#fff" opacity=".7"/></svg>`;
 }
 
 const hexCss = (c) => '#' + c.toString(16).padStart(6, '0');
@@ -406,13 +406,13 @@ export function createHud(state, audio) {
 
   /* ---- menukaart ---- */
   const MENU_ICON = {
-    coupe: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 17q12 14 24 0z" fill="#DFF4FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M20 27v7M14 35h12" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="15" r="5" fill="#FF8FB1" stroke="#5B3A29" stroke-width="2.5"/><circle cx="25" cy="15" r="5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
-    shake: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 12h18l-3 24H14z" fill="#FFB3C9" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M23 12l5-9" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="11" r="5" fill="#fff" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
-    wafel: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="20" width="28" height="13" rx="3" fill="#E9A955" stroke="#5B3A29" stroke-width="3"/><path d="M13 21v11M20 21v11M27 21v11M7 26h26" stroke="#5B3A29" stroke-width="2"/><circle cx="20" cy="15" r="7" fill="#FFF1C9" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
-    bolbom: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20q14 16 28 0z" fill="#DFF4FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="13" cy="18" r="5" fill="#FF8FB1" stroke="#5B3A29" stroke-width="2.5"/><circle cx="27" cy="18" r="5" fill="#A8D5A2" stroke="#5B3A29" stroke-width="2.5"/><circle cx="20" cy="13" r="6" fill="#5B3A29"/><circle cx="20" cy="5" r="3" fill="#E8465F" stroke="#5B3A29" stroke-width="2"/></svg>`,
+    coupe: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 17q12 14 24 0z" fill="#DFF4FF" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M20 27v7M14 35h12" stroke="#2F2A26" stroke-width="3" stroke-linecap="round"/><circle cx="15" cy="15" r="5" fill="#CF7A62" stroke="#2F2A26" stroke-width="2.5"/><circle cx="25" cy="15" r="5" fill="#A7BF9C" stroke="#2F2A26" stroke-width="2.5"/></svg>`,
+    shake: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 12h18l-3 24H14z" fill="#E8B4A6" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M23 12l5-9" stroke="#2F2A26" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="11" r="5" fill="#fff" stroke="#2F2A26" stroke-width="2.5"/></svg>`,
+    wafel: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="20" width="28" height="13" rx="3" fill="#E9A955" stroke="#2F2A26" stroke-width="3"/><path d="M13 21v11M20 21v11M27 21v11M7 26h26" stroke="#2F2A26" stroke-width="2"/><circle cx="20" cy="15" r="7" fill="#FFF1C9" stroke="#2F2A26" stroke-width="2.5"/></svg>`,
+    bolbom: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20q14 16 28 0z" fill="#DFF4FF" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><circle cx="13" cy="18" r="5" fill="#CF7A62" stroke="#2F2A26" stroke-width="2.5"/><circle cx="27" cy="18" r="5" fill="#A7BF9C" stroke="#2F2A26" stroke-width="2.5"/><circle cx="20" cy="13" r="6" fill="#2F2A26"/><circle cx="20" cy="5" r="3" fill="#E8465F" stroke="#2F2A26" stroke-width="2"/></svg>`,
   };
   function renderMenu() {
-    setHead(t('menu.title'), t('menu.sub'), '#FFF4DC', MENU_ICON.coupe);
+    setHead(t('menu.title'), t('menu.sub'), '#F5EEE3', MENU_ICON.coupe);
     $('sheet-buy').hidden = true;
     const rows = eco.MENU_IDS.map((id) => {
       const it = CONFIG.menu.items[id];
@@ -437,7 +437,7 @@ export function createHud(state, audio) {
   const WEATHER_IC = { heat: '☀️', rain: '🌧️', none: '' };
   function renderRating() {
     const r = state.rating ?? CONFIG.rating.start;
-    setHead(t('rating.title'), t('rating.sub', { r: r.toFixed(1).replace('.', ','), p: Math.round(eco.ratingCrowd(state) * 100) }), '#FFF4DC', ICON.star(true));
+    setHead(t('rating.title'), t('rating.sub', { r: r.toFixed(1).replace('.', ','), p: Math.round(eco.ratingCrowd(state) * 100) }), '#F5EEE3', ICON.star(true));
     $('sheet-buy').hidden = true;
     const parts = eco.ratingParts(state);
     const bars = Object.entries(parts)
@@ -589,7 +589,7 @@ export function createHud(state, audio) {
     const away = hours ? t('welcome.hm', { h: hours, m: mins }) : t('welcome.m', { m: Math.max(1, mins) });
     const m = openModal(`
       <div class="modal-card welcome">
-        <div class="bag"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 18h24l-6 10H34z" fill="#C98535" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/><path d="M34 28h12c14 6 22 18 22 30 0 10-8 14-28 14S12 68 12 58c0-12 8-24 22-30z" fill="#E9A955" stroke="#5B3A29" stroke-width="4" stroke-linejoin="round"/><text x="40" y="62" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="24" fill="#5B3A29">€</text></svg></div>
+        <div class="bag"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 18h24l-6 10H34z" fill="#C98535" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/><path d="M34 28h12c14 6 22 18 22 30 0 10-8 14-28 14S12 68 12 58c0-12 8-24 22-30z" fill="#E9A955" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/><text x="40" y="62" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="700" font-size="24" fill="#2F2A26">€</text></svg></div>
         <h2>${t('welcome.title')}</h2>
         <p>${t('welcome.text', { away })}${res.capped ? ' ' + t('welcome.capped') : ''}</p>
         <div class="welcome-amount">${money(res.amount)}</div>

@@ -2,15 +2,15 @@
 import * as THREE from 'three';
 
 export const PAL = {
-  aardbei: 0xff8fb1,
-  aardbeiDark: 0xe96d95,
-  pistache: 0xa8d5a2,
-  vanille: 0xfff4dc,
-  mint: 0x8ee3d0,
-  mango: 0xffc857,
-  choc: 0x5b3a29,
+  aardbei: 0xcf7a62,
+  aardbeiDark: 0xa95a45,
+  pistache: 0xa7bf9c,
+  vanille: 0xf3ece0,
+  mint: 0x8fb5a6,
+  mango: 0xd6a548,
+  choc: 0x3a2e28,
   white: 0xffffff,
-  cream: 0xfffaf0,
+  cream: 0xf7f2ea,
   wafel: 0xe9a955,
   wafelDark: 0xc98535,
   grass: 0x8fcf7e,
@@ -20,8 +20,8 @@ export const PAL = {
   trunk: 0x9b6b4a,
   sky: 0xcdeee9,
   steel: 0xdfe7ea,
-  lilac: 0xc9b6f0,
-  sky2: 0x9fd8f0,
+  lilac: 0xb3a7c6,
+  sky2: 0x9bbfcf,
 };
 
 export const OUTLINE_RGB = [0x5b / 255, 0x3a / 255, 0x29 / 255];
@@ -31,8 +31,8 @@ function gradient() {
   if (gradientMap) return gradientMap;
   // 3 tonen: schaduw, midden, licht — zachte cartoon-overgang
   // zachter en lichter (casual-stijl): schaduwen blijven kleurrijk
-  const data = new Uint8Array([168, 168, 168, 255, 205, 205, 205, 255, 236, 236, 236, 255, 255, 255, 255, 255]);
-  gradientMap = new THREE.DataTexture(data, 4, 1, THREE.RGBAFormat);
+  const data = new Uint8Array([150, 150, 150, 255, 182, 182, 182, 255, 212, 212, 212, 255, 236, 236, 236, 255, 252, 252, 252, 255, 255, 255, 255, 255]);
+  gradientMap = new THREE.DataTexture(data, 6, 1, THREE.RGBAFormat);
   gradientMap.minFilter = gradientMap.magFilter = THREE.LinearFilter;
   gradientMap.generateMipmaps = false;
   gradientMap.needsUpdate = true;

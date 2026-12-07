@@ -33,6 +33,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   renderer.setClearColor(PAL.sky);
   renderer.toneMapping = THREE.NoToneMapping;
 
+  const OUTLINES = new URLSearchParams(location.search).has('outline');
   const effect = new OutlineEffect(renderer, { defaultThickness: 0.0026, defaultColor: OUTLINE_RGB, defaultAlpha: 0.85 });
 
   const scene = new THREE.Scene();
@@ -78,7 +79,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   const bolle = buildBolle();
   bolle.group.position.copy(shop.signTop);
   bolle.group.scale.setScalar(0.95);
-  scene.add(bolle.group);
+  // (de mascotte staat niet meer op het bord: rustiger, volwassener uiterlijk)
+  bolle.group.visible = false;
 
   // terrastafels: pas zichtbaar als ze gebouwd zijn
   // binnenzaal (of bouwterrein)
@@ -283,7 +285,6 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...Object.values(huts)
         .filter((h) => h.visible)
         .map((h) => h.children.find((c) => c.userData.tap)),
-      bolle.group.children.find((c) => c.userData.tap),
     ];
   }
   const PRIORITY = { menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
@@ -508,7 +509,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     updateArrows(time);
 
-    effect.render(scene, camera);
+    // zonder dikke cartoonlijnen: rustiger, volwassener beeld
+    if (OUTLINES) effect.render(scene, camera);
+    else renderer.render(scene, camera);
     renderer.autoClear = false;
     renderer.render(overlay, camera);
     renderer.autoClear = true;

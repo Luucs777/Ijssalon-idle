@@ -1,12 +1,12 @@
 /* Sticker-stijl HUD: chocolade contouren en schaduwen, passend bij de toon-shading van de 3D-wereld. */
 :root {
-  --aardbei: #ff8fb1;
-  --aardbei-d: #e96d95;
-  --pistache: #a8d5a2;
-  --vanille: #fff4dc;
-  --mint: #8ee3d0;
-  --mango: #ffc857;
-  --choc: #5b3a29;
+  --aardbei: #cf7a62;
+  --aardbei-d: #a95a45;
+  --pistache: #a7bf9c;
+  --vanille: #f5eee3;
+  --mint: #8fb5a6;
+  --mango: #d6a548;
+  --choc: #2f2a26;
   --sky: #cdeee9;
   --font: 'Fredoka', 'Baloo 2', ui-rounded, system-ui, sans-serif;
   --safe-t: env(safe-area-inset-top, 0px);
@@ -1216,7 +1216,7 @@ button:focus-visible {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: linear-gradient(90deg, #ffe9f4, #fff4dc);
+  background: linear-gradient(90deg, #ffe9f4, #f5eee3);
   border: 3px solid var(--choc);
   border-radius: 18px;
   padding: 8px;
@@ -1820,4 +1820,100 @@ body::after {
 }
 .tabs button {
   padding: 5px 9px 5px 6px;
+}
+
+/* ================= volwassener stijl: dunne randen, zachte schaduwen, schreefkoppen ================= */
+.money,
+.round-btn,
+.goal,
+.nav button,
+.sheet,
+.row,
+.buy,
+.row-buy,
+.chip,
+.shop-card,
+.rating,
+.attract,
+.combo,
+.review,
+.role-row,
+.empire-sum,
+.empire-map,
+.facade,
+.shop-card .go,
+.goal-reward,
+.pill,
+.turbo,
+.empire-stars,
+.modal > * {
+  border-width: 1.5px !important;
+  box-shadow: 0 2px 10px rgba(30, 22, 16, 0.16) !important;
+}
+.money,
+.round-btn,
+.nav button,
+.goal {
+  background: rgba(250, 246, 239, 0.94);
+  backdrop-filter: blur(6px);
+}
+.goal-bar,
+.rate-row i {
+  border-width: 1.5px;
+  height: 8px;
+}
+.goal-bar i,
+.rate-row em {
+  background: linear-gradient(90deg, #c9973b, #e0b862);
+}
+.goal {
+  border-radius: 14px;
+}
+.nav button {
+  border-radius: 14px;
+}
+.tabs {
+  background: rgba(47, 42, 38, 0.92);
+  backdrop-filter: blur(6px);
+  border-radius: 18px;
+}
+.tabs button {
+  color: #efe6d8;
+  font-weight: 600;
+}
+.tabs button.on {
+  background: #f5eee3;
+  color: var(--choc);
+}
+h2,
+.empire-head h2,
+.sheet-head h2,
+.modal h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: 0.2px;
+}
+.row-buy,
+.buy {
+  font-weight: 600;
+}
+.row-buy.can,
+.buy.can,
+.shop-card .go {
+  background: #2f2a26;
+  color: #f5eee3;
+  background-image: none;
+}
+.empire {
+  background: linear-gradient(#f6f1e9, #ebe2d4);
+}
+.combo {
+  background: var(--choc);
+  color: #f5eee3;
+}
+body::after {
+  background: radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(30, 22, 16, 0.14) 100%);
+}
+#scene {
+  filter: saturate(0.9) contrast(1.03) sepia(0.06);
 }

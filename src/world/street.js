@@ -6,10 +6,10 @@ import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { t } from '../i18n.js';
-import { makeCustomer } from './characters.js';
+import { makeCustomer, makeWorker } from './characters.js';
 import { prop } from './assets.js';
 import { toonify, toon, PAL } from './materials.js';
-import { M, rbox, hitbox, buildBolle } from './builders.js';
+import { M, rbox, hitbox } from './builders.js';
 import { signTexture } from './sprites.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -91,11 +91,15 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
   const neon = buildNeon();
   neon.position.set(-2.4, 2.35, -3.7);
   shop.group.add(neon);
-  const promoter = buildBolle();
-  promoter.group.scale.setScalar(0.62);
-  promoter.group.position.set(-5, 0, 11.6);
+  // promotor: een medewerker die op de stoep folders uitdeelt
+  const promoP = makeWorker(3);
+  promoP.root.position.set(-5, 0, 11.6);
+  promoP.speed = 1.2;
+  const promoter = { group: promoP.root, update: (dt) => promoP.update(dt) };
   scene.add(promoter.group);
-  const promo = { target: new THREE.Vector3(5, 0, 11.6), flyerT: 1 };
+  const promo = { flyerT: 1 };
+  const promoWalk = (x) => promoP.setPath([new THREE.Vector3(x, 0, 11.6)], () => promoWalk(-x));
+  promoWalk(5);
 
   function refreshMarketing() {
     const built = eco.isBuilt(state, 'board');
@@ -207,12 +211,6 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
     if (promoter.group.visible) {
       promoter.update(dt);
       const pg = promoter.group.position;
-      const d = promo.target.clone().sub(pg);
-      if (d.length() < 0.2) promo.target.x = -promo.target.x;
-      else {
-        pg.addScaledVector(d.normalize(), dt * 1.2);
-        promoter.group.rotation.y = Math.atan2(d.x, d.z);
-      }
       promo.flyerT -= dt;
       if (promo.flyerT <= 0) {
         promo.flyerT = rand(1.2, 2.2);
@@ -267,11 +265,11 @@ function boardTexture() {
   x.strokeStyle = '#E9A955';
   x.lineWidth = 10;
   x.strokeRect(8, 8, 240, 304);
-  x.fillStyle = '#FFF4DC';
+  x.fillStyle = '#F5EEE3';
   x.textAlign = 'center';
-  x.font = '700 52px Fredoka, sans-serif';
+  x.font = '700 52px Outfit, sans-serif';
   x.fillText('IJS!', 128, 78);
-  x.font = '600 30px Fredoka, sans-serif';
+  x.font = '600 30px Outfit, sans-serif';
   x.fillText('vers geschept', 128, 120);
   // hoorntje
   x.fillStyle = '#E9A955';
@@ -281,7 +279,7 @@ function boardTexture() {
   x.lineTo(128, 290);
   x.closePath();
   x.fill();
-  x.fillStyle = '#FF8FB1';
+  x.fillStyle = '#CF7A62';
   x.beginPath();
   x.arc(128, 175, 34, 0, Math.PI * 2);
   x.fill();

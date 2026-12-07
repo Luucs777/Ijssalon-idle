@@ -17,22 +17,22 @@ import { money } from '../i18n.js';
 
 // pictogrammen per locatie (eigen tekeningen)
 export const LOC_ICON = {
-  village: `<path d="M8 30V18l12-9 12 9v12z" fill="#FFF0C8" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M5 19 20 7l15 12" fill="none" stroke="#E96D95" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="21" width="8" height="9" fill="#5B3A29"/>`,
-  beach: `<path d="M20 34c-1-10 1-18 4-24" stroke="#9B6B4A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 10c-6-4-12-2-15 2 5-1 9 0 15-2zm0 0c3-6 10-7 14-5-4 2-7 4-14 5zm0 0c6 0 10 4 11 8-4-3-7-4-11-8z" fill="#6FCF97" stroke="#5B3A29" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 34h32" stroke="#4CC3E0" stroke-width="4" stroke-linecap="round"/>`,
-  city: `<rect x="6" y="12" width="10" height="20" fill="#E96D95" stroke="#5B3A29" stroke-width="3"/><rect x="18" y="6" width="12" height="26" fill="#9FD8F0" stroke="#5B3A29" stroke-width="3"/><path d="M4 34c4-3 8 3 12 0s8 3 12 0 8 3 12 0" stroke="#5AA7C7" stroke-width="3" fill="none"/>`,
-  fair: `<circle cx="20" cy="17" r="12" fill="none" stroke="#5B3A29" stroke-width="3"/><path d="M20 5v24M8 17h24M11 8l18 18M29 8 11 26" stroke="#FF8FB1" stroke-width="2.5"/><path d="M14 34l6-17 6 17" stroke="#5B3A29" stroke-width="3" fill="none" stroke-linejoin="round"/>`,
-  snow: `<path d="M3 33 15 12l7 11 5-6 10 16z" fill="#F7FAFC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M15 12l-3 6 3-1 3 2z" fill="#9FD8F0"/>`,
-  factory: `<path d="M5 33V18l9 5v-5l9 5v-5l9 5V8h4v25z" fill="#C9CBCF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="5" r="3" fill="#FFF"/>`,
-  moon: `<path d="M26 6a14 14 0 1 0 8 22A12 12 0 0 1 26 6z" fill="#FFF1C9" stroke="#5B3A29" stroke-width="3"/><circle cx="17" cy="20" r="2.5" fill="#E2D3A4"/><circle cx="22" cy="28" r="2" fill="#E2D3A4"/>`,
+  village: `<path d="M8 30V18l12-9 12 9v12z" fill="#FFF0C8" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M5 19 20 7l15 12" fill="none" stroke="#A95A45" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="21" width="8" height="9" fill="#2F2A26"/>`,
+  beach: `<path d="M20 34c-1-10 1-18 4-24" stroke="#9B6B4A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 10c-6-4-12-2-15 2 5-1 9 0 15-2zm0 0c3-6 10-7 14-5-4 2-7 4-14 5zm0 0c6 0 10 4 11 8-4-3-7-4-11-8z" fill="#6FCF97" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 34h32" stroke="#4CC3E0" stroke-width="4" stroke-linecap="round"/>`,
+  city: `<rect x="6" y="12" width="10" height="20" fill="#A95A45" stroke="#2F2A26" stroke-width="3"/><rect x="18" y="6" width="12" height="26" fill="#9FD8F0" stroke="#2F2A26" stroke-width="3"/><path d="M4 34c4-3 8 3 12 0s8 3 12 0 8 3 12 0" stroke="#5AA7C7" stroke-width="3" fill="none"/>`,
+  fair: `<circle cx="20" cy="17" r="12" fill="none" stroke="#2F2A26" stroke-width="3"/><path d="M20 5v24M8 17h24M11 8l18 18M29 8 11 26" stroke="#CF7A62" stroke-width="2.5"/><path d="M14 34l6-17 6 17" stroke="#2F2A26" stroke-width="3" fill="none" stroke-linejoin="round"/>`,
+  snow: `<path d="M3 33 15 12l7 11 5-6 10 16z" fill="#F7FAFC" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M15 12l-3 6 3-1 3 2z" fill="#9FD8F0"/>`,
+  factory: `<path d="M5 33V18l9 5v-5l9 5v-5l9 5V8h4v25z" fill="#C9CBCF" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="5" r="3" fill="#FFF"/>`,
+  moon: `<path d="M26 6a14 14 0 1 0 8 22A12 12 0 0 1 26 6z" fill="#FFF1C9" stroke="#2F2A26" stroke-width="3"/><circle cx="17" cy="20" r="2.5" fill="#E2D3A4"/><circle cx="22" cy="28" r="2" fill="#E2D3A4"/>`,
 };
 export const LOC_BG = { village: '#B6E3A8', beach: '#F7E3B5', city: '#D8D2C8', fair: '#FFE4F0', snow: '#EEF3F7', factory: '#D3D5D9', moon: '#B3AFCC' };
 
 const NAV_ICON = {
-  lab: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 4h10M17 4v10L7 32a3 3 0 0 0 3 4h20a3 3 0 0 0 3-4L23 14V4" fill="#DFF8FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M10 27h20l3 5a3 3 0 0 1-3 4H10a3 3 0 0 1-3-4z" fill="#FF8FB1"/><circle cx="17" cy="22" r="2" fill="#8EE3D0"/><circle cx="23" cy="19" r="1.5" fill="#FFC857"/></svg>`,
-  daily: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="4" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3"/><path d="M5 15h30" stroke="#5B3A29" stroke-width="3"/><rect x="5" y="8" width="30" height="7" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><path d="M13 4v7M27 4v7" stroke="#5B3A29" stroke-width="3" stroke-linecap="round"/><path d="M14 25l4 4 8-8" stroke="#2F9E7C" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-  wardrobe: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30h24l-2-8H10z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M11 22a9 9 0 0 1 18 0" fill="#FF8FB1" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="11" r="3" fill="#E8465F" stroke="#5B3A29" stroke-width="2"/></svg>`,
-  shop: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 14h28l-3 20H9z" fill="#8EE3D0" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M14 14a6 6 0 0 1 12 0" fill="none" stroke="#5B3A29" stroke-width="3"/><circle cx="20" cy="24" r="5" fill="#FF8FB1" stroke="#5B3A29" stroke-width="2.5"/></svg>`,
-  map: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="#FFF4DC" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M14 5v26M26 9v26" stroke="#5B3A29" stroke-width="2.5"/><path d="M8 24c4-6 8 2 12-4s8-2 10-6" stroke="#FF8FB1" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/></svg>`,
+  lab: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 4h10M17 4v10L7 32a3 3 0 0 0 3 4h20a3 3 0 0 0 3-4L23 14V4" fill="#DFF8FF" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M10 27h20l3 5a3 3 0 0 1-3 4H10a3 3 0 0 1-3-4z" fill="#CF7A62"/><circle cx="17" cy="22" r="2" fill="#8FB5A6"/><circle cx="23" cy="19" r="1.5" fill="#D6A548"/></svg>`,
+  daily: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="8" width="30" height="27" rx="4" fill="#F5EEE3" stroke="#2F2A26" stroke-width="3"/><path d="M5 15h30" stroke="#2F2A26" stroke-width="3"/><rect x="5" y="8" width="30" height="7" fill="#CF7A62" stroke="#2F2A26" stroke-width="3"/><path d="M13 4v7M27 4v7" stroke="#2F2A26" stroke-width="3" stroke-linecap="round"/><path d="M14 25l4 4 8-8" stroke="#2F9E7C" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  wardrobe: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30h24l-2-8H10z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M11 22a9 9 0 0 1 18 0" fill="#CF7A62" stroke="#2F2A26" stroke-width="3"/><circle cx="20" cy="11" r="3" fill="#E8465F" stroke="#2F2A26" stroke-width="2"/></svg>`,
+  shop: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 14h28l-3 20H9z" fill="#8FB5A6" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M14 14a6 6 0 0 1 12 0" fill="none" stroke="#2F2A26" stroke-width="3"/><circle cx="20" cy="24" r="5" fill="#CF7A62" stroke="#2F2A26" stroke-width="2.5"/></svg>`,
+  map: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 9l10-4 12 4 10-4v26l-10 4-12-4-10 4z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><path d="M14 5v26M26 9v26" stroke="#2F2A26" stroke-width="2.5"/><path d="M8 24c4-6 8 2 12-4s8-2 10-6" stroke="#CF7A62" stroke-width="2.5" fill="none" stroke-dasharray="3 3"/></svg>`,
   stars: ICON.star(true).replace('<svg', '<svg'),
 };
 
@@ -63,7 +63,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
   function renderMap(body, api) {
     api.$('sheet-title').textContent = t('map.title');
     api.$('sheet-sub').textContent = t('map.sub', { n: short(root.G.stars) });
-    api.$('sheet-swatch').style.background = '#FFF4DC';
+    api.$('sheet-swatch').style.background = '#F5EEE3';
     api.$('sheet-swatch').innerHTML = NAV_ICON.map;
     api.$('sheet-buy').hidden = true;
     const nodes = LOCATIONS.map((loc, i) => {
@@ -72,7 +72,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       const stars = s && s.goal !== undefined ? starsFor(loc.id) : 0;
       const here = loc.id === root.current;
       return `<button class="map-node ${i % 2 ? 'right' : 'left'} ${unlocked ? '' : 'locked'} ${here ? 'here' : ''} ${picked === loc.id ? 'picked' : ''}" data-loc="${loc.id}">
-        <span class="map-icon" style="background:${LOC_BG[loc.theme]}"><svg viewBox="0 0 40 40" aria-hidden="true">${LOC_ICON[loc.theme]}</svg>${unlocked ? '' : '<span class="lock"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 18v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#5B3A29" stroke-width="4"/><rect x="9" y="18" width="22" height="17" rx="4" fill="#FFC857" stroke="#5B3A29" stroke-width="3.5"/></svg></span>'}</span>
+        <span class="map-icon" style="background:${LOC_BG[loc.theme]}"><svg viewBox="0 0 40 40" aria-hidden="true">${LOC_ICON[loc.theme]}</svg>${unlocked ? '' : '<span class="lock"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 18v-5a7 7 0 0 1 14 0v5" fill="none" stroke="#2F2A26" stroke-width="4"/><rect x="9" y="18" width="22" height="17" rx="4" fill="#D6A548" stroke="#2F2A26" stroke-width="3.5"/></svg></span>'}</span>
         <span class="map-label"><b>${t('loc.' + loc.id)}</b><span class="map-stars">${[1, 2, 3].map((k) => ICON.star(k <= stars)).join('')}</span>${here ? `<em>${t('map.here')}</em>` : ''}</span>
       </button>`;
     });
@@ -145,7 +145,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     const G = root.G;
     api.$('sheet-title').textContent = t('stars.shop');
     api.$('sheet-sub').textContent = t('stars.have', { n: short(G.stars) });
-    api.$('sheet-swatch').style.background = '#FFF4DC';
+    api.$('sheet-swatch').style.background = '#F5EEE3';
     api.$('sheet-swatch').innerHTML = ICON.star(true);
     api.$('sheet-buy').hidden = true;
     const pending = meta.starsAvailable(root, root.current);
@@ -232,7 +232,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     const cs = daily.calendarState(state);
     api.$('sheet-title').textContent = t('daily.title');
     api.$('sheet-sub').textContent = t('daily.sub');
-    api.$('sheet-swatch').style.background = '#FFF4DC';
+    api.$('sheet-swatch').style.background = '#F5EEE3';
     api.$('sheet-swatch').innerHTML = NAV_ICON.daily;
     api.$('sheet-buy').hidden = true;
     const cal = daily.CALENDAR.map((r, i) => {
@@ -292,7 +292,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
         .map((c) => {
           const own = owns(G, c.id);
           const on = equipped(G, slot)?.id === c.id;
-          const sw = c.color != null ? `#${c.color.toString(16).padStart(6, '0')}` : '#FFF4DC';
+          const sw = c.color != null ? `#${c.color.toString(16).padStart(6, '0')}` : '#F5EEE3';
           let btn;
           if (on) btn = `<span class="row-done">${t('wardrobe.on')}</span>`;
           else if (own) btn = `<button class="row-buy can" data-eq="${c.id}">${t('wardrobe.wear')}</button>`;
