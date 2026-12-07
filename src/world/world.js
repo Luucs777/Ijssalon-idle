@@ -123,10 +123,15 @@ export function createWorld(canvas, state, { audio, hud }) {
     fx.confetti(v.scoopTop.clone().setY(2.2), 50);
     audio.play('upgrade');
   }
-  bus.on('upgrade', (id) => {
+  bus.on('upgrade', (id, lvl, milestone) => {
     const i = eco.flavorIndex(id);
     refreshVitrine(i);
     celebrate(i);
+    if (milestone) {
+      fx.confetti(vitrines[i].scoopTop.clone().setY(2.6), 90);
+      fx.floatText(vitrines[i].scoopTop.clone().setY(2.9), t('fx.milestone'), '#FFC857', 0.6);
+      hud.toast(t('toast.milestone', { flavor: t('flavor.' + id) }));
+    }
   });
   bus.on('unlock', (id) => {
     const i = eco.flavorIndex(id);

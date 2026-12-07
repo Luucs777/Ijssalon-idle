@@ -533,3 +533,44 @@ button:focus-visible {
   border: 3px solid var(--choc);
   box-shadow: 0 3px 0 var(--choc);
 }
+
+/* ---- vitrine: mijlpaal en koop-schakelaar ---- */
+.milestone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 600;
+  font-size: 0.92rem;
+}
+.ms-bar {
+  flex: 1;
+  height: 14px;
+  border-radius: 7px;
+  background: #fff;
+  border: 2.5px solid var(--choc);
+  overflow: hidden;
+}
+.ms-bar i {
+  display: block;
+  height: 100%;
+  background: var(--mango);
+}
+.seg {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.seg button {
+  flex: 1;
+  border: 2.5px solid var(--choc);
+  border-radius: 12px;
+  background: #fff;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 6px;
+}
+.seg button[aria-pressed='true'] {
+  background: var(--aardbei);
+  color: #fff;
+}

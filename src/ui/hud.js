@@ -51,6 +51,7 @@ export function createHud(state, audio) {
   const shown = { v: state.money };
   let world = null;
   let sheetId = null;
+  let buyChoice = 1;
 
   /* ---- geld ---- */
   function renderMoney() {
@@ -198,25 +199,46 @@ export function createHud(state, audio) {
     }
     const lvl = st.level;
     const max = eco.isMaxLevel(state, id);
-    $('sheet-sub').textContent = t('sheet.level', { n: lvl });
-    const s1 = eco.scoopTimeAtLevel(lvl).toFixed(1).replace('.', ',');
-    const s2 = eco.scoopTimeAtLevel(lvl + 1).toFixed(1).replace('.', ',');
+    const n = max ? 0 : eco.upgradeAmount(state, id, buyChoice);
+    const to = lvl + n;
+    $('sheet-sub').textContent = t('sheet.level', { n: lvl }) + ' / ' + CONFIG.vitrine.maxLevel;
+    const s1 = eco.scoopTimeAtLevel(lvl).toFixed(2).replace('.', ',');
+    const s2 = eco.scoopTimeAtLevel(to).toFixed(2).replace('.', ',');
+    const ms = eco.nextMilestone(lvl);
+    const prevMs = [0, ...CONFIG.vitrine.milestones].filter((m) => m <= lvl).pop();
+    const pct = ms ? ((lvl - prevMs) / (ms - prevMs)) * 100 : 100;
     $('sheet-body').innerHTML = `
-      <div class="levelbar">${Array.from({ length: CONFIG.vitrine.maxLevel }, (_, i) => `<i class="${i < lvl ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="milestone">
+        <div class="ms-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+        <span>${ms ? t('sheet.milestone', { n: ms }) : t('sheet.allMilestones')}</span>
+      </div>
+      <div class="seg" role="group" aria-label="${t('sheet.buyAmount')}">
+        ${[1, 10, 'max'].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === 'max' ? 'Max' : '×' + c}</button>`).join('')}
+      </div>
       <div class="stats">
-        <div><span>${t('sheet.price')}</span><b>${money(eco.priceOf(state, id))}${max ? '' : ` <em>→ ${money(eco.priceAtLevel(id, lvl + 1))}</em>`}</b></div>
+        <div><span>${t('sheet.price')}</span><b>${money(eco.priceOf(state, id))}${max ? '' : ` <em>→ ${money(eco.priceAtLevel(id, to, state))}</em>`}</b></div>
         <div><span>${t('sheet.speed')}</span><b>${t('sheet.seconds', { n: s1 })}${max ? '' : ` <em>→ ${t('sheet.seconds', { n: s2 })}</em>`}</b></div>
       </div>`;
+    $('sheet-body')
+      .querySelectorAll('[data-buy]')
+      .forEach((b) =>
+        b.addEventListener('click', () => {
+          buyChoice = b.dataset.buy === 'max' ? 'max' : +b.dataset.buy;
+          audio.play('tap');
+          renderSheet();
+        }),
+      );
     if (max) {
       buy.innerHTML = `<span>${t('sheet.max')}</span>`;
       buy.disabled = true;
       buy.classList.remove('can');
     } else {
-      const cost = eco.upgradeCost(state, id);
-      buy.innerHTML = `<span>${t('sheet.upgrade')}</span><b>${money(cost)}</b>`;
+      const cost = eco.upgradeCostN(state, id, n);
+      buy.innerHTML = `<span>${t('sheet.upgradeN', { n })}</span><b>${money(cost)}</b>`;
       buy.disabled = false;
       buy.classList.toggle('can', state.money >= cost);
       buy.dataset.action = 'upgrade';
+      buy.dataset.n = n;
     }
   }
 
@@ -231,7 +253,7 @@ export function createHud(state, audio) {
       audio.play('tap');
       return;
     }
-    const ok = eco.upgradeFlavor(state, id);
+    const ok = eco.upgradeFlavor(state, id, +$('sheet-buy').dataset.n || 1);
     if (ok) {
       toast(state.flavors[id].level > 1 ? t('toast.upgraded', { flavor: name, n: state.flavors[id].level }) : t('toast.unlocked', { flavor: name }));
       gsap.fromTo('#sheet-buy', { scale: 0.92 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1,0.4)' });

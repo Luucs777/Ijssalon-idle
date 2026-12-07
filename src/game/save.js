@@ -1,9 +1,15 @@
 // Opslaan in localStorage, met versienummer en migratie.
+// Opbouw: { v, current, G: globale staat, locs: { locatieId: locatiestaat } }
 import { CONFIG } from '../config.js';
-import { createState } from './economy.js';
+import { createGlobal, createLocState } from './economy.js';
 
 const num = (x) => (Number.isFinite(+x) ? +x : 0);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const obj = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+
+export function createRoot() {
+  return { v: CONFIG.saveVersion, current: 'dorpsplein', G: createGlobal(), locs: {}, savedAt: Date.now() };
+}
 
 export function loadSave() {
   try {
@@ -15,10 +21,10 @@ export function loadSave() {
   }
 }
 
-export function writeSave(s) {
+export function writeSave(root) {
   try {
-    s.savedAt = Date.now();
-    localStorage.setItem(CONFIG.save.key, JSON.stringify(s));
+    root.savedAt = Date.now();
+    localStorage.setItem(CONFIG.save.key, JSON.stringify(root));
   } catch {
     /* opslag niet beschikbaar (privévenster) — spel werkt gewoon door */
   }
@@ -32,35 +38,87 @@ export function clearSave() {
   }
 }
 
-// Zet een oude save om naar het huidige formaat. Nieuwe versies: voeg hier een stap toe.
 function migrate(d) {
   if (!d || typeof d.v !== 'number' || d.v > CONFIG.saveVersion) return null;
   if (d.v === 1) {
-    // v2: bouwplekken. Al gekochte smaken tellen als gebouwd.
     d.buildPaid = {};
-    for (const b of CONFIG.builds) if (b.kind === 'flavor' && d.flavors?.[b.flavor]?.unlocked) d.buildPaid[b.id] = b.cost;
+    if (d.flavors?.aardbei?.unlocked) d.buildPaid.flavor2 = 90;
+    if (d.flavors?.pistache?.unlocked) d.buildPaid.flavor3 = 400;
     d.v = 2;
   }
+  if (d.v === 2) {
+    // v3: globale staat + per locatie. De oude save wordt het Dorpsplein.
+    const bp = { ...obj(d.buildPaid) };
+    if (bp.aardbei) (bp.flavor2 = bp.aardbei), delete bp.aardbei;
+    if (bp.pistache) (bp.flavor3 = bp.pistache), delete bp.pistache;
+    const G = { ...createGlobal(), muted: !!d.muted, tutorial: num(d.tutorial) };
+    d = { v: 3, current: 'dorpsplein', G, locs: { dorpsplein: { ...d, buildPaid: bp } }, savedAt: num(d.savedAt) || Date.now() };
+  }
+  // opschonen
+  const root = { v: CONFIG.saveVersion, current: typeof d.current === 'string' ? d.current : 'dorpsplein', locs: {}, savedAt: num(d.savedAt) || Date.now() };
+  root.G = { ...createGlobal(), ...obj(d.G) };
+  root.G.unlocked = Array.isArray(root.G.unlocked) && root.G.unlocked.length ? root.G.unlocked : ['dorpsplein'];
+  for (const k of ['starsFrom', 'starShop', 'completed', 'ingredients', 'recipes', 'events']) root.G[k] = obj(root.G[k]);
+  root.G.cosmetics = { owned: obj(d.G?.cosmetics?.owned), equipped: obj(d.G?.cosmetics?.equipped) };
+  for (const [id, loc] of Object.entries(obj(d.locs))) root.locs[id] = cleanLoc(loc);
+  return root;
+}
 
-  const s = createState();
+/** Zet een opgeslagen locatiestaat netjes om (onbekende velden vallen weg, getallen worden gecontroleerd). */
+export function cleanLoc(d) {
+  const s = createLocState();
   s.money = num(d.money);
   s.earned = num(d.earned);
+  s.earnedTotal = num(d.earnedTotal) || s.earned;
   s.served = num(d.served);
-  for (const id of Object.keys(s.flavors)) {
-    const f = d.flavors?.[id];
-    if (!f) continue;
-    s.flavors[id].unlocked = s.flavors[id].unlocked || !!f.unlocked;
-    s.flavors[id].level = clamp(Math.floor(num(f.level)) || 1, 1, CONFIG.vitrine.maxLevel);
-  }
-  s.workers = clamp(Math.floor(num(d.workers)), 0, CONFIG.staff.hireCosts.length);
+  s.servedBy = obj(d.servedBy);
+  // smaken: op volgorde (vitrine 1..3), zodat ids per locatie mogen verschillen
+  const savedFlavors = Array.isArray(d._flavorList) ? d._flavorList : Object.values(obj(d.flavors));
+  // wordt in hydrate() op volgorde aan de smaken van de locatie gekoppeld
+  s._flavorList = savedFlavors.map((f) => ({ unlocked: !!f?.unlocked, level: clamp(Math.floor(num(f?.level)) || 1, 1, CONFIG.vitrine.maxLevel) }));
+  s.workers = clamp(Math.floor(num(d.workers)), 0, CONFIG.staff.maxWorkers);
+  s.staffUpg = { speed: clamp(num(d.staffUpg?.speed), 0, 10), capacity: clamp(num(d.staffUpg?.capacity), 0, 10) };
+  s.managerLvl = clamp(Math.floor(num(d.managerLvl)), 0, CONFIG.manager.capHours.length);
   if (Array.isArray(d.counterCash)) s.counterCash = s.counterCash.map((_, i) => num(d.counterCash[i]));
-  for (const b of CONFIG.builds) {
-    const paid = num(d.buildPaid?.[b.id]);
-    if (paid > 0) s.buildPaid[b.id] = Math.min(paid, b.cost);
-  }
-  s.muted = !!d.muted;
-  s.tutorial = Math.floor(num(d.tutorial));
+  s.buildPaid = {};
+  for (const [k, v] of Object.entries(obj(d.buildPaid))) s.buildPaid[k] = Math.max(0, num(v));
+  if (Array.isArray(d.dirty)) s.dirty = s.dirty.map((_, i) => !!d.dirty[i]);
+  if (Array.isArray(d.tableTips)) s.tableTips = s.tableTips.map((_, i) => num(d.tableTips[i]));
+  s.cleaned = num(d.cleaned);
+  s.goal = Math.floor(num(d.goal));
+  s.goalsClaimed = Math.floor(num(d.goalsClaimed));
+  s.rep = clamp(num(d.rep), 0, 100);
+  s.incomeRate = Math.max(0, num(d.incomeRate));
+  s.stats = obj(d.stats);
   s.createdAt = num(d.createdAt) || Date.now();
-  s.savedAt = num(d.savedAt) || Date.now();
+  return s;
+}
+
+/**
+ * Koppelt de locatiestaat aan de huidige locatie (na applyLocation) en aan de globale staat.
+ * Geeft het `state`-object terug waar de rest van het spel mee werkt.
+ */
+export function hydrate(root) {
+  const id = root.current;
+  let s = root.locs[id];
+  if (!s) s = root.locs[id] = createLocState();
+  // smaken koppelen op volgorde
+  if (s._flavorList) {
+    const list = s._flavorList;
+    s.flavors = {};
+    CONFIG.flavors.forEach((f, i) => (s.flavors[f.id] = list[i] ? { ...list[i] } : { unlocked: i === 0, level: 1 }));
+    delete s._flavorList;
+  }
+  CONFIG.flavors.forEach((f, i) => (s.flavors[f.id] ??= { unlocked: i === 0, level: 1 }));
+  // gebouwde smaken zijn altijd ontgrendeld
+  for (const b of CONFIG.builds) if (b.kind === 'flavor' && (s.buildPaid[b.id] || 0) >= b.cost) s.flavors[b.flavor].unlocked = true;
+  if ((s.buildPaid.office || 0) >= (CONFIG.builds.find((b) => b.id === 'office')?.cost ?? Infinity) && !s.managerLvl) s.managerLvl = 1;
+
+  const hidden = (k, v) => Object.defineProperty(s, k, { value: v, enumerable: false, configurable: true, writable: true });
+  hidden('G', root.G);
+  hidden('root', root);
+  // oude code leest nog state.muted / state.tutorial: doorverwijzen naar globaal
+  Object.defineProperty(s, 'muted', { get: () => root.G.muted, set: (v) => (root.G.muted = v), enumerable: false, configurable: true });
+  Object.defineProperty(s, 'tutorial', { get: () => root.G.tutorial, set: (v) => (root.G.tutorial = v), enumerable: false, configurable: true });
   return s;
 }

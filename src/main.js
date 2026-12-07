@@ -1,7 +1,7 @@
 import './style.css';
-import { CONFIG } from './config.js';
-import { createState } from './game/economy.js';
-import { loadSave, writeSave, clearSave } from './game/save.js';
+import { CONFIG, applyLocation } from './config.js';
+import { loadSave, writeSave, clearSave, createRoot, hydrate } from './game/save.js';
+import { LOCATIONS, locationById } from './game/locations.js';
 import { createAudio } from './audio.js';
 import { createWorld } from './world/world.js';
 import { createHud } from './ui/hud.js';
@@ -21,7 +21,11 @@ async function boot() {
   await fontsReady();
   const params = new URLSearchParams(location.search);
   if (params.has('reset')) clearSave();
-  const state = loadSave() ?? createState();
+  const root = loadSave() ?? createRoot();
+  const loc = locationById(root.current) ?? LOCATIONS[0];
+  root.current = loc.id;
+  applyLocation(loc);
+  const state = hydrate(root);
 
   const audio = createAudio(state);
   const hud = createHud(state, audio);
@@ -36,12 +40,12 @@ async function boot() {
   }
   hud.attachWorld(world);
 
-  const save = () => writeSave(state);
+  const save = () => writeSave(root);
   setInterval(save, CONFIG.save.intervalSec * 1000);
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world };
+  if (params.has('debug')) window.__game = { state, world, root };
 
   let last = performance.now();
   function frame(now) {

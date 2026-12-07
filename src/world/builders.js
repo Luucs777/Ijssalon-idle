@@ -413,6 +413,21 @@ export function buildVitrine(index, flavor) {
   }
   body.add(lights);
 
+  // mijlpaal 75: eigen luifeltje boven de vitrine
+  const mini = new THREE.Group();
+  mini.position.set(0, 2.05, -0.15);
+  for (let i = 0; i < 6; i++) {
+    const seg = M(rbox(0.36, 0.06, 0.7, 0.02, 2), toon(i % 2 ? PAL.white : flavor.color), -0.9 + 0.36 * (i + 0.5), 0, 0.2);
+    mini.add(seg);
+  }
+  mini.rotation.x = 0.35;
+  for (const x of [-0.95, 0.95]) mini.add(M(new THREE.CylinderGeometry(0.03, 0.03, 0.55, 6), toon(PAL.white), x, -0.25, -0.1));
+  body.add(mini);
+  // mijlpaal 100: gouden vitrine
+  const goldMat = toon(0xffd36e, { params: { emissive: 0x6b4a00, emissiveIntensity: 0.25 } });
+  const goldShell = M(rbox(2.06, 0.32, 1.06, 0.1), goldMat, 0, 0.48, 0);
+  body.add(goldShell);
+
   // afdekdoek als de smaak nog niet gekocht is
   const cloth = new THREE.Group();
   cloth.add(M(rbox(2.15, 1.7, 1.12, 0.22), toon(PAL.lilac), 0, 0.86, 0));
@@ -427,11 +442,14 @@ export function buildVitrine(index, flavor) {
   hit.position.set(0, 1.2, 0.25);
   g.add(hit);
 
+  // zichtbaar beter bij elke mijlpaal (10/25/50/75/100); daartussen vullen de bakken zich
   function setLevel(level) {
-    tubList.forEach((t, i) => (t.visible = i < Math.min(4, 1 + Math.floor((level + 1) / 2))));
-    trim.visible = level >= 3;
-    lights.visible = level >= 5;
-    topper.visible = level >= 7;
+    tubList.forEach((t, i) => (t.visible = i < Math.min(4, 1 + Math.floor(level / 4))));
+    trim.visible = level >= 10;
+    lights.visible = level >= 25;
+    topper.visible = level >= 50;
+    mini.visible = level >= 75;
+    goldShell.visible = level >= 100;
   }
 
   function makeBadge(level) {

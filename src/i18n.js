@@ -15,15 +15,22 @@ export function t(key, vars) {
 }
 
 const nf = new Intl.NumberFormat('nl-NL', { maximumFractionDigits: 0 });
-const SUFFIX = ['', 'K', 'mln', 'mld', 'bln'];
+const SUFFIX = ['', 'K', 'M', 'B', 'T', 'aa', 'ab', 'ac', 'ad', 'ae', 'af'];
 
-export function money(n) {
-  n = Math.max(0, Math.floor(n));
-  if (n < 100000) return '€ ' + nf.format(n);
+/** Leesbare grote getallen: 999 / 1,2K / 3,4M / 5,6B */
+export function short(n) {
+  n = Math.max(0, n);
+  if (n < 1000) return nf.format(Math.floor(n));
   let i = 0;
   while (n >= 1000 && i < SUFFIX.length - 1) {
     n /= 1000;
     i++;
   }
-  return '€ ' + n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0).replace('.', ',') + ' ' + SUFFIX[i];
+  const d = n < 100 ? 1 : 0;
+  const v = Math.floor(n * 10 ** d) / 10 ** d;
+  return v.toFixed(d).replace('.', ',').replace(/,0+$/, '') + SUFFIX[i];
+}
+
+export function money(n) {
+  return '€ ' + short(n);
 }

@@ -1,71 +1,119 @@
 // Alle balansgetallen op één plek. Pas hier aan om het spel sneller/trager te maken.
+// Bedragen in de sjablonen gelden voor de eerste locatie; elke volgende locatie vermenigvuldigt ze met `mult`.
+
 export const CONFIG = {
-  saveVersion: 2,
+  saveVersion: 3,
   save: { key: 'ijssalon-idle-save', intervalSec: 5 },
 
   startMoney: 0,
   counterSpots: 3, // aantal plekken aan de toonbank waar klanten bestellen
 
-  // De drie smaken van de eerste zaak (Dorpsplein). Volgorde = vitrine links → rechts.
-  flavors: [
-    { id: 'vanille', color: 0xfff1c9, basePrice: 4, unlockCost: 0, upgradeBase: 20 },
-    { id: 'aardbei', color: 0xff8fb1, basePrice: 7, unlockCost: 90, upgradeBase: 45 },
-    { id: 'pistache', color: 0xa8d5a2, basePrice: 12, unlockCost: 400, upgradeBase: 140 },
-  ],
+  // Wordt per locatie ingevuld door applyLocation(): de drie smaken (vitrine links → rechts).
+  flavors: [],
+  // Wordt per locatie ingevuld door applyLocation(): de bouwplekken met prijzen.
+  builds: [],
+  loc: null,
 
+  /* ---------------- vitrines (A4) ---------------- */
   vitrine: {
-    maxLevel: 10,
-    upgradeGrowth: 1.62, // kosten × dit per niveau
-    pricePerLevel: 0.35, // +35% prijs per niveau
+    maxLevel: 100,
+    upgradeGrowth: 1.13, // kosten × dit per niveau
+    upgradeBase: [20, 45, 140], // kosten niveau 1→2 per vitrine
+    pricePerLevel: 0.14, // +14% basisprijs per niveau
+    milestones: [10, 25, 50, 75, 100], // bij elk: prijs ×2 en de vitrine wordt mooier
+    milestoneMult: 2,
     scoopTime: 1.5, // seconden scheppen op niveau 1
-    scoopTimeFactor: 0.9, // × dit per niveau (sneller)
+    scoopTimeFactor: 0.99, // × dit per niveau (sneller)
+    minScoopTime: 0.45,
   },
 
+  /* ---------------- personeel (A3) ---------------- */
   staff: {
-    hireCosts: [50, 300], // prijs van medewerker 1 en 2
     walkSpeed: 2.4,
     ownerWalkSpeed: 3.1,
-    handOverTime: 0.35,
-    ownerQueueMax: 3, // hoeveel tikken de eigenaar vooruit onthoudt
+    handOverTime: 0.3,
+    ownerQueueMax: 3,
+    maxWorkers: 4,
+    hireCosts: [50, 250, 1200, 6000], // prijs medewerker 1..4 (× mult)
+    // upgrades in de personeelsruimte: [kosten per niveau (× mult)], effect per niveau
+    upgrades: {
+      speed: { costs: [80, 300, 1100, 4000, 15000], perLevel: 0.15 }, // +15% loopsnelheid personeel én jij
+      capacity: { costs: [150, 700, 3500, 18000], perLevel: 1 }, // +1 hoorntje dragen (jij en personeel)
+    },
+    workerCapacity: 1, // medewerkers dragen standaard 1 hoorntje
   },
 
-  // De eigenaar helpt ook zelf, maar zelf tikken loont: haast + fooi.
+  /* ---------------- manager & offline (A5) ---------------- */
+  manager: {
+    // niveau 1 = bij het bouwen van het kantoor
+    capHours: [2, 4, 6, 8, 12],
+    efficiency: [0.4, 0.55, 0.7, 0.85, 1],
+    upgradeCosts: [900, 4500, 20000, 90000], // naar niveau 2..5 (× mult)
+    minAwaySeconds: 60,
+  },
+
+  /* ---------------- zelf tikken ---------------- */
   tap: {
-    boostSeconds: 4, // zo lang duurt de haast na een tik
-    boostWalk: 1.7, // × loopsnelheid tijdens haast
-    boostScoop: 2.2, // × schepsnelheid tijdens haast
-    tip: 0.5, // +50% fooi op bestellingen waar jij op tikte
+    boostSeconds: 4,
+    boostWalk: 1.7,
+    boostScoop: 2.2,
+    tip: 0.5,
   },
 
-  // Je eigen poppetje (de eigenaar). Zelf lopen is sneller en je draagt een stapel hoorntjes.
+  /* ---------------- eigen poppetje (A1) ---------------- */
   player: {
     walkSpeed: 4.0,
-    capacity: 3, // hoeveel hoorntjes je tegelijk draagt
-    scoopFactor: 1.4, // × schepsnelheid als je zelf schept
-    tip: 0.3, // +30% fooi als je zelf aflevert
-    autoAfter: 3, // na zoveel seconden zonder sturen helpt hij weer automatisch
+    capacity: 3,
+    scoopFactor: 1.4,
+    tip: 0.3,
+    autoAfter: 3,
     scoopRadius: 1.0,
     deliverRadius: 1.05,
-    pickupRadius: 1.2, // geld oppakken door erlangs te lopen
+    pickupRadius: 1.2,
+    cleanRadius: 1.5,
     radius: 0.32,
   },
 
-  // Bouwplekken: ga erop staan en je geld stroomt erin.
+  /* ---------------- bouwplekken (A2) ---------------- */
   build: { fillSeconds: 1.6, minRate: 8, standStill: 0.25 },
-  builds: [
-    { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-5.2, 4.3], size: [2.9, 1.9] },
-    { id: 'aardbei', kind: 'flavor', flavor: 'aardbei', cost: 90, pos: [0, -1.85], size: [1.9, 0.85] },
-    { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [5.2, 4.3], size: [2.9, 1.9] },
-    { id: 'pistache', kind: 'flavor', flavor: 'pistache', cost: 400, after: 'aardbei', pos: [3, -1.85], size: [1.9, 0.85] },
-  ],
 
   customers: {
     spawnMin: 2.4,
     spawnMax: 4.6,
-    popularityPerFlavor: 0.3, // elke extra smaak = 30% meer klanten
+    popularityPerFlavor: 0.3,
     walkSpeed: 1.7,
     sitChance: 0.55,
     sitTimeMin: 6,
     sitTimeMax: 11,
+    tableTip: 0.5, // fooi op tafel = 50% van een ijsje
   },
 };
+
+// Sjabloon bouwplekken (posities gelden voor elke locatie)
+const BUILD_TEMPLATE = [
+  { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-5.2, 4.3], size: [2.9, 1.9] },
+  { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [0, -1.85], size: [1.9, 0.85] },
+  { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-5.0, 7.5], size: [2.6, 2.0] },
+  { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [5.2, 4.3], size: [2.9, 1.9] },
+  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'flavor2', pos: [3, -1.85], size: [1.9, 0.85] },
+  { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [5.0, 7.5], size: [2.6, 2.0] },
+];
+
+/** Vult CONFIG.flavors en CONFIG.builds voor een locatie (aangeroepen bij het opstarten). */
+export function applyLocation(loc) {
+  const m = loc.mult;
+  CONFIG.loc = loc;
+  CONFIG.flavors = loc.flavors.map((f, i) => ({
+    id: f.id,
+    color: f.color,
+    basePrice: f.base * m,
+    unlockCost: i === 0 ? 0 : BUILD_TEMPLATE.find((b) => b.flavorIndex === i).cost * m,
+    upgradeBase: CONFIG.vitrine.upgradeBase[i] * m,
+  }));
+  CONFIG.builds = BUILD_TEMPLATE.map((b) => ({
+    ...b,
+    cost: b.cost * m,
+    ...(b.kind === 'flavor' ? { flavor: loc.flavors[b.flavorIndex].id } : {}),
+  }));
+  CONFIG.mult = m;
+}

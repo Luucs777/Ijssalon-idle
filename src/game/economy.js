@@ -1,54 +1,143 @@
-// Pure spellogica: geld, prijzen, upgrades, personeel. Geen 3D, geen DOM.
+// Pure spellogica: geld, prijzen, upgrades, personeel, bouwplekken. Geen 3D, geen DOM.
+// `s` = de staat van de huidige locatie; `s.G` = de globale staat (sterren, recepten, ingrediënten...).
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
+import { STAR_SHOP, RECIPES } from './metadata.js';
 
-export function createState() {
+/* ================= staat ================= */
+
+export function createLocState() {
   const flavors = {};
-  for (const f of CONFIG.flavors) flavors[f.id] = { unlocked: f.unlockCost === 0, level: 1 };
+  CONFIG.flavors.forEach((f, i) => (flavors[f.id] = { unlocked: i === 0, level: 1 }));
   return {
-    v: CONFIG.saveVersion,
     money: CONFIG.startMoney,
-    earned: 0,
+    earned: 0, // deze run
+    earnedTotal: 0, // alle runs op deze locatie (voor sterren)
     served: 0,
+    servedBy: {},
     flavors,
     workers: 0,
+    staffUpg: { speed: 0, capacity: 0 },
+    managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
     buildPaid: {},
-    muted: false,
-    tutorial: 0,
+    dirty: [false, false], // vieze terrastafels
+    tableTips: [0, 0],
+    cleaned: 0,
+    goal: 0, // index van het huidige doel
+    goalsClaimed: 0,
+    rep: 0, // reputatie 0..100 (B4)
+    incomeRate: 0, // gemeten inkomsten per seconde (voor offline)
+    stats: {},
     createdAt: Date.now(),
-    savedAt: Date.now(),
   };
 }
 
+export function createGlobal() {
+  return {
+    muted: false,
+    tutorial: 0,
+    stars: 0,
+    starsFrom: {}, // per locatie: al uitgekeerde sterren
+    starShop: {},
+    unlocked: ['dorpsplein'], // locaties die je mag bezoeken
+    completed: {}, // locaties met 3 sterren
+    ingredients: {},
+    recipes: {},
+    sprinkles: 0, // premium munteenheid (nu alleen te verdienen)
+    daily: null,
+    cosmetics: { owned: {}, equipped: {} },
+    events: {},
+    turboUntil: 0,
+    freeUpgradeAt: 0,
+    createdAt: Date.now(),
+  };
+}
+
+/* ================= bonussen (sterren, recepten, turbo, reputatie) ================= */
+
+export function starLevel(G, id) {
+  return G?.starShop?.[id] || 0;
+}
+
+/** Totale bonus van een soort: 'price' | 'customers' | 'walk' | 'scoop' | 'tip' | 'offline' */
+export function bonus(s, kind) {
+  const G = s.G;
+  let b = 0;
+  const star = STAR_SHOP.find((x) => x.id === (kind === 'price' ? 'profit' : kind));
+  if (star && kind !== 'offline') b += starLevel(G, star.id) * star.per;
+  for (const r of RECIPES) if (G?.recipes?.[r.id]) b += r.bonus[kind] || 0;
+  if (kind === 'customers') b += (s.rep || 0) * 0.004;
+  return b;
+}
+export const turboOn = (s) => (s.G?.turboUntil || 0) > Date.now();
+export const priceMult = (s) => (1 + bonus(s, 'price')) * (turboOn(s) ? 2 : 1);
+export const walkMult = (s) => (1 + bonus(s, 'walk') + upgLevel(s, 'speed') * CONFIG.staff.upgrades.speed.perLevel) * (turboOn(s) ? 1.25 : 1);
+export const scoopMult = (s) => 1 + bonus(s, 'scoop');
+export const customerMult = (s) => 1 + bonus(s, 'customers');
+
+/* ================= smaken & vitrines (A4) ================= */
+
 export const flavorDef = (id) => CONFIG.flavors.find((f) => f.id === id);
 export const flavorIndex = (id) => CONFIG.flavors.findIndex((f) => f.id === id);
-export const unlockedFlavors = (s) => CONFIG.flavors.filter((f) => s.flavors[f.id].unlocked).map((f) => f.id);
+export const unlockedFlavors = (s) => CONFIG.flavors.filter((f) => s.flavors[f.id]?.unlocked).map((f) => f.id);
 
-export function priceOf(s, id) {
+export const milestonesReached = (lvl) => CONFIG.vitrine.milestones.filter((m) => lvl >= m).length;
+export const nextMilestone = (lvl) => CONFIG.vitrine.milestones.find((m) => m > lvl) ?? null;
+
+export function priceAtLevel(id, lvl, s = null) {
   const f = flavorDef(id);
-  const lvl = s.flavors[id].level;
-  return Math.round(f.basePrice * (1 + CONFIG.vitrine.pricePerLevel * (lvl - 1)));
+  const base = f.basePrice * (1 + CONFIG.vitrine.pricePerLevel * (lvl - 1)) * Math.pow(CONFIG.vitrine.milestoneMult, milestonesReached(lvl));
+  return Math.round(base * (s ? priceMult(s) : 1));
 }
+export const priceOf = (s, id) => priceAtLevel(id, s.flavors[id].level, s);
 
-export function priceAtLevel(id, lvl) {
-  const f = flavorDef(id);
-  return Math.round(f.basePrice * (1 + CONFIG.vitrine.pricePerLevel * (lvl - 1)));
-}
-
-export function scoopTime(s, id) {
-  return scoopTimeAtLevel(s.flavors[id].level);
-}
 export function scoopTimeAtLevel(lvl) {
-  return CONFIG.vitrine.scoopTime * Math.pow(CONFIG.vitrine.scoopTimeFactor, lvl - 1);
+  return Math.max(CONFIG.vitrine.minScoopTime, CONFIG.vitrine.scoopTime * Math.pow(CONFIG.vitrine.scoopTimeFactor, lvl - 1));
 }
+export const scoopTime = (s, id) => scoopTimeAtLevel(s.flavors[id].level) / scoopMult(s);
 
-export function upgradeCost(s, id) {
+/** Kosten om `n` niveaus te kopen vanaf het huidige niveau. */
+export function upgradeCostN(s, id, n) {
   const f = flavorDef(id);
-  return Math.round(f.upgradeBase * Math.pow(CONFIG.vitrine.upgradeGrowth, s.flavors[id].level - 1));
+  const g = CONFIG.vitrine.upgradeGrowth;
+  const c0 = f.upgradeBase * Math.pow(g, s.flavors[id].level - 1);
+  return Math.round((c0 * (Math.pow(g, n) - 1)) / (g - 1));
+}
+export const upgradeCost = (s, id) => upgradeCostN(s, id, 1);
+export const isMaxLevel = (s, id) => s.flavors[id].level >= CONFIG.vitrine.maxLevel;
+
+/** Hoeveel niveaus je wilt kopen bij keuze 1 | 10 | 'max' (begrensd door max-niveau en, bij max, je geld). */
+export function upgradeAmount(s, id, choice) {
+  const left = CONFIG.vitrine.maxLevel - s.flavors[id].level;
+  if (left <= 0) return 0;
+  if (choice !== 'max') return Math.min(choice, left);
+  let n = 0;
+  while (n < left && upgradeCostN(s, id, n + 1) <= s.money) n++;
+  return Math.max(1, n);
 }
 
-export const isMaxLevel = (s, id) => s.flavors[id].level >= CONFIG.vitrine.maxLevel;
+export function upgradeFlavor(s, id, n = 1) {
+  if (!s.flavors[id].unlocked || isMaxLevel(s, id) || n < 1) return false;
+  n = Math.min(n, CONFIG.vitrine.maxLevel - s.flavors[id].level);
+  if (!spend(s, upgradeCostN(s, id, n))) return false;
+  const before = milestonesReached(s.flavors[id].level);
+  s.flavors[id].level += n;
+  const milestone = milestonesReached(s.flavors[id].level) > before;
+  bus.emit('upgrade', id, s.flavors[id].level, milestone);
+  return true;
+}
+
+/** Gratis 1 niveau (plaatshouder beloningsvideo). */
+export function freeUpgrade(s, id) {
+  if (!s.flavors[id].unlocked || isMaxLevel(s, id)) return false;
+  const before = milestonesReached(s.flavors[id].level);
+  s.flavors[id].level++;
+  bus.emit('upgrade', id, s.flavors[id].level, milestonesReached(s.flavors[id].level) > before);
+  return true;
+}
+
+/* ================= geld ================= */
 
 export function spend(s, amount) {
   if (s.money < amount) return false;
@@ -57,74 +146,19 @@ export function spend(s, amount) {
   return true;
 }
 
-/* ---- bouwplekken (geld storten tot het object klaar is) ---- */
-export const buildDef = (id) => CONFIG.builds.find((b) => b.id === id);
-export const buildForFlavor = (fid) => CONFIG.builds.find((b) => b.kind === 'flavor' && b.flavor === fid);
-export const buildPaid = (s, id) => s.buildPaid[id] || 0;
-export const isBuilt = (s, id) => buildPaid(s, id) >= buildDef(id).cost;
-export const buildAvailable = (s, b) => !isBuilt(s, b.id) && (!b.after || isBuilt(s, b.after));
-export function tableBuilt(s, i) {
-  const b = CONFIG.builds.find((x) => x.kind === 'table' && x.table === i);
-  return !b || isBuilt(s, b.id);
-}
-
-/** Stort maximaal `amount` op een bouwplek. Geeft terug hoeveel er echt gestort is. */
-export function payBuild(s, id, amount) {
-  const b = buildDef(id);
-  const left = b.cost - buildPaid(s, id);
-  const a = Math.min(amount, left, s.money);
-  if (a <= 0) return 0;
-  s.money -= a;
-  s.buildPaid[id] = buildPaid(s, id) + a;
-  bus.emit('money', s.money, -a, 'build');
-  if (s.buildPaid[id] >= b.cost - 1e-6) {
-    s.buildPaid[id] = b.cost;
-    if (b.kind === 'flavor') {
-      s.flavors[b.flavor].unlocked = true;
-      bus.emit('unlock', b.flavor);
-    }
-    bus.emit('built', b.id);
-  }
-  return a;
-}
-
-export function earn(s, amount) {
+export function earn(s, amount, src) {
   s.money += amount;
   s.earned += amount;
-  bus.emit('money', s.money, amount);
+  s.earnedTotal += amount;
+  bus.emit('money', s.money, amount, src);
 }
 
-export function upgradeFlavor(s, id) {
-  if (!s.flavors[id].unlocked || isMaxLevel(s, id)) return false;
-  if (!spend(s, upgradeCost(s, id))) return false;
-  s.flavors[id].level++;
-  bus.emit('upgrade', id, s.flavors[id].level);
-  return true;
-}
-
-export function unlockFlavor(s, id) {
-  if (s.flavors[id].unlocked) return false;
-  if (!spend(s, flavorDef(id).unlockCost)) return false;
-  s.flavors[id].unlocked = true;
-  bus.emit('unlock', id);
-  return true;
-}
-
-export const maxWorkers = () => CONFIG.staff.hireCosts.length;
-export const hireCost = (s) => CONFIG.staff.hireCosts[s.workers] ?? null;
-
-export function hireWorker(s) {
-  const cost = hireCost(s);
-  if (cost == null || !spend(s, cost)) return false;
-  s.workers++;
-  bus.emit('hire', s.workers);
-  return true;
-}
-
-export function addCounterCash(s, spot, amount) {
+export function addCounterCash(s, spot, amount, flavor) {
   s.counterCash[spot] += amount;
   s.served++;
+  if (flavor) s.servedBy[flavor] = (s.servedBy[flavor] || 0) + 1;
   bus.emit('counterCash', spot, s.counterCash[spot], amount);
+  bus.emit('sold', flavor, amount);
 }
 
 export function collectCounterCash(s, spot) {
@@ -136,8 +170,106 @@ export function collectCounterCash(s, spot) {
   return amount;
 }
 
+export function stat(s, key, add = 1) {
+  s.stats[key] = (s.stats[key] || 0) + add;
+  bus.emit('stat', key, s.stats[key]);
+}
+
+/* ================= bouwplekken (A2) ================= */
+
+export const buildDef = (id) => CONFIG.builds.find((b) => b.id === id);
+export const buildForFlavor = (fid) => CONFIG.builds.find((b) => b.kind === 'flavor' && b.flavor === fid);
+export const buildPaid = (s, id) => s.buildPaid[id] || 0;
+export const isBuilt = (s, id) => !!buildDef(id) && buildPaid(s, id) >= buildDef(id).cost;
+export const buildAvailable = (s, b) => !isBuilt(s, b.id) && (!b.after || isBuilt(s, b.after));
+export function tableBuilt(s, i) {
+  const b = CONFIG.builds.find((x) => x.kind === 'table' && x.table === i);
+  return !b || isBuilt(s, b.id);
+}
+
+export function payBuild(s, id, amount) {
+  const b = buildDef(id);
+  const left = b.cost - buildPaid(s, id);
+  const a = Math.min(amount, left, s.money);
+  if (a <= 0) return 0;
+  s.money -= a;
+  s.buildPaid[id] = buildPaid(s, id) + a;
+  bus.emit('money', s.money, -a, 'build');
+  if (s.buildPaid[id] >= b.cost - 1e-6) {
+    s.buildPaid[id] = b.cost;
+    completeBuild(s, b);
+  }
+  return a;
+}
+
+function completeBuild(s, b) {
+  if (b.kind === 'flavor') {
+    s.flavors[b.flavor].unlocked = true;
+    bus.emit('unlock', b.flavor);
+  }
+  if (b.kind === 'office' && s.managerLvl < 1) s.managerLvl = 1;
+  bus.emit('built', b.id);
+}
+
+/* ================= personeel (A3) ================= */
+
+export const maxWorkers = () => CONFIG.staff.maxWorkers;
+export const hireCost = (s) => (s.workers < CONFIG.staff.maxWorkers ? CONFIG.staff.hireCosts[s.workers] * CONFIG.mult : null);
+export const canHire = (s) => isBuilt(s, 'staff');
+
+export function hireWorker(s) {
+  const cost = hireCost(s);
+  if (!canHire(s) || cost == null || !spend(s, cost)) return false;
+  s.workers++;
+  bus.emit('hire', s.workers);
+  return true;
+}
+
+export const upgLevel = (s, id) => s.staffUpg?.[id] || 0;
+export const upgMax = (id) => CONFIG.staff.upgrades[id].costs.length;
+export const upgCost = (s, id) => {
+  const l = upgLevel(s, id);
+  return l < upgMax(id) ? CONFIG.staff.upgrades[id].costs[l] * CONFIG.mult : null;
+};
+export function buyStaffUpgrade(s, id) {
+  const c = upgCost(s, id);
+  if (c == null || !spend(s, c)) return false;
+  s.staffUpg[id] = upgLevel(s, id) + 1;
+  bus.emit('staffUpgrade', id, s.staffUpg[id]);
+  return true;
+}
+export const playerCapacity = (s) => CONFIG.player.capacity + upgLevel(s, 'capacity');
+export const workerCapacity = (s) => CONFIG.staff.workerCapacity + upgLevel(s, 'capacity');
+
+/* ================= manager & offline (A5) ================= */
+
+export const managerCapHours = (s) => (s.managerLvl ? CONFIG.manager.capHours[s.managerLvl - 1] + starLevel(s.G, 'offline') : 0);
+export const managerEfficiency = (s) => (s.managerLvl ? Math.min(1.2, CONFIG.manager.efficiency[s.managerLvl - 1] + bonus(s, 'offline')) : 0);
+export const managerUpgradeCost = (s) =>
+  s.managerLvl >= 1 && s.managerLvl < CONFIG.manager.capHours.length ? CONFIG.manager.upgradeCosts[s.managerLvl - 1] * CONFIG.mult : null;
+export function upgradeManager(s) {
+  const c = managerUpgradeCost(s);
+  if (c == null || !spend(s, c)) return false;
+  s.managerLvl++;
+  bus.emit('manager', s.managerLvl);
+  return true;
+}
+
+/** Offline-opbrengst over `seconds` weg. */
+export function offlineEarnings(s, seconds) {
+  if (!s.managerLvl || seconds < CONFIG.manager.minAwaySeconds) return { amount: 0, seconds: 0, capped: false };
+  const cap = managerCapHours(s) * 3600;
+  const used = Math.min(seconds, cap);
+  // gemeten inkomsten; met een ondergrens zodat een korte sessie niet tot 0 leidt
+  const floor = unlockedFlavors(s).reduce((a, id) => a + priceOf(s, id), 0) / 12;
+  const rate = Math.max(s.incomeRate || 0, floor);
+  return { amount: Math.round(rate * used * managerEfficiency(s)), seconds: used, capped: seconds > cap };
+}
+
+/* ================= uitleg ================= */
+
 export function setTutorial(s, step) {
-  if (step <= s.tutorial) return;
-  s.tutorial = step;
+  if (step <= s.G.tutorial) return;
+  s.G.tutorial = step;
   bus.emit('tutorial', step);
 }
