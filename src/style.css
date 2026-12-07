@@ -1274,3 +1274,280 @@ button:focus-visible {
   width: 28px;
   height: 28px;
 }
+
+/* ---- schermkeuze: zaak / straat / mijn zaken ---- */
+.tabs {
+  position: absolute;
+  bottom: calc(var(--safe-b) + 76px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--choc);
+  border-radius: 18px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+  z-index: 3;
+}
+.tabs button {
+  pointer-events: auto;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 14px;
+  padding: 4px 10px 4px 6px;
+  background: transparent;
+  color: var(--vanille);
+  font-weight: 700;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+}
+.tabs button svg {
+  width: 26px;
+  height: 26px;
+}
+.tabs button.on {
+  background: var(--vanille);
+  color: var(--choc);
+}
+.tabs .dot {
+  position: absolute;
+  top: -4px;
+  right: -2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--aardbei);
+  border: 2px solid var(--choc);
+}
+.nav {
+  z-index: 3;
+}
+#hud.mode-empire .goal,
+#hud.mode-empire .attract,
+#hud.mode-empire .hint,
+#hud.mode-empire .pointer,
+#hud.mode-empire .combo,
+#hud.mode-street .hint,
+#hud.mode-street .pointer {
+  display: none !important;
+}
+
+/* ---- Mijn zaken ---- */
+.empire {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 0%, #fff8e8 0%, #ffe9c7 60%, #ffd9a8 100%);
+  padding: calc(var(--safe-t) + 74px) 14px calc(var(--safe-b) + 140px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 1;
+}
+.empire-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.empire-head h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+.empire-head p {
+  margin: 0;
+  opacity: 0.8;
+}
+.empire-stars {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--choc);
+  color: var(--mango);
+  border-radius: 14px;
+  padding: 4px 10px;
+  font-size: 1.2rem;
+}
+.empire-stars svg {
+  width: 24px;
+  height: 24px;
+}
+.empire-sum {
+  display: flex;
+  justify-content: space-between;
+  background: var(--mint);
+  border: 3px solid var(--choc);
+  border-radius: 14px;
+  padding: 6px 12px;
+  font-weight: 700;
+}
+.empire-list {
+  flex: 1;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 2px 2px 8px;
+}
+.shop-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #fff;
+  border: 3px solid var(--choc);
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 4px 0 var(--choc);
+}
+.shop-card.is-here {
+  background: #fff8e1;
+  border-color: #e0a100;
+  box-shadow: 0 4px 0 #b37f00;
+}
+.shop-card.locked {
+  opacity: 0.6;
+  filter: grayscale(0.6);
+}
+.facade {
+  position: relative;
+  flex: 0 0 72px;
+  height: 72px;
+  border-radius: 14px;
+  background: var(--bg);
+  border: 3px solid var(--choc);
+  overflow: hidden;
+  display: grid;
+  place-items: end center;
+}
+.facade .awn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: repeating-linear-gradient(90deg, var(--ac) 0 12px, #fff 12px 24px);
+  border-bottom: 3px solid var(--choc);
+}
+.facade svg {
+  width: 44px;
+  height: 44px;
+  margin-bottom: 4px;
+}
+.facade .lock {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(91, 58, 41, 0.35);
+}
+.facade .lock svg {
+  width: 30px;
+  height: 30px;
+}
+.facade .here {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--mango);
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+  border-top: 2px solid var(--choc);
+}
+.card-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.card-title b {
+  font-size: 1.05rem;
+}
+.card-stars svg {
+  width: 18px;
+  height: 18px;
+}
+.shop-card .stats {
+  font-size: 0.85rem;
+}
+.shop-card small {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.shop-card .idle {
+  color: #2f9e7c;
+  font-style: normal;
+  font-weight: 700;
+}
+.stars-ready {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #b37f00;
+}
+.stars-ready svg {
+  width: 16px;
+  height: 16px;
+}
+.shop-card .go {
+  flex: 0 0 auto;
+  background: var(--mint);
+  border: 3px solid var(--choc);
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--choc);
+}
+.empire-map {
+  background: var(--vanille);
+  border: 3px solid var(--choc);
+  border-radius: 14px;
+  padding: 8px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 var(--choc);
+}
+.card-title {
+  flex-wrap: nowrap;
+}
+.card-title b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-stars {
+  display: flex;
+  flex: 0 0 auto;
+}
+.empire {
+  padding-top: calc(var(--safe-t) + 70px);
+}
+#hud.mode-empire .sprinkle-pill {
+  display: none;
+}
+.empire {
+  padding-top: calc(var(--safe-t) + 18px);
+}
+.empire-list {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-x: hidden;
+}
+.shop-card,
+.card-main {
+  min-width: 0;
+}
+.shop-card .stats b,
+.shop-card .stats em {
+  display: inline;
+}

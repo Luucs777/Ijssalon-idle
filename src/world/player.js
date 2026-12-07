@@ -18,7 +18,7 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 32), ringMat);
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = 0.04;
-  p.root.add(ring);
+  void ring; // niet meer zichtbaar: de eigenaar loopt zelf, jij tikt
 
   /* ---- stapel hoorntjes ---- */
   const stack = []; // { flavor, mesh }

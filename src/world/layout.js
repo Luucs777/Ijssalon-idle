@@ -73,3 +73,13 @@ export const VIEW_POINTS = [
   new THREE.Vector3(5.6, 3.8, -3.9),
 ];
 export const VIEW_CENTER = new THREE.Vector3(0, 0.6, 2.4);
+
+// vaste schermen: de zaak met terras, en de straat ervoor
+export const VIEWS = {
+  shop: { points: VIEW_POINTS, center: VIEW_CENTER },
+  street: {
+    points: [new THREE.Vector3(-7.5, 0, 5.5), new THREE.Vector3(7.5, 0, 5.5), new THREE.Vector3(-7.5, 0, 18.5), new THREE.Vector3(7.5, 0, 18.5)],
+    center: new THREE.Vector3(0, 0.5, 12),
+    elev: (aspect) => Math.min(40, 27 + (aspect - 0.45) * 12),
+  },
+};

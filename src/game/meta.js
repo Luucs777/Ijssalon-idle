@@ -1,5 +1,6 @@
 // Meta-laag: locaties reizen, prestige (Gouden Sterren) en de sterrenwinkel (B1 + B2).
 import { bus } from '../bus.js';
+import { CONFIG } from '../config.js';
 import { LOCATIONS, locationById, locationIndex } from './locations.js';
 import { STAR_SHOP } from './metadata.js';
 
@@ -7,7 +8,7 @@ import { STAR_SHOP } from './metadata.js';
 export function starsDeserved(locId, s) {
   const loc = locationById(locId);
   if (!loc || !s) return 0;
-  return Math.floor(4 * Math.sqrt((s.earnedTotal || 0) / (1000 * loc.mult)));
+  return Math.floor(4 * Math.sqrt((s.earnedTotal || 0) / (1000 * CONFIG.moneyScale * loc.mult)));
 }
 
 export function starsAvailable(root, locId) {
@@ -29,8 +30,21 @@ export const isUnlocked = (root, id) => root.G.unlocked.includes(id);
 export function travel(root, id) {
   if (!canVisit(root, id) || id === root.current) return 0;
   const n = claimStars(root, root.current);
+  if (root.locs[root.current]) root.locs[root.current].leftAt = Date.now();
   root.current = id;
   return n;
+}
+
+/** Wat een zaak verdiend heeft terwijl je ergens anders was (alleen met manager). */
+export function idleEarnings(root, id, now = Date.now()) {
+  const s = root.locs[id];
+  if (!s || !s.managerLvl || !s.leftAt || id === root.current) return 0;
+  const lvl = Math.min(s.managerLvl, CONFIG.manager.capHours.length) - 1;
+  const offlineStar = root.G.starShop?.offline || 0;
+  const cap = (CONFIG.manager.capHours[lvl] + offlineStar) * 3600;
+  const eff = CONFIG.manager.efficiency[lvl];
+  const sec = Math.min(cap, Math.max(0, (now - s.leftAt) / 1000));
+  return Math.round((s.incomeRate || 0) * sec * eff);
 }
 
 /** Een locatie opnieuw beginnen (voor meer sterren). earnedTotal blijft bewaard. */

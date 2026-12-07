@@ -31,6 +31,9 @@ export function short(n) {
   return v.toFixed(d).replace('.', ',').replace(/,0+$/, '') + SUFFIX[i];
 }
 
+const cents = new Intl.NumberFormat('nl-NL', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export function money(n) {
+  n = Math.max(0, n);
+  if (n < 100 && n % 1 > 0.004) return '€ ' + cents.format(Math.floor(n * 100) / 100);
   return '€ ' + short(n);
 }

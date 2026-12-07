@@ -231,7 +231,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (c.state === 'waiting') {
       const cone = takeCone(s);
       serve(c, cone, c.tapped ? CONFIG.tap.tip : 0);
-      if (c.tapped) bus.emit('playerServed');
+      if (c.tapped) {
+        eco.stat(state, 'selfServed');
+        bus.emit('playerServed');
+      }
     }
     deliverNext(s);
   }
@@ -663,6 +666,11 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   return {
     update,
     tapCustomer,
+    /** tik op het plein: de eigenaar even aanmoedigen (sneller lopen en scheppen) */
+    cheer() {
+      owner.boostUntil = Math.max(owner.boostUntil, time) + 0.6;
+      owner.boostUntil = Math.min(owner.boostUntil, time + CONFIG.tap.boostSeconds * 2);
+    },
     owner,
     workers,
     hooks,

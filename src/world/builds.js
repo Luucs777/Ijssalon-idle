@@ -118,6 +118,19 @@ export function createBuilds({ scene, overlay, state, fx, audio, ghosts = {} }) 
       const d = eco.buildDef(id);
       return new THREE.Vector3(d.pos[0], 0, d.pos[1]);
     },
+    /** tik op een bouwplek: zoveel betalen als je hebt, met een muntenstroom */
+    tapPay(id, from) {
+      const s = spots.find((x) => x.def.id === id);
+      if (!s || state.money < 0.01) return 0;
+      const paid = eco.payBuild(state, id, state.money);
+      if (paid <= 0) return 0;
+      const to = new THREE.Vector3(s.def.pos[0], 0.1, s.def.pos[1]);
+      const n = Math.min(12, 3 + Math.floor(Math.sqrt(paid)));
+      for (let i = 0; i < n; i++) setTimeout(() => (fx.coinArc(from.clone(), to), audio.play('tick')), i * 60);
+      refresh();
+      if (!eco.buildAvailable(state, s.def)) gsap.fromTo(s.g.scale, { x: 1, z: 1 }, { x: 1.3, z: 1.3, duration: 0.2 });
+      return paid;
+    },
     /** standing = hoe lang het poppetje al stilstaat (s) */
     update(dt, playerPos, standing) {
       t += dt;

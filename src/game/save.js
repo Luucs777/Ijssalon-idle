@@ -2,6 +2,7 @@
 // Opbouw: { v, current, G: globale staat, locs: { locatieId: locatiestaat } }
 import { CONFIG } from '../config.js';
 import { createGlobal, createLocState } from './economy.js';
+import { locationById } from './locations.js';
 
 const num = (x) => (Number.isFinite(+x) ? +x : 0);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -61,6 +62,22 @@ function migrate(d) {
   for (const k of ['starsFrom', 'starShop', 'completed', 'ingredients', 'recipes', 'events']) root.G[k] = obj(root.G[k]);
   root.G.cosmetics = { owned: obj(d.G?.cosmetics?.owned), equipped: obj(d.G?.cosmetics?.equipped) };
   for (const [id, loc] of Object.entries(obj(d.locs))) root.locs[id] = loc && loc.replayOf !== undefined ? { replayOf: num(loc.replayOf) } : cleanLoc(loc);
+  // bedragen werden realistischer (dec 2026): oude saves omrekenen naar de nieuwe schaal
+  if (!root.G.moneyV) {
+    const OLD = { dorpsplein: 1, strand: 8, gracht: 60, pretpark: 450, berg: 3400, fabriek: 26000, maan: 200000 };
+    for (const [id, s] of Object.entries(root.locs)) {
+      const loc = locationById(id);
+      const k = loc ? (CONFIG.moneyScale * loc.mult) / (OLD[id] ?? loc.mult) : CONFIG.moneyScale;
+      if (s.replayOf !== undefined) s.replayOf *= k;
+      else {
+        for (const f of ['money', 'earned', 'earnedTotal', 'incomeRate']) s[f] *= k;
+        s.counterCash = s.counterCash.map((x) => x * k);
+        s.tableTips = s.tableTips.map((x) => x * k);
+        for (const b of Object.keys(s.buildPaid)) s.buildPaid[b] = Math.round(s.buildPaid[b] * k * 100) / 100;
+      }
+    }
+    root.G.moneyV = 1;
+  }
   return root;
 }
 
@@ -94,6 +111,7 @@ export function cleanLoc(d) {
   for (const [k, v] of Object.entries(obj(d.marketing))) s.marketing[k] = clamp(Math.floor(num(v)), 0, 10);
   s.campaigns = obj(d.campaigns);
   s.createdAt = num(d.createdAt) || Date.now();
+  s.leftAt = num(d.leftAt);
   return s;
 }
 

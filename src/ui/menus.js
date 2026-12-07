@@ -16,7 +16,7 @@ import * as eco from '../game/economy.js';
 import { money } from '../i18n.js';
 
 // pictogrammen per locatie (eigen tekeningen)
-const LOC_ICON = {
+export const LOC_ICON = {
   village: `<path d="M8 30V18l12-9 12 9v12z" fill="#FFF0C8" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M5 19 20 7l15 12" fill="none" stroke="#E96D95" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="16" y="21" width="8" height="9" fill="#5B3A29"/>`,
   beach: `<path d="M20 34c-1-10 1-18 4-24" stroke="#9B6B4A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M24 10c-6-4-12-2-15 2 5-1 9 0 15-2zm0 0c3-6 10-7 14-5-4 2-7 4-14 5zm0 0c6 0 10 4 11 8-4-3-7-4-11-8z" fill="#6FCF97" stroke="#5B3A29" stroke-width="2.5" stroke-linejoin="round"/><path d="M4 34h32" stroke="#4CC3E0" stroke-width="4" stroke-linecap="round"/>`,
   city: `<rect x="6" y="12" width="10" height="20" fill="#E96D95" stroke="#5B3A29" stroke-width="3"/><rect x="18" y="6" width="12" height="26" fill="#9FD8F0" stroke="#5B3A29" stroke-width="3"/><path d="M4 34c4-3 8 3 12 0s8 3 12 0 8 3 12 0" stroke="#5AA7C7" stroke-width="3" fill="none"/>`,
@@ -25,7 +25,7 @@ const LOC_ICON = {
   factory: `<path d="M5 33V18l9 5v-5l9 5v-5l9 5V8h4v25z" fill="#C9CBCF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><circle cx="34" cy="5" r="3" fill="#FFF"/>`,
   moon: `<path d="M26 6a14 14 0 1 0 8 22A12 12 0 0 1 26 6z" fill="#FFF1C9" stroke="#5B3A29" stroke-width="3"/><circle cx="17" cy="20" r="2.5" fill="#E2D3A4"/><circle cx="22" cy="28" r="2" fill="#E2D3A4"/>`,
 };
-const LOC_BG = { village: '#B6E3A8', beach: '#F7E3B5', city: '#D8D2C8', fair: '#FFE4F0', snow: '#EEF3F7', factory: '#D3D5D9', moon: '#B3AFCC' };
+export const LOC_BG = { village: '#B6E3A8', beach: '#F7E3B5', city: '#D8D2C8', fair: '#FFE4F0', snow: '#EEF3F7', factory: '#D3D5D9', moon: '#B3AFCC' };
 
 const NAV_ICON = {
   lab: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M15 4h10M17 4v10L7 32a3 3 0 0 0 3 4h20a3 3 0 0 0 3-4L23 14V4" fill="#DFF8FF" stroke="#5B3A29" stroke-width="3" stroke-linejoin="round"/><path d="M10 27h20l3 5a3 3 0 0 1-3 4H10a3 3 0 0 1-3-4z" fill="#FF8FB1"/><circle cx="17" cy="22" r="2" fill="#8EE3D0"/><circle cx="23" cy="19" r="1.5" fill="#FFC857"/></svg>`,
@@ -136,7 +136,6 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     const n = 25;
     return s.goal >= Math.ceil((n * 2) / 3) ? 2 : s.goal >= Math.ceil(n / 3) ? 1 : 0;
   }
-  addNav('map', NAV_ICON.map, t('map.title'), openMap);
 
   /* ================= sterrenwinkel (B2) ================= */
   function openStars() {
@@ -383,7 +382,6 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
 
   // stipje als er iets te doen is
   bus.on('locationUnlocked', (id) => {
-    dot('map', true);
     hud.toast(t('map.unlocked', { loc: t('loc.' + id) }));
   });
   function refreshDots() {

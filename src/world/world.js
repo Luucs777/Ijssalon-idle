@@ -13,7 +13,7 @@ import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
 import { equipped } from '../game/cosmetics.js';
 import { toppings } from '../game/meta.js';
-import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
+import { VIEWS, LAYOUT } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
@@ -219,13 +219,9 @@ export function createWorld(canvas, state, { audio, hud }) {
   bus.on('counterCash', (spot, amount) => cash.set(spot, amount));
 
   // camera
-  const rig = createCameraRig(camera, canvas, VIEW_POINTS, VIEW_CENTER, {
+  const rig = createCameraRig(camera, canvas, VIEWS, {
     onTap,
-    onStick: (v, origin, cur) => {
-      player.setStick(v);
-      if (v) hud.showStick(origin, cur);
-      else hud.hideStick();
-    },
+    onStick: () => {}, // geen joystick: de eigenaar loopt zelf, jij tikt
   });
 
   function resize() {
@@ -283,11 +279,18 @@ export function createWorld(canvas, state, { audio, hud }) {
     }
     if (tap) handleTap(tap, x, y);
     else {
-      // tik op de grond: loop erheen
+      // tik op de grond: vieze tafel afruimen, of je eigenaar aanmoedigen
       const hitPt = new THREE.Vector3();
       if (ray.ray.intersectPlane(ground, hitPt)) {
-        player.walkTo(hitPt);
-        fx.floatText(hitPt.clone().setY(0.4), '•', '#FFFFFF', 0.35);
+        const ti = state.dirty.findIndex((d, i) => d && LAYOUT.tables[i].pos.distanceTo(new THREE.Vector3(hitPt.x, LAYOUT.tables[i].pos.y, hitPt.z)) < 1.6);
+        if (ti >= 0 && sim.cleanTable(ti)) {
+          audio.play('pop');
+          fx.sprinkles(LAYOUT.tables[ti].pos.clone().setY(1), 8);
+        } else {
+          sim.cheer();
+          fx.sprinkles(hitPt.clone().setY(0.3), 4);
+          fx.floatText(hitPt.clone().setY(0.6), '♥', '#FF8FB1', 0.4);
+        }
       }
     }
   }
@@ -308,7 +311,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       audio.play('tap');
       hud.openMarketing();
     } else if (tap.type === 'van') {
-      if (!specials.claimVan()) player.walkTo(new THREE.Vector3(0, 0, 9.4));
+      specials.claimVan(true);
     } else if (tap.type === 'staff') {
       audio.play('tap');
       gsap.fromTo(huts.staff.scale, { y: 0.9 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
@@ -319,7 +322,8 @@ export function createWorld(canvas, state, { audio, hud }) {
       hud.openOffice();
     } else if (tap.type === 'build') {
       audio.play('tap');
-      player.walkTo(builds.center(tap.id));
+      const from = sim.owner.p.root.position.clone().setY(1.4);
+      if (!builds.tapPay(tap.id, from)) hud.toast(t('toast.notEnough'));
     } else if (tap.type === 'vitrine') {
       audio.play('tap');
       gsap.fromTo(vitrines[tap.index].body.scale, { y: 0.92 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
@@ -347,9 +351,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   // doel voor de uitleg-wijzer
   function tutorialTarget(step) {
     if (step === 0) {
-      // eerst naar de vitrine, met een hoorntje naar een klant
-      if (!player.stackCount) return toScreen(vitrines[0].scoopTop.clone().setY(1.9));
-      const c = sim.customers.find((q) => q.state === 'waiting' && player.stackHas(q.flavor));
+      // tik op een wachtende klant
+      const c = sim.customers.find((q) => q.state === 'waiting' && !q.tapped);
       return c ? toScreen(c.p.root.position.clone().setY(2.8)) : null;
     }
     if (step === 2) {
@@ -458,7 +461,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     step(dt);
     bolle.update(dt);
     cash.update(time);
-    rig.update(dt, player.position);
+    rig.update(dt);
     pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     updateArrows(time);
@@ -469,7 +472,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { V3: THREE.Vector3, specials, street, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, specials, street, rig, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

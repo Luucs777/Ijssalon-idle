@@ -2,6 +2,7 @@
 // Bedragen in de sjablonen gelden voor de eerste locatie; elke volgende locatie vermenigvuldigt ze met `mult`.
 
 export const CONFIG = {
+  moneyScale: 0.4, // schaal van alle bedragen (prijzen, kosten, beloningen)
   saveVersion: 3,
   save: { key: 'ijssalon-idle-save', intervalSec: 5 },
 
@@ -19,9 +20,9 @@ export const CONFIG = {
     maxLevel: 100,
     upgradeGrowth: 1.13, // kosten × dit per niveau
     upgradeBase: [20, 45, 140], // kosten niveau 1→2 per vitrine
-    pricePerLevel: 0.14, // +14% basisprijs per niveau
+    pricePerLevel: 0.12, // +12% basisprijs per niveau
     milestones: [10, 25, 50, 75, 100], // bij elk: prijs ×2 en de vitrine wordt mooier
-    milestoneMult: 2,
+    milestoneMult: 1.8,
     scoopTime: 1.5, // seconden scheppen op niveau 1
     scoopTimeFactor: 0.99, // × dit per niveau (sneller)
     minScoopTime: 0.45,
@@ -129,18 +130,19 @@ const BUILD_TEMPLATE = [
 
 /** Vult CONFIG.flavors en CONFIG.builds voor een locatie (aangeroepen bij het opstarten). */
 export function applyLocation(loc) {
-  const m = loc.mult;
+  // alle bedragen × moneyScale: een bolletje kost op het Dorpsplein zo'n € 1,60
+  const m = loc.mult * CONFIG.moneyScale;
   CONFIG.loc = loc;
   CONFIG.flavors = loc.flavors.map((f, i) => ({
     id: f.id,
     color: f.color,
     basePrice: f.base * m,
-    unlockCost: i === 0 ? 0 : BUILD_TEMPLATE.find((b) => b.flavorIndex === i).cost * m,
+    unlockCost: i === 0 ? 0 : Math.round(BUILD_TEMPLATE.find((b) => b.flavorIndex === i).cost * m * 100) / 100,
     upgradeBase: CONFIG.vitrine.upgradeBase[i] * m,
   }));
   CONFIG.builds = BUILD_TEMPLATE.map((b) => ({
     ...b,
-    cost: b.cost * m,
+    cost: Math.round(b.cost * m * 100) / 100,
     ...(b.kind === 'flavor' ? { flavor: loc.flavors[b.flavorIndex].id } : {}),
   }));
   CONFIG.mult = m;

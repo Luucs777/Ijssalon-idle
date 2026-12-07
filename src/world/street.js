@@ -43,6 +43,30 @@ export function buildStreet(theme) {
     z.scale.x = 0.55;
     g.add(z);
   }
+  // overkant: een laag parkje (heg, bloemen, bankjes, geparkeerde fietsen) zodat het straatbeeld vol is
+  const P = (id, h) => prop(id, h, toonify);
+  const put = (o, x, z, ry = 0) => {
+    if (!o) return;
+    o.position.set(x, 0, z);
+    o.rotation.y = ry;
+    g.add(o);
+  };
+  const lawn = M(new THREE.PlaneGeometry(80, 10), toon(theme === 'beach' ? 0xf3dfae : theme === 'snow' ? 0xf4f7fa : 0x9ed88b, { outline: false }), 0, 0.008, ROAD.z2 + 6.2, { cast: false });
+  lawn.rotation.x = -Math.PI / 2;
+  g.add(lawn);
+  const path = M(new THREE.PlaneGeometry(80, 1.1), toon(0xe8dcc4, { outline: false }), 0, 0.011, ROAD.z2 + 4.2, { cast: false });
+  path.rotation.x = -Math.PI / 2;
+  g.add(path);
+  for (let x = -16; x <= 16; x += 2.2) {
+    if (Math.abs(x) < 1.3) continue;
+    put(P('kaykit/bush.gltf', 0.75), x, ROAD.z2 + 1.9, x * 0.7);
+  }
+  for (const x of [-9.5, -5.5, 5.5, 9.5]) put(P('flower_red', 0.5), x + 0.9, ROAD.z2 + 2.7);
+  put(P('kaykit/bench.gltf', 0.32), -3.6, ROAD.z2 + 3.3, Math.PI);
+  put(P('kaykit/bench.gltf', 0.32), 3.6, ROAD.z2 + 3.3, Math.PI);
+  put(P('kaykit/streetlight.gltf', 3.6), -7.6, ROAD.z2 + 1.4, Math.PI);
+  put(P('kaykit/streetlight.gltf', 3.6), 7.6, ROAD.z2 + 1.4, Math.PI);
+  for (const [x, z] of [[-11, 7], [-6.5, 7.6], [0.5, 8], [6, 7.4], [11.5, 7]]) put(P(theme === 'beach' ? 'tree_palm' : theme === 'snow' ? 'tree_pine' : 'tree_oak', 3.2), x, ROAD.z2 + z, x);
   return g;
 }
 

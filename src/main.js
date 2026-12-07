@@ -8,6 +8,7 @@ import { createWorld } from './world/world.js';
 import { loadAssets } from './world/assets.js';
 import { createHud } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
+import { createScreens } from './ui/screens.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
 import { t } from './i18n.js';
@@ -56,12 +57,7 @@ async function boot() {
       if (r) setTimeout(() => hud.toast(t('event.reward')), 1500);
     } else meta.onLocationComplete(root, id);
   });
-  const menus = createMenus({
-    root,
-    state,
-    hud,
-    audio,
-    onTravel: (stars) => {
+  const onTravel = (stars) => {
       writeSave(root);
       const l = document.createElement('div');
       l.id = 'travel';
@@ -72,12 +68,15 @@ async function boot() {
         u.searchParams.delete('reset');
         location.replace(u.toString());
       }, 700);
-    },
-  });
-  void menus;
+  };
+  const menus = createMenus({ root, state, hud, audio, onTravel });
+  const screens = createScreens({ root, state, hud, audio, world, menus, onTravel });
+  void screens;
 
   // offline-opbrengst via de manager (A5)
-  const awaySec = (Date.now() - (root.savedAt || Date.now())) / 1000;
+  // terug na een reis: tellen vanaf het moment dat je wegging
+  const awaySec = (Date.now() - (state.leftAt || root.savedAt || Date.now())) / 1000;
+  state.leftAt = 0;
   const off = eco.offlineEarnings(state, awaySec);
   if (off.amount > 0) setTimeout(() => hud.welcomeBack(off, (amount) => eco.earn(state, amount, 'offline')), 600);
 

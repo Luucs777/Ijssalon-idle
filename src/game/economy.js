@@ -38,6 +38,7 @@ export function createLocState() {
 export function createGlobal() {
   return {
     muted: false,
+    moneyV: 1, // versie van de geldschaal (zie save.js)
     tutorial: 0,
     stars: 0,
     starsFrom: {}, // per locatie: al uitgekeerde sterren
@@ -90,7 +91,8 @@ export const nextMilestone = (lvl) => CONFIG.vitrine.milestones.find((m) => m > 
 export function priceAtLevel(id, lvl, s = null) {
   const f = flavorDef(id);
   const base = f.basePrice * (1 + CONFIG.vitrine.pricePerLevel * (lvl - 1)) * Math.pow(CONFIG.vitrine.milestoneMult, milestonesReached(lvl));
-  return Math.round(base * (s ? priceMult(s) : 1));
+  const v = base * (s ? priceMult(s) : 1);
+  return v < 100 ? Math.round(v * 20) / 20 : Math.round(v);
 }
 export const priceOf = (s, id) => priceAtLevel(id, s.flavors[id].level, s);
 
