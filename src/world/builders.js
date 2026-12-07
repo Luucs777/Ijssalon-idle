@@ -108,9 +108,6 @@ export function buildPlaza() {
   ];
   for (const h of houses) g.add(buildHouse(h));
 
-  // terrastafels met parasols
-  for (const t of LAYOUT.tables) g.add(buildTerraceTable(t));
-
   return g;
 }
 
@@ -182,7 +179,7 @@ function buildHouse({ x, z, w, h, d, c, roof }) {
   return g;
 }
 
-function buildTerraceTable(t) {
+export function buildTerraceTable(t) {
   const g = new THREE.Group();
   g.position.copy(t.pos);
   g.add(M(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 18), toon(PAL.white), 0, 0.78, 0));
@@ -264,8 +261,9 @@ export function buildShop() {
 
   // zijmuurtjes en pilaren
   for (const sx of [-1, 1]) {
-    g.add(M(rbox(0.4, 1.25, 3.3, 0.1), toon(PAL.aardbei), sx * 5.4, 0.62, -2.2));
-    g.add(M(rbox(0.46, 0.14, 3.36, 0.05), toon(PAL.white), sx * 5.4, 1.28, -2.2));
+    // kort muurtje: naast de toonbank blijft een doorgang naar het plein
+    g.add(M(rbox(0.4, 1.25, 2.15, 0.1), toon(PAL.aardbei), sx * 5.4, 0.62, -2.78));
+    g.add(M(rbox(0.46, 0.14, 2.21, 0.05), toon(PAL.white), sx * 5.4, 1.28, -2.78));
     g.add(M(new THREE.CylinderGeometry(0.2, 0.2, 3.5, 12), toon(PAL.white), sx * 5.4, 1.75, -3.75));
   }
 

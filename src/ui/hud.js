@@ -31,6 +31,7 @@ export function createHud(state, audio) {
         <span class="hire-price" id="hire-price"></span>
       </button>
     </div>
+    <div class="stick" id="stick" hidden><span class="stick-knob" id="stick-knob"></span></div>
     <div class="pointer" id="pointer" hidden><span class="ring"></span><span class="arrow">${ICON.arrow}</span></div>
     <div class="scrim" id="scrim" hidden></div>
     <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
@@ -55,11 +56,38 @@ export function createHud(state, audio) {
   function renderMoney() {
     moneyEl.textContent = money(shown.v);
   }
-  bus.on('money', (v, delta) => {
-    gsap.to(shown, { v, duration: delta > 0 ? 0.6 : 0.3, ease: 'power2.out', onUpdate: renderMoney, overwrite: true });
-    if (delta < 0) gsap.fromTo('#money-pill', { x: -4 }, { x: 0, duration: 0.35, ease: 'elastic.out(1,0.3)' });
-    refresh();
+  let refreshT = 0;
+  bus.on('money', (v, delta, src) => {
+    if (src === 'build') {
+      // geld stroomt in een bouwplek: teller direct mee laten lopen
+      gsap.killTweensOf(shown);
+      shown.v = v;
+      renderMoney();
+    } else {
+      gsap.to(shown, { v, duration: delta > 0 ? 0.6 : 0.3, ease: 'power2.out', onUpdate: renderMoney, overwrite: true });
+      if (delta < 0) gsap.fromTo('#money-pill', { x: -4 }, { x: 0, duration: 0.35, ease: 'elastic.out(1,0.3)' });
+    }
+    const now = performance.now();
+    if (now - refreshT > 120 || src !== 'build') {
+      refreshT = now;
+      refresh();
+    }
   });
+
+  /* ---- joystick (verschijnt waar je duim is) ---- */
+  function showStick(origin, cur) {
+    const el = $('stick');
+    el.hidden = false;
+    el.style.transform = `translate(${origin.x}px, ${origin.y}px)`;
+    const dx = cur.x - origin.x,
+      dy = cur.y - origin.y;
+    const len = Math.hypot(dx, dy),
+      k = Math.min(1, 46 / Math.max(len, 1));
+    $('stick-knob').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+  }
+  function hideStick() {
+    $('stick').hidden = true;
+  }
 
   function flyCoins(from, n) {
     const pill = $('money-pill').querySelector('.coin').getBoundingClientRect();
@@ -157,12 +185,15 @@ export function createHud(state, audio) {
     const buy = $('sheet-buy');
     if (!st.unlocked) {
       $('sheet-sub').textContent = t('sheet.newFlavor');
-      $('sheet-body').innerHTML = `<p class="sheet-text">${t('sheet.lockedText', { flavor: name })}</p>
+      const b = eco.buildForFlavor(id);
+      const left = b ? Math.ceil(b.cost - eco.buildPaid(state, b.id)) : f.unlockCost;
+      const avail = b ? eco.buildAvailable(state, b) : true;
+      $('sheet-body').innerHTML = `<p class="sheet-text">${avail ? t('sheet.lockedText', { flavor: name }) : t('sheet.lockedLater')}</p>
         <div class="stats"><div><span>${t('sheet.price')}</span><b>${money(eco.priceAtLevel(id, 1))}</b></div></div>`;
-      buy.innerHTML = `<span>${t('sheet.unlock')}</span><b>${money(f.unlockCost)}</b>`;
-      buy.disabled = false;
-      buy.classList.toggle('can', state.money >= f.unlockCost);
-      buy.dataset.action = 'unlock';
+      buy.innerHTML = `<span>${t('sheet.goto')}</span><b>${money(left)}</b>`;
+      buy.disabled = !avail;
+      buy.classList.toggle('can', avail);
+      buy.dataset.action = 'goto';
       return;
     }
     const lvl = st.level;
@@ -193,7 +224,14 @@ export function createHud(state, audio) {
     const id = sheetId;
     if (!id) return;
     const name = t('flavor.' + id);
-    const ok = $('sheet-buy').dataset.action === 'unlock' ? eco.unlockFlavor(state, id) : eco.upgradeFlavor(state, id);
+    if ($('sheet-buy').dataset.action === 'goto') {
+      const b = eco.buildForFlavor(id);
+      closeSheet();
+      if (b) bus.emit('gotoBuild', b.id);
+      audio.play('tap');
+      return;
+    }
+    const ok = eco.upgradeFlavor(state, id);
     if (ok) {
       toast(state.flavors[id].level > 1 ? t('toast.upgraded', { flavor: name, n: state.flavors[id].level }) : t('toast.unlocked', { flavor: name }));
       gsap.fromTo('#sheet-buy', { scale: 0.92 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1,0.4)' });
@@ -217,18 +255,18 @@ export function createHud(state, audio) {
   }
 
   /* ---- uitleg ---- */
-  const TIP_KEYS = ['tut.serve', 'tut.collect', 'tut.hire', 'tut.upgrade'];
+  const TIP_KEYS = ['tut.serve', 'tut.collect', 'tut.build', 'tut.upgrade'];
   let tipStep = -1;
+  bus.on('playerServed', () => state.tutorial === 0 && eco.setTutorial(state, 1));
   bus.on('counterCash', (_, amount, delta) => {
-    if (delta > 0 && state.tutorial === 0) eco.setTutorial(state, 1);
     if (delta < 0 && state.tutorial === 1) eco.setTutorial(state, 2);
   });
-  bus.on('hire', () => eco.setTutorial(state, 3));
+  bus.on('built', () => eco.setTutorial(state, 3));
   bus.on('upgrade', () => eco.setTutorial(state, 4));
-  bus.on('unlock', () => eco.setTutorial(state, 4));
 
   function tipVisibleFor(step) {
-    if (step === 2) return eco.hireCost(state) != null && state.money >= eco.hireCost(state);
+    if (step === 1) return state.counterCash.some((a) => a > 0);
+    if (step === 2) return CONFIG.builds.some((b) => eco.buildAvailable(state, b)) && state.money >= 5;
     if (step === 3) return !!world?.tutorialTarget(3);
     return step < TIP_KEYS.length;
   }
@@ -248,10 +286,7 @@ export function createHud(state, audio) {
     }
     // wijzer
     let target = null;
-    if (tipStep === 2) {
-      const r = $('hire').getBoundingClientRect();
-      target = { x: r.left + r.width * 0.5, y: r.top + 4 };
-    } else if (tipStep >= 0 && world) target = world.tutorialTarget(tipStep);
+    if (tipStep >= 0 && world) target = world.tutorialTarget(tipStep);
     const ptr = $('pointer');
     if (target && !sheetId) {
       ptr.hidden = false;
@@ -271,6 +306,8 @@ export function createHud(state, audio) {
     },
     flyCoins,
     openVitrine,
+    showStick,
+    hideStick,
     toast,
     update() {
       updateTip();

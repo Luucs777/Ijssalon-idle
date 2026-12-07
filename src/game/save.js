@@ -35,7 +35,12 @@ export function clearSave() {
 // Zet een oude save om naar het huidige formaat. Nieuwe versies: voeg hier een stap toe.
 function migrate(d) {
   if (!d || typeof d.v !== 'number' || d.v > CONFIG.saveVersion) return null;
-  // voorbeeld voor later: if (d.v === 1) { d.nieuwVeld = 0; d.v = 2; }
+  if (d.v === 1) {
+    // v2: bouwplekken. Al gekochte smaken tellen als gebouwd.
+    d.buildPaid = {};
+    for (const b of CONFIG.builds) if (b.kind === 'flavor' && d.flavors?.[b.flavor]?.unlocked) d.buildPaid[b.id] = b.cost;
+    d.v = 2;
+  }
 
   const s = createState();
   s.money = num(d.money);
@@ -49,6 +54,10 @@ function migrate(d) {
   }
   s.workers = clamp(Math.floor(num(d.workers)), 0, CONFIG.staff.hireCosts.length);
   if (Array.isArray(d.counterCash)) s.counterCash = s.counterCash.map((_, i) => num(d.counterCash[i]));
+  for (const b of CONFIG.builds) {
+    const paid = num(d.buildPaid?.[b.id]);
+    if (paid > 0) s.buildPaid[b.id] = Math.min(paid, b.cost);
+  }
   s.muted = !!d.muted;
   s.tutorial = Math.floor(num(d.tutorial));
   s.createdAt = num(d.createdAt) || Date.now();

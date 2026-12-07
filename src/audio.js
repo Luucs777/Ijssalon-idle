@@ -57,6 +57,7 @@ const SOUNDS = {
       const lt = t - k * 0.11;
       return k < 5 ? sin(760 + k * 40 + Math.sin(lt * 90) * 60, t) * env(lt, 0.01, 30) * 0.4 : 0;
     }),
+  tick: () => render(0.06, (t) => tri(1500 + Math.random() * 300, t) * env(t, 0.002, 70) * 0.18),
   nope: () => render(0.22, (t) => tri(220 - t * 200, t) * env(t, 0.005, 14) * 0.3),
 };
 

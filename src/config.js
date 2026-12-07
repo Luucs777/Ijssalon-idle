@@ -1,6 +1,6 @@
 // Alle balansgetallen op één plek. Pas hier aan om het spel sneller/trager te maken.
 export const CONFIG = {
-  saveVersion: 1,
+  saveVersion: 2,
   save: { key: 'ijssalon-idle-save', intervalSec: 5 },
 
   startMoney: 0,
@@ -36,6 +36,28 @@ export const CONFIG = {
     boostScoop: 2.2, // × schepsnelheid tijdens haast
     tip: 0.5, // +50% fooi op bestellingen waar jij op tikte
   },
+
+  // Je eigen poppetje (de eigenaar). Zelf lopen is sneller en je draagt een stapel hoorntjes.
+  player: {
+    walkSpeed: 4.0,
+    capacity: 3, // hoeveel hoorntjes je tegelijk draagt
+    scoopFactor: 1.4, // × schepsnelheid als je zelf schept
+    tip: 0.3, // +30% fooi als je zelf aflevert
+    autoAfter: 3, // na zoveel seconden zonder sturen helpt hij weer automatisch
+    scoopRadius: 1.0,
+    deliverRadius: 1.05,
+    pickupRadius: 1.2, // geld oppakken door erlangs te lopen
+    radius: 0.32,
+  },
+
+  // Bouwplekken: ga erop staan en je geld stroomt erin.
+  build: { fillSeconds: 1.6, minRate: 8, standStill: 0.25 },
+  builds: [
+    { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-5.2, 4.3], size: [2.9, 1.9] },
+    { id: 'aardbei', kind: 'flavor', flavor: 'aardbei', cost: 90, pos: [0, -1.85], size: [1.9, 0.85] },
+    { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [5.2, 4.3], size: [2.9, 1.9] },
+    { id: 'pistache', kind: 'flavor', flavor: 'pistache', cost: 400, after: 'aardbei', pos: [3, -1.85], size: [1.9, 0.85] },
+  ],
 
   customers: {
     spawnMin: 2.4,

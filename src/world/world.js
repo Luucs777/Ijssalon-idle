@@ -5,10 +5,12 @@ import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
-import { money } from '../i18n.js';
+import { money, t } from '../i18n.js';
 import { PAL, OUTLINE_RGB } from './materials.js';
-import { buildPlaza, buildShop, buildVitrine, buildBolle } from './builders.js';
-import { VIEW_POINTS, VIEW_CENTER } from './layout.js';
+import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable } from './builders.js';
+import { VIEW_POINTS, VIEW_CENTER, LAYOUT } from './layout.js';
+import { createBuilds } from './builds.js';
+import { createPlayer } from './player.js';
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
@@ -62,10 +64,41 @@ export function createWorld(canvas, state, { audio, hud }) {
   bolle.group.scale.setScalar(0.95);
   scene.add(bolle.group);
 
+  // terrastafels: pas zichtbaar als ze gebouwd zijn
+  const tables = LAYOUT.tables.map((t, i) => {
+    const g = buildTerraceTable(t);
+    g.visible = eco.tableBuilt(state, i);
+    scene.add(g);
+    return g;
+  });
+
   const fx = createFx(scene, overlay);
   const cash = createCashPiles(scene);
   state.counterCash.forEach((a, i) => cash.set(i, a));
   const sim = createSim({ scene, overlay, state, fx, audio, vitrines });
+  const builds = createBuilds({
+    scene,
+    overlay,
+    state,
+    fx,
+    audio,
+    ghosts: Object.fromEntries(CONFIG.builds.filter((b) => b.kind === 'table').map((b) => [b.id, () => buildTerraceTable({ ...LAYOUT.tables[b.table], pos: new THREE.Vector3() })])),
+  });
+  const player = createPlayer({ state, sim, fx, audio, hud, vitrines, cash, builds, toScreen: (p) => toScreen(p) });
+
+  bus.on('built', (id) => {
+    const b = eco.buildDef(id);
+    audio.play('upgrade');
+    if (b.kind === 'table') {
+      const g = tables[b.table];
+      g.visible = true;
+      gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.7, ease: 'elastic.out(1,0.45)' });
+      fx.confetti(g.position.clone().setY(2), 50);
+      hud.toast(t('toast.builtTable'));
+    }
+    builds.refresh();
+  });
+  bus.on('gotoBuild', (id) => player.walkTo(builds.center(id)));
 
   const trees = [];
   plaza.traverse((o) => o.userData.sway !== undefined && trees.push(o));
@@ -76,7 +109,8 @@ export function createWorld(canvas, state, { audio, hud }) {
     const v = vitrines[i];
     v.setLocked(!st.unlocked);
     v.setLevel(st.level);
-    v.refreshSprites(overlay, { locked: !st.unlocked, level: st.level, cost: f.unlockCost, moneyText: money });
+    v.refreshSprites(overlay, { locked: false, level: st.level, cost: f.unlockCost, moneyText: money });
+    if (!st.unlocked && v.badge) v.badge.visible = false;
     const tap = { type: 'vitrine', index: i, id: f.id };
     if (v.tag) v.tag.userData.tap = tap;
     if (v.badge) v.badge.userData.tap = tap;
@@ -102,7 +136,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   bus.on('counterCash', (spot, amount) => cash.set(spot, amount));
 
   // camera
-  const rig = createCameraRig(camera, canvas, VIEW_POINTS, VIEW_CENTER, onTap);
+  const rig = createCameraRig(camera, canvas, VIEW_POINTS, VIEW_CENTER, {
+    onTap,
+    onStick: (v, origin, cur) => {
+      player.setStick(v);
+      if (v) hud.showStick(origin, cur);
+      else hud.hideStick();
+    },
+  });
 
   function resize() {
     const w = innerWidth,
@@ -119,9 +160,16 @@ export function createWorld(canvas, state, { audio, hud }) {
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   function tapTargets() {
-    return [...cash.piles.map((p) => p.hit), ...sim.customerHits(), ...vitrines.map((v) => v.hit), bolle.group.children.find((c) => c.userData.tap)];
+    return [
+      ...cash.piles.map((p) => p.hit),
+      ...sim.customerHits(),
+      ...builds.hits(),
+      ...vitrines.map((v) => v.hit),
+      bolle.group.children.find((c) => c.userData.tap),
+    ];
   }
-  const PRIORITY = { cash: 0, customer: 1, vitrine: 2, bolle: 3 };
+  const PRIORITY = { cash: 0, customer: 1, build: 2, vitrine: 3, bolle: 4 };
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
     const r = canvas.getBoundingClientRect();
@@ -146,6 +194,14 @@ export function createWorld(canvas, state, { audio, hud }) {
       tap = best;
     }
     if (tap) handleTap(tap, x, y);
+    else {
+      // tik op de grond: loop erheen
+      const hitPt = new THREE.Vector3();
+      if (ray.ray.intersectPlane(ground, hitPt)) {
+        player.walkTo(hitPt);
+        fx.floatText(hitPt.clone().setY(0.4), '•', '#FFFFFF', 0.35);
+      }
+    }
   }
 
   function handleTap(tap, x, y) {
@@ -160,6 +216,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'build') {
+      audio.play('tap');
+      player.walkTo(builds.center(tap.id));
     } else if (tap.type === 'vitrine') {
       audio.play('tap');
       gsap.fromTo(vitrines[tap.index].body.scale, { y: 0.92 }, { y: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
@@ -187,8 +246,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   // doel voor de uitleg-wijzer
   function tutorialTarget(step) {
     if (step === 0) {
-      const p = sim.firstOpenOrder();
-      return p ? toScreen(p.setY(p.y + 0.15)) : null;
+      // eerst naar de vitrine, met een hoorntje naar een klant
+      if (!player.stackCount) return toScreen(vitrines[0].scoopTop.clone().setY(1.9));
+      const c = sim.customers.find((q) => q.state === 'waiting' && player.stackHas(q.flavor));
+      return c ? toScreen(c.p.root.position.clone().setY(2.8)) : null;
+    }
+    if (step === 2) {
+      const b = CONFIG.builds.find((d) => eco.buildAvailable(state, d));
+      return b ? toScreen(new THREE.Vector3(b.pos[0], 1.3, b.pos[1])) : null;
     }
     if (step === 1) {
       const i = state.counterCash.findIndex((a) => a > 0);
@@ -198,8 +263,9 @@ export function createWorld(canvas, state, { audio, hud }) {
       for (let i = 0; i < vitrines.length; i++) {
         const f = CONFIG.flavors[i];
         const st = state.flavors[f.id];
-        const cost = st.unlocked ? eco.upgradeCost(state, f.id) : f.unlockCost;
-        if (state.money >= cost && !(st.unlocked && eco.isMaxLevel(state, f.id))) {
+        if (!st.unlocked) continue;
+        const cost = eco.upgradeCost(state, f.id);
+        if (state.money >= cost && !eco.isMaxLevel(state, f.id)) {
           const sp = vitrines[i].tag ?? vitrines[i].badge;
           return sp ? toScreen(sp.position) : null;
         }
@@ -212,12 +278,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   function step(dt) {
     time += dt;
     sim.update(dt);
+    player.update(dt);
     fx.update(dt);
   }
   function update(dt) {
     step(dt);
     bolle.update(dt);
     cash.update(time);
+    rig.update(dt, player.position);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     // betaalbare vitrine-kaartjes laten wiebelen
     vitrines.forEach((v, i) => {
@@ -225,7 +293,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       if (!sp) return;
       const f = CONFIG.flavors[i];
       const st = state.flavors[f.id];
-      const cost = st.unlocked ? eco.upgradeCost(state, f.id) : f.unlockCost;
+      const cost = st.unlocked ? eco.upgradeCost(state, f.id) : Infinity;
       const can = state.money >= cost && !(st.unlocked && eco.isMaxLevel(state, f.id));
       if (!sp.userData.base) sp.userData.base = sp.scale.clone();
       const k = can ? 1 + Math.abs(Math.sin(time * 4)) * 0.18 : 1;
@@ -239,5 +307,5 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { update, step, toScreen, tutorialTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, update, step, player, toScreen, tutorialTarget, renderer, scene, camera, sim };
 }

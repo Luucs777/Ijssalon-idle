@@ -13,6 +13,7 @@ export function createState() {
     flavors,
     workers: 0,
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
+    buildPaid: {},
     muted: false,
     tutorial: 0,
     createdAt: Date.now(),
@@ -54,6 +55,37 @@ export function spend(s, amount) {
   s.money -= amount;
   bus.emit('money', s.money, -amount);
   return true;
+}
+
+/* ---- bouwplekken (geld storten tot het object klaar is) ---- */
+export const buildDef = (id) => CONFIG.builds.find((b) => b.id === id);
+export const buildForFlavor = (fid) => CONFIG.builds.find((b) => b.kind === 'flavor' && b.flavor === fid);
+export const buildPaid = (s, id) => s.buildPaid[id] || 0;
+export const isBuilt = (s, id) => buildPaid(s, id) >= buildDef(id).cost;
+export const buildAvailable = (s, b) => !isBuilt(s, b.id) && (!b.after || isBuilt(s, b.after));
+export function tableBuilt(s, i) {
+  const b = CONFIG.builds.find((x) => x.kind === 'table' && x.table === i);
+  return !b || isBuilt(s, b.id);
+}
+
+/** Stort maximaal `amount` op een bouwplek. Geeft terug hoeveel er echt gestort is. */
+export function payBuild(s, id, amount) {
+  const b = buildDef(id);
+  const left = b.cost - buildPaid(s, id);
+  const a = Math.min(amount, left, s.money);
+  if (a <= 0) return 0;
+  s.money -= a;
+  s.buildPaid[id] = buildPaid(s, id) + a;
+  bus.emit('money', s.money, -a, 'build');
+  if (s.buildPaid[id] >= b.cost - 1e-6) {
+    s.buildPaid[id] = b.cost;
+    if (b.kind === 'flavor') {
+      s.flavors[b.flavor].unlocked = true;
+      bus.emit('unlock', b.flavor);
+    }
+    bus.emit('built', b.id);
+  }
+  return a;
 }
 
 export function earn(s, amount) {

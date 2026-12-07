@@ -1,7 +1,7 @@
-// Vaste schuine camera; slepen om te schuiven, knijpen/scrollen om te zoomen. Korte tik = tik.
+// Vaste schuine camera die je poppetje volgt als je inzoomt. Duim slepen = joystick, knijpen/scrollen = zoomen, korte tik = tik.
 import * as THREE from 'three';
 
-export function createCameraRig(camera, dom, points, center, onTap) {
+export function createCameraRig(camera, dom, points, center, { onTap, onStick }) {
   // staand scherm: lagere camera (meer 3D, vult de hoogte); liggend: hoger
   let elevation = THREE.MathUtils.degToRad(52);
   const dir = new THREE.Vector3();
@@ -75,8 +75,8 @@ export function createCameraRig(camera, dom, points, center, onTap) {
   }
 
   function apply() {
-    pan.x = THREE.MathUtils.clamp(pan.x, -PAN_X * (1.2 - zoom), PAN_X * (1.2 - zoom));
-    pan.y = THREE.MathUtils.clamp(pan.y, PAN_Z_MIN * (1.2 - zoom), PAN_Z_MAX * (1.2 - zoom));
+    pan.x = THREE.MathUtils.clamp(pan.x, -PAN_X, PAN_X);
+    pan.y = THREE.MathUtils.clamp(pan.y, PAN_Z_MIN, PAN_Z_MAX);
     place(fitDist * zoom);
   }
 
@@ -84,28 +84,24 @@ export function createCameraRig(camera, dom, points, center, onTap) {
   const pointers = new Map();
   let down = null;
   let pinchStart = null;
-
-  function worldPerPixel() {
-    const dist = fitDist * zoom;
-    return (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / dom.clientHeight;
-  }
+  const STICK_R = 56; // px: zo ver moet je duim voor volle snelheid
 
   dom.addEventListener('pointerdown', (e) => {
     dom.setPointerCapture?.(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
+    if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, stick: false };
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchStart = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+      if (down?.stick) onStick(null);
       if (down) down.moved = 999;
+      down = null;
     }
   });
 
   dom.addEventListener('pointermove', (e) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
-    const dx = e.clientX - p.x,
-      dy = e.clientY - p.y;
     p.x = e.clientX;
     p.y = e.clientY;
     if (pointers.size === 2 && pinchStart) {
@@ -116,12 +112,14 @@ export function createCameraRig(camera, dom, points, center, onTap) {
       return;
     }
     if (down) {
-      down.moved += Math.abs(dx) + Math.abs(dy);
-      if (down.moved > 10) {
-        const k = worldPerPixel();
-        pan.x -= dx * k;
-        pan.y -= (dy * k) / Math.sin(elevation);
-        apply();
+      const dx = e.clientX - down.x,
+        dy = e.clientY - down.y;
+      down.moved = Math.max(down.moved, Math.hypot(dx, dy));
+      if (down.moved > 10) down.stick = true;
+      if (down.stick) {
+        const len = Math.hypot(dx, dy);
+        const k = Math.min(1, len / STICK_R) / Math.max(len, 1e-6);
+        onStick({ x: dx * k, y: dy * k }, { x: down.x, y: down.y }, { x: e.clientX, y: e.clientY });
       }
     }
   });
@@ -131,16 +129,29 @@ export function createCameraRig(camera, dom, points, center, onTap) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinchStart = null;
     if (down && pointers.size === 0) {
-      if (down.moved <= 10 && performance.now() - down.t < 600) onTap(e.clientX, e.clientY);
+      if (down.stick) onStick(null);
+      else if (performance.now() - down.t < 600) onTap(e.clientX, e.clientY);
       down = null;
     }
   }
   dom.addEventListener('pointerup', end);
   dom.addEventListener('pointercancel', (e) => {
     pointers.delete(e.pointerId);
+    if (down?.stick) onStick(null);
     down = null;
     pinchStart = null;
   });
+
+  // camera volgt het poppetje, sterker naarmate je verder inzoomt
+  const follow = new THREE.Vector2();
+  function update(dt, pos) {
+    const k = THREE.MathUtils.clamp((1 - zoom) / (1 - ZOOM_MIN), 0, 1);
+    follow.set((pos.x - baseTarget.x) * k, (pos.z - baseTarget.z) * k);
+    const a = 1 - Math.exp(-dt * 4);
+    pan.x += (follow.x - pan.x) * a;
+    pan.y += (follow.y - pan.y) * a;
+    apply();
+  }
 
   dom.addEventListener(
     'wheel',
@@ -152,5 +163,5 @@ export function createCameraRig(camera, dom, points, center, onTap) {
     { passive: false },
   );
 
-  return { fit, apply };
+  return { fit, apply, update };
 }

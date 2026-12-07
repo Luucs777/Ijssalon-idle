@@ -24,7 +24,15 @@ export function createFx(scene, overlay) {
     parts.push({ m, v, life, max: life, g, floor, spin: new THREE.Vector3(rand(-spin, spin), rand(-spin, spin), rand(-spin, spin)) });
   }
 
+  const arcs = [];
   return {
+    /** munt die in een boogje van a naar b vliegt (geld storten) */
+    coinArc(a, b, dur = 0.32) {
+      const m = new THREE.Mesh(coinGeo, coinMat);
+      m.position.copy(a);
+      scene.add(m);
+      arcs.push({ m, a: a.clone(), b: b.clone(), t: 0, dur });
+    },
     sprinkles(pos, n = 12) {
       for (let i = 0; i < n; i++)
         spawn(sprinkleGeo, toon(pick(SPRINKLES), { outline: false }), pos, new THREE.Vector3(rand(-1.4, 1.4), rand(2, 3.6), rand(-0.6, 1.6)), {
@@ -58,6 +66,18 @@ export function createFx(scene, overlay) {
       sprites.push({ sp, life: 1.1, max: 1.1, rise: 0.9, ownTex: false });
     },
     update(dt) {
+      for (let i = arcs.length - 1; i >= 0; i--) {
+        const c = arcs[i];
+        c.t += dt / c.dur;
+        const k = Math.min(1, c.t);
+        c.m.position.lerpVectors(c.a, c.b, k);
+        c.m.position.y += Math.sin(k * Math.PI) * 0.9;
+        c.m.rotation.x += dt * 14;
+        if (c.t >= 1) {
+          scene.remove(c.m);
+          arcs.splice(i, 1);
+        }
+      }
       for (let i = parts.length - 1; i >= 0; i--) {
         const p = parts[i];
         p.life -= dt;

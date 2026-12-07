@@ -21,11 +21,14 @@ export default {
   'sheet.max': 'Maximaal niveau bereikt!',
   'sheet.newFlavor': 'Nieuwe smaak',
   'sheet.unlock': 'In de vitrine zetten',
-  'sheet.lockedText': 'Zet {flavor} in de vitrine. Klanten gaan het meteen bestellen, en er komen meer klanten.',
+  'sheet.lockedText': 'Ga op het bouwvak voor deze vitrine staan. Je geld stroomt erin tot {flavor} klaar is. Daarna bestellen klanten het meteen.',
+  'sheet.lockedLater': 'Deze smaak komt vrij als je de vorige nieuwe smaak hebt gebouwd.',
+  'sheet.goto': 'Loop erheen',
   'sheet.close': 'Sluiten',
 
-  'tut.serve': 'Tik op een klant: je helpt sneller én krijgt fooi!',
-  'tut.collect': 'Tik op het geld op de toonbank.',
+  'tut.serve': 'Sleep je duim om te lopen. Loop naar de vitrine en breng het ijsje naar een klant: dat geeft fooi!',
+  'tut.collect': 'Loop langs het geld op de toonbank om het op te pakken.',
+  'tut.build': 'Ga op het bouwvak staan: je geld stroomt erin tot het klaar is.',
   'tut.hire': 'Neem een medewerker aan. Die helpt klanten voor jou.',
   'tut.upgrade': 'Tik op een vitrine om hem te verbeteren.',
 
@@ -34,4 +37,5 @@ export default {
   'toast.unlocked': '{flavor} ligt in de vitrine!',
   'toast.upgraded': '{flavor} is nu niveau {n}',
   'toast.busy': 'Wordt al geholpen',
+  'toast.builtTable': 'Terrastafel gebouwd!',
 };

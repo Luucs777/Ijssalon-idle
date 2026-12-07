@@ -176,7 +176,10 @@ export class Person {
   update(dt) {
     this.t += dt;
     const pos = this.root.position;
-    if (this.path.length) {
+    if (this.manual) {
+      // bestuurd door de speler: positie wordt van buitenaf gezet
+      this.walking = !!this.manualMoving;
+    } else if (this.path.length) {
       const target = this.path[0];
       const dx = target.x - pos.x,
         dz = target.z - pos.z;
@@ -242,6 +245,10 @@ export class Person {
       bodyY = br * 0.012;
       armL = br * 0.05;
       armR = -br * 0.05;
+    }
+    if (this.carrying && this.pose !== 'scoop') {
+      // stapel hoorntjes vasthouden met twee handen
+      armL = armR = -1.3 + Math.sin(t * 9) * (this.walking ? 0.06 : 0.02);
     }
     if (this.holding && this.pose !== 'hand') {
       armR = this.pose === 'sit' ? -1.1 + Math.sin(t * 1.6) * 0.15 : -0.95;

@@ -29,6 +29,34 @@ export const LAYOUT = {
   ],
 };
 
+// Route voor lopen: tussen binnen (achter de toonbank) en het plein via de opening naast de toonbank.
+const inShop = (p) => p.z < -0.98 && Math.abs(p.x) < 5.15;
+export function route(from, to) {
+  const fin = inShop(from),
+    tin = inShop(to);
+  if (fin === tin) return [to.clone()];
+  const out = fin ? to : from;
+  const side = Math.sign(out.x || 1);
+  const a = V(side * 5.35, -1.3),
+    b = V(side * 5.35, 0.35);
+  return fin ? [a, b, to.clone()] : [b, a, to.clone()];
+}
+
+// Waar het eigen poppetje niet doorheen kan (rechthoeken: x1,x2,z1,z2; cirkels: x,z,r).
+export const WALK_BOUNDS = { x1: -8.6, x2: 8.6, z1: -3.45, z2: 10.4 };
+export const OBSTACLE_BOXES = [
+  [-4.98, 4.98, -0.98, -0.02], // toonbank
+  ...VITRINE_X.map((x) => [x - 1.08, x + 1.08, -3.6, -2.42]), // vitrines
+  [5.18, 5.62, -3.9, -1.72], // zijmuurtjes
+  [-5.62, -5.18, -3.9, -1.72],
+  [7.0, 8.2, 1.3, 1.9], // plantenbakken
+  [-8.2, -7.0, 1.3, 1.9],
+];
+export const OBSTACLE_CIRCLES = [
+  [7.2, 7.6, 0.35], // lantaarns
+  [-7.2, 7.6, 0.35],
+];
+
 // punten die de camera standaard in beeld houdt (grond-hoeken + bord met Bolle)
 export const VIEW_POINTS = [
   new THREE.Vector3(-5.7, 0, -4.1),

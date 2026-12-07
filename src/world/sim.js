@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
-import { LAYOUT } from './layout.js';
+import { LAYOUT, route } from './layout.js';
 import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
 import { orderBubbleTexture, spriteFrom } from './sprites.js';
 import * as eco from '../game/economy.js';
@@ -15,7 +15,7 @@ const BUBBLE_Y = 2.65;
 export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   const customers = [];
   const spots = LAYOUT.spots.map(() => null);
-  const seats = LAYOUT.tables.flatMap((t) => t.seats.map((p) => ({ p, table: t.pos, who: null })));
+  const seats = LAYOUT.tables.flatMap((t, ti) => t.seats.map((p) => ({ p, table: t.pos, ti, who: null })));
   const bubbleTex = Object.fromEntries(CONFIG.flavors.map((f) => [f.id, orderBubbleTexture(f.color)]));
   let spawnTimer = 0.3;
   let warmup = 2; // eerste klanten snel achter elkaar
@@ -31,6 +31,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   }
   const owner = makeStaff(makeOwner(), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
   owner.boostUntil = 0;
+  owner.mode = 'auto'; // 'manual' = de speler stuurt
+  let stack = null; // koppeling met de stapel hoorntjes van het eigen poppetje (zie player.js)
   const boosted = (s) => s.kind === 'owner' && time < s.boostUntil;
   const workers = [];
   for (let i = 0; i < state.workers; i++) workers.push(makeStaff(makeWorker(i), 'worker', LAYOUT.workerHomes[i], CONFIG.staff.walkSpeed));
@@ -53,7 +55,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     s.state = 'toHome';
     s.p.pose = 'idle';
     s.p.lookAt = null;
-    s.p.setPath([s.home], () => {
+    s.p.setPath(route(s.p.root.position, s.home), () => {
       s.state = 'idle';
       s.p.lookAt = new THREE.Vector3(s.home.x, 0, 6);
     });
@@ -78,6 +80,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
   function nextTask(s) {
     let c = null;
+    if (s.kind === 'owner' && s.mode === 'manual') return;
+    if (s.kind === 'owner' && tryDeliverStack()) return;
     if (s.kind === 'owner') {
       while (s.queue.length && !c) {
         const q = s.queue.shift();
@@ -100,7 +104,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     s.state = 'toVitrine';
     s.p.pose = 'idle';
     s.p.lookAt = null;
-    s.p.setPath([target], () => {
+    s.p.setPath(route(s.p.root.position, target), () => {
       s.state = 'scooping';
       s.p.pose = 'scoop';
       s.p.lookAt = new THREE.Vector3(target.x, 0, -6);
@@ -120,7 +124,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     gsap.from(cone.scale, { x: 0.2, y: 0.2, z: 0.2, duration: 0.35, ease: 'back.out(3)' });
     s.p.pose = 'idle';
     s.state = 'toSpot';
-    s.p.setPath([LAYOUT.spots[c.spot].staff], () => {
+    s.p.setPath(route(s.p.root.position, LAYOUT.spots[c.spot].staff), () => {
       s.state = 'handing';
       s.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, 6);
       s.p.pose = 'hand';
@@ -128,12 +132,53 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     });
   }
 
+  // eigenaar draagt nog hoorntjes? eerst die afleveren bij een klant die die smaak wil
+  function tryDeliverStack() {
+    if (!stack?.count()) return false;
+    let best = null;
+    for (const q of customers)
+      if (q.state === 'waiting' && (!q.claimedBy || q.claimedBy === owner) && stack.has(q.flavor) && (!best || q.waitStart < best.waitStart)) best = q;
+    if (!best) return false;
+    claim(best, owner);
+    deliverFromStack(best);
+    return true;
+  }
+
+  function deliverFromStack(c) {
+    owner.task = c;
+    owner.state = 'toSpot';
+    owner.p.pose = 'idle';
+    owner.p.setPath(route(owner.p.root.position, LAYOUT.spots[c.spot].staff), () => {
+      owner.state = 'handing';
+      owner.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, 6);
+      owner.wait = {
+        t: 0.15,
+        fn: () => {
+          const cone = stack.take(c.flavor);
+          serve(c, cone, CONFIG.player.tip);
+          owner.task = null;
+          owner.state = 'idle';
+          nextTask(owner);
+        },
+      };
+    });
+  }
+
   function handOver(s, c) {
     const cone = s.p.drop();
     s.p.pose = 'idle';
+    serve(c, cone, c.tapped ? CONFIG.tap.tip : 0);
+    if (c.tapped) bus.emit('playerServed');
+    s.task = null;
+    s.state = 'idle';
+    nextTask(s);
+  }
+
+  /** Klant krijgt zijn ijsje en betaalt (prijs + eventuele fooi) op de toonbank. */
+  function serve(c, cone, tipFactor) {
     if (cone) c.p.hold(cone);
     const base = eco.priceOf(state, c.flavor);
-    const tip = c.tapped ? Math.max(1, Math.round(base * CONFIG.tap.tip)) : 0;
+    const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor)) : 0;
     const price = base + tip;
     const spot = c.spot;
     eco.addCounterCash(state, spot, price);
@@ -144,9 +189,63 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     fx.heart(c.p.root.position.clone().setY(2.3));
     audio.play('cash');
     leave(c);
-    s.task = null;
-    s.state = 'idle';
-    nextTask(s);
+  }
+
+  /* ---------- zelf spelen (handmatig) ---------- */
+  function unclaim(c) {
+    if (c.claimedBy !== owner) return;
+    c.claimedBy = null;
+    c.tapped = false;
+    if (c.bubble) {
+      gsap.to(c.bubble.material, { opacity: 1, duration: 0.2 });
+      gsap.to(c.bubble.scale, { x: c.bubbleBase, y: c.bubbleBase, duration: 0.2 });
+    }
+  }
+  function takeManual() {
+    if (owner.mode === 'manual') return;
+    owner.mode = 'manual';
+    const c = owner.task;
+    if (owner.p.holding && c) stack?.push(owner.p.drop(), c.flavor);
+    else owner.p.drop();
+    if (c) unclaim(c);
+    for (const q of owner.queue) unclaim(q);
+    owner.queue = [];
+    owner.task = null;
+    owner.wait = null;
+    owner.state = 'manual';
+    owner.p.path = [];
+    owner.p.onArrive = null;
+    owner.p.pose = 'idle';
+    owner.p.lookAt = null;
+    owner.p.manual = true;
+  }
+  function releaseManual() {
+    if (owner.mode !== 'manual') return;
+    owner.mode = 'auto';
+    owner.p.manual = false;
+    owner.p.manualMoving = false;
+    owner.p.pose = 'idle';
+    owner.state = 'idle';
+    nextTask(owner);
+  }
+  function cancelWorker(w) {
+    w.task = null;
+    w.wait = null;
+    w.p.drop();
+    w.p.pose = 'idle';
+    w.state = 'idle';
+    w.p.path = [];
+    nextTask(w);
+  }
+  /** Speler levert zelf een hoorntje af bij klant c. */
+  function playerDeliver(c, cone) {
+    if (c.state !== 'waiting') return false;
+    const prev = c.claimedBy;
+    c.claimedBy = owner;
+    serve(c, cone, CONFIG.player.tip);
+    if (prev && prev !== owner) cancelWorker(prev);
+    bus.emit('playerServed');
+    return true;
   }
 
   /* ---------- klanten ---------- */
@@ -248,7 +347,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const step = new THREE.Vector3(spot === 1 ? (side ? 1.4 : -1.4) : x, 0, 1.55);
     let seat = null;
     if (Math.random() < CONFIG.customers.sitChance) {
-      seat = seats.find((se) => !se.who && Math.sign(se.p.x) === (side ? 1 : -1)) ?? seats.find((se) => !se.who) ?? null;
+      const free = seats.filter((se) => !se.who && eco.tableBuilt(state, se.ti));
+      seat = free.find((se) => Math.sign(se.p.x) === (side ? 1 : -1)) ?? free[0] ?? null;
     }
     c.p.lookAt = null;
     if (seat) {
@@ -289,6 +389,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   function tapCustomer(c) {
     if (c.state !== 'waiting') return 'no';
     if (c.tapped) return 'busy';
+    releaseManual();
     if (c.claimedBy && c.claimedBy !== owner) return 'busy';
     if (!c.claimedBy) {
       if (owner.queue.length >= CONFIG.staff.ownerQueueMax) return 'busy';
@@ -352,7 +453,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
     for (const s of [owner, ...workers]) {
       tickWait(s, dt);
-      if (s.kind === 'owner') s.p.speed = CONFIG.staff.ownerWalkSpeed * (boosted(s) ? CONFIG.tap.boostWalk : 1);
+      if (s.kind === 'owner' && s.mode !== 'manual') s.p.speed = CONFIG.staff.ownerWalkSpeed * (boosted(s) ? CONFIG.tap.boostWalk : 1);
       s.p.update(dt);
       if (boosted(s) && s.p.walking && Math.random() < dt * 12) fx.sprinkles(s.p.root.position.clone().setY(0.4), 1);
       if (s.state === 'scooping') {
@@ -364,7 +465,9 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         }
         if (s.scoopT <= 0) finishScoop(s);
       }
+      if (s.kind === 'owner' && s.mode === 'manual') continue;
       if (!s.task && (s.state === 'idle' || s.state === 'toHome')) {
+        if (s.kind === 'owner' && tryDeliverStack()) continue;
         const c = findOrder(s);
         if (c) startTask(s, c);
       }
@@ -374,6 +477,15 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   return {
     update,
     tapCustomer,
+    owner,
+    takeManual,
+    releaseManual,
+    playerDeliver,
+    setStack(api) {
+      stack = api;
+    },
+    isBoosted: () => boosted(owner),
+    customerAt: (spot) => spots[spot],
     customerHits: () => customers.map((c) => c.p.hit),
     firstOpenOrder() {
       let best = null;
