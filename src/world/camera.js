@@ -13,10 +13,10 @@ export function createCameraRig(camera, dom, points, center, { onTap, onStick })
   }
   const baseTarget = center.clone();
   const pan = new THREE.Vector2(0, 0); // x, z
-  let zoom = 1; // < 1 = dichterbij
+  let zoom = 0.74; // < 1 = dichterbij; standaard dicht op je poppetje (zoals in arcade-idle games)
   let fitDist = 30;
-  const ZOOM_MIN = 0.45,
-    ZOOM_MAX = 1.15;
+  const ZOOM_MIN = 0.42,
+    ZOOM_MAX = 1.05;
   const PAN_X = 4.5,
     PAN_Z_MIN = -3.5,
     PAN_Z_MAX = 4;
@@ -145,8 +145,9 @@ export function createCameraRig(camera, dom, points, center, { onTap, onStick })
   // camera volgt het poppetje, sterker naarmate je verder inzoomt
   const follow = new THREE.Vector2();
   function update(dt, pos) {
-    const k = THREE.MathUtils.clamp((1 - zoom) / (1 - ZOOM_MIN), 0, 1);
-    follow.set((pos.x - baseTarget.x) * k, (pos.z - baseTarget.z) * k);
+    // ingezoomd: volledig volgen; helemaal uitgezoomd: overzicht van het hele plein
+    const k = THREE.MathUtils.clamp((1 - zoom) / 0.45, 0, 1);
+    follow.set((pos.x - baseTarget.x) * k, (pos.z - 1.2 - baseTarget.z) * k);
     const a = 1 - Math.exp(-dt * 4);
     pan.x += (follow.x - pan.x) * a;
     pan.y += (follow.y - pan.y) * a;

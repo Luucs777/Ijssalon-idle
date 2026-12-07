@@ -585,3 +585,58 @@ export function buildBolle() {
     },
   };
 }
+
+/* ---------------- Personeelsruimte & kantoor (bouwplekken op het plein) ---------------- */
+
+export function buildHut(kind) {
+  const g = new THREE.Group();
+  const wall = kind === 'office' ? 0xd8f0f7 : 0xfff0c8;
+  const roof = kind === 'office' ? PAL.choc : PAL.aardbeiDark;
+  g.add(M(rbox(2.3, 1.9, 1.7, 0.12), toon(wall), 0, 0.95, -0.1));
+  // zadeldak
+  const tri = new THREE.Shape();
+  tri.moveTo(-1.15, 0);
+  tri.lineTo(1.15, 0);
+  tri.lineTo(0, 0.85);
+  tri.closePath();
+  const rg = new THREE.ExtrudeGeometry(tri, { depth: 2.0, bevelEnabled: false });
+  rg.translate(0, 0, -1.0);
+  const r = M(rg, toon(roof, { flat: true }), 0, 1.88, -0.1);
+  r.scale.set(1.12, 1, 1);
+  g.add(r);
+  // deur + raam
+  g.add(M(rbox(0.7, 1.25, 0.08, 0.05), toon(PAL.choc), -0.45, 0.62, 0.77));
+  g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(PAL.mango), -0.2, 0.62, 0.83));
+  g.add(M(rbox(0.7, 0.62, 0.08, 0.05), toon(PAL.white), 0.55, 1.15, 0.77));
+  g.add(M(rbox(0.56, 0.48, 0.06, 0.04), toon(0xbfe9f5), 0.55, 1.15, 0.8));
+  // bordje met pictogram
+  const sign = M(rbox(0.9, 0.5, 0.1, 0.08), toon(kind === 'office' ? PAL.mint : PAL.mango), 0, 2.1, 0.78);
+  g.add(sign);
+  if (kind === 'office') {
+    // stropdas-icoon: manager
+    g.add(M(new THREE.ConeGeometry(0.1, 0.3, 4), toon(PAL.aardbeiDark), 0, 2.05, 0.86));
+  } else {
+    // pet-icoon: personeel
+    g.add(M(new THREE.SphereGeometry(0.15, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(PAL.aardbei), 0, 2.02, 0.86));
+  }
+  // bankje of plantje ernaast
+  g.add(M(rbox(0.5, 0.45, 0.5, 0.08), toon(PAL.white), 1.4, 0.23, 0.45));
+  g.add(M(new THREE.IcosahedronGeometry(0.32, 0), toon(PAL.leaf, { flat: true }), 1.4, 0.7, 0.45));
+  return g;
+}
+
+/** Vieze tafel: kopje, servetje en fooi. Wordt op een terrastafel gezet. */
+export function buildTableMess() {
+  const g = new THREE.Group();
+  const cup = M(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 10), toon(PAL.white), -0.15, 0.9, 0.05);
+  g.add(cup);
+  const napkin = M(new THREE.IcosahedronGeometry(0.1, 0), toon(0xf2f2f2, { flat: true }), 0.18, 0.88, -0.12);
+  napkin.scale.set(1.3, 0.6, 1);
+  g.add(napkin);
+  const drip = M(new THREE.CylinderGeometry(0.12, 0.12, 0.01, 12), toon(0xff8fb1, { outline: false }), 0.05, 0.825, 0.18, { cast: false });
+  g.add(drip);
+  const coins = new THREE.Group();
+  for (let i = 0; i < 3; i++) coins.add(M(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 12), toon(PAL.mango, { thick: 0.002 }), 0.25, 0.84 + i * 0.032, 0.18));
+  g.add(coins);
+  return g;
+}

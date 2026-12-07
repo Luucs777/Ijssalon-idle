@@ -289,6 +289,33 @@ export function menuTexture(colors) {
   return tex(c);
 }
 
+/** Groene pijl omhoog: "hier kun je iets verbeteren". */
+export function upArrowTexture() {
+  const [c, ctx] = canvas(128, 128);
+  ctx.fillStyle = '#6FD6A8';
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.arc(64, 64, 52, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(64, 26);
+  ctx.lineTo(96, 62);
+  ctx.lineTo(76, 62);
+  ctx.lineTo(76, 98);
+  ctx.lineTo(52, 98);
+  ctx.lineTo(52, 62);
+  ctx.lineTo(32, 62);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  return tex(c);
+}
+
 export function spriteFrom(texture, height, { depthTest = false, opacity = 1 } = {}) {
   const mat = new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest, depthWrite: false, opacity });
   const s = new THREE.Sprite(mat);

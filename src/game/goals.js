@@ -1,0 +1,122 @@
+// Doelenlijst per locatie (A6). Altijd één actueel doel bovenaan; halen = beloning + volgend doel.
+// Bedragen gelden voor de eerste locatie en worden vermenigvuldigd met CONFIG.mult.
+import { CONFIG } from '../config.js';
+import { bus } from '../bus.js';
+import * as eco from './economy.js';
+
+// type, waarde(n), beloning: money (× mult), optioneel ingrediënten en sprinkels
+const TEMPLATE = [
+  { t: 'selfServe', n: 3, r: { money: 15 } },
+  { t: 'build', id: 'tafel1', r: { money: 20 } },
+  { t: 'level', f: 0, n: 3, r: { money: 25 } },
+  { t: 'build', id: 'staff', r: { money: 30 } },
+  { t: 'hire', n: 1, r: { money: 40, ing: { kers: 1 } } },
+  { t: 'serve', n: 25, r: { money: 60 } },
+  { t: 'build', id: 'flavor2', r: { money: 80, ing: { slagroom: 1 } } },
+  { t: 'sell', f: 1, n: 15, r: { money: 100 } },
+  { t: 'level', f: 0, n: 10, r: { money: 150, ing: { hagelslag: 2 } } },
+  { t: 'build', id: 'tafel2', r: { money: 150 } },
+  { t: 'clean', n: 10, r: { money: 200 } },
+  { t: 'staffUpg', id: 'speed', n: 1, r: { money: 250, ing: { karamel: 1 } } },
+  { t: 'hire', n: 2, r: { money: 300 } },
+  { t: 'build', id: 'flavor3', r: { money: 400, ing: { nootjes: 1 } } },
+  { t: 'build', id: 'office', r: { money: 500, ing: { wafeltje: 1 } } },
+  { t: 'level', f: 1, n: 10, r: { money: 700 } },
+  { t: 'sell', f: 2, n: 25, r: { money: 900, ing: { chocosaus: 1 } } },
+  { t: 'staffUpg', id: 'capacity', n: 1, r: { money: 1200 } },
+  { t: 'serve', n: 200, r: { money: 1500, ing: { munt: 1 }, sprinkles: 5 } },
+  { t: 'level', f: 2, n: 10, r: { money: 2000 } },
+  { t: 'earn', n: 20000, r: { money: 3000, ing: { honing: 1 } } },
+  { t: 'hire', n: 3, r: { money: 4000 } },
+  { t: 'level', f: 0, n: 25, r: { money: 6000, ing: { kers: 1, slagroom: 1 } } },
+  { t: 'manager', n: 2, r: { money: 8000, sprinkles: 10 } },
+];
+
+// extra doel per locatie-mechaniek (komt op plek 12)
+const MECHANIC_GOAL = {
+  heatwave: { t: 'stat', key: 'heatwaveServed', n: 20, r: { money: 250, ing: { munt: 1 } } },
+  bike: { t: 'stat', key: 'bikeOrders', n: 5, r: { money: 250, ing: { wafeltje: 1 } } },
+  vip: { t: 'stat', key: 'vipServed', n: 5, r: { money: 250, ing: { kers: 1 } } },
+  gondola: { t: 'stat', key: 'gondolaGroups', n: 3, r: { money: 250, ing: { honing: 1 } } },
+  conveyor: { t: 'stat', key: 'conveyorCones', n: 30, r: { money: 250, ing: { karamel: 1 } } },
+  rocket: { t: 'stat', key: 'rocketOrders', n: 3, r: { money: 250, ing: { hagelslag: 2 } } },
+};
+
+export function goalList() {
+  const list = TEMPLATE.slice();
+  const extra = CONFIG.loc?.mechanic && MECHANIC_GOAL[CONFIG.loc.mechanic];
+  if (extra) list.splice(12, 0, extra);
+  return list;
+}
+
+export const goalCount = () => goalList().length;
+
+/** { cur, target } voortgang van een doel */
+export function goalProgress(s, g) {
+  const m = CONFIG.mult;
+  const fid = (i) => CONFIG.flavors[i]?.id;
+  switch (g.t) {
+    case 'selfServe':
+      return { cur: s.stats.selfServed || 0, target: g.n };
+    case 'serve':
+      return { cur: s.served, target: g.n };
+    case 'sell':
+      return { cur: s.servedBy[fid(g.f)] || 0, target: g.n };
+    case 'build':
+      return { cur: eco.isBuilt(s, g.id) ? 1 : 0, target: 1 };
+    case 'level':
+      return { cur: s.flavors[fid(g.f)]?.level || 0, target: g.n };
+    case 'hire':
+      return { cur: s.workers, target: g.n };
+    case 'clean':
+      return { cur: s.cleaned, target: g.n };
+    case 'staffUpg':
+      return { cur: eco.upgLevel(s, g.id), target: g.n };
+    case 'manager':
+      return { cur: s.managerLvl, target: g.n };
+    case 'earn':
+      return { cur: s.earned, target: g.n * m };
+    case 'stat':
+      return { cur: s.stats[g.key] || 0, target: g.n };
+  }
+  return { cur: 0, target: 1 };
+}
+
+export function currentGoal(s) {
+  return goalList()[s.goal] ?? null;
+}
+
+export function goalDone(s) {
+  const g = currentGoal(s);
+  if (!g) return false;
+  const p = goalProgress(s, g);
+  return p.cur >= p.target;
+}
+
+/** Sterren van deze locatie (0-3): 1/3, 2/3 en alle doelen. */
+export function starsOf(s) {
+  const n = goalCount();
+  return s.goal >= n ? 3 : s.goal >= Math.ceil((n * 2) / 3) ? 2 : s.goal >= Math.ceil(n / 3) ? 1 : 0;
+}
+
+export function rewardOf(g) {
+  const r = g.r;
+  return { money: (r.money || 0) * CONFIG.mult, ing: r.ing || null, sprinkles: r.sprinkles || 0 };
+}
+
+/** Beloning innen en naar het volgende doel. */
+export function claimGoal(s) {
+  const g = currentGoal(s);
+  if (!g || !goalDone(s)) return null;
+  const r = rewardOf(g);
+  const starsBefore = starsOf(s);
+  s.goal++;
+  s.goalsClaimed++;
+  if (r.money) eco.earn(s, r.money, 'goal');
+  if (r.ing) for (const [k, v] of Object.entries(r.ing)) s.G.ingredients[k] = (s.G.ingredients[k] || 0) + v;
+  if (r.sprinkles) s.G.sprinkles += r.sprinkles;
+  const stars = starsOf(s);
+  bus.emit('goal', s.goal, r, stars > starsBefore ? stars : 0);
+  if (stars === 3) bus.emit('locationComplete', CONFIG.loc.id);
+  return r;
+}
