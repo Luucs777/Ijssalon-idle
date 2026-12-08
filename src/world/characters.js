@@ -1,6 +1,42 @@
 // Poppetjes in code: klanten, medewerkers en de eigenaar. Simpele lopen-, schep- en zit-animaties.
 import * as THREE from 'three';
-import { PAL, toon } from './materials.js';
+import { PAL, toon, texturedToon } from './materials.js';
+
+/* ---- stofpatronen (canvas): strepen, bloemen, ruit, stippen ---- */
+const patternCache = new Map();
+function patternMat(kind, a, b) {
+  const key = kind + a + b;
+  if (patternCache.has(key)) return patternCache.get(key);
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  x.fillStyle = hex(a);
+  x.fillRect(0, 0, 128, 128);
+  x.fillStyle = hex(b);
+  if (kind === 'stripes') for (let y = 0; y < 128; y += 32) x.fillRect(0, y, 128, 14);
+  else if (kind === 'check') {
+    x.globalAlpha = 0.55;
+    for (let i = 0; i < 128; i += 32) (x.fillRect(i, 0, 14, 128), x.fillRect(0, i, 128, 14));
+  } else if (kind === 'dots') for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) (x.beginPath(), x.arc(16 + i * 32 + (j % 2) * 16, 16 + j * 32, 6, 0, 7), x.fill());
+  else if (kind === 'floral')
+    for (let i = 0; i < 6; i++) {
+      const cx = (i * 47) % 128,
+        cy = (i * 71) % 128;
+      for (let k = 0; k < 5; k++) (x.beginPath(), x.arc(cx + Math.cos(k * 1.26) * 9, cy + Math.sin(k * 1.26) * 9, 6, 0, 7), x.fill());
+      x.fillStyle = '#f2d36b';
+      x.beginPath();
+      x.arc(cx, cy, 4, 0, 7);
+      x.fill();
+      x.fillStyle = hex(b);
+    }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(2, 1);
+  const m = texturedToon(t);
+  patternCache.set(key, m);
+  return m;
+}
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -73,7 +109,7 @@ export class Person {
       const knee = new THREE.Group();
       knee.position.y = -0.4;
       hip.add(knee);
-      const shin = capsule(0.076, 0.24, o.skirt ? o.skin : o.bottom);
+      const shin = capsule(0.076, 0.24, o.skirt || o.shorts ? o.skin : o.bottom);
       shin.position.y = -0.17;
       knee.add(shin);
       const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.11, 3, 8), toon(o.shoes));
@@ -104,7 +140,7 @@ export class Person {
       sk.castShadow = true;
       torso.add(sk);
     }
-    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.24, 4, 12), toon(o.top));
+    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.24, 4, 12), o.pattern ? patternMat(o.pattern, o.top, o.pattern2 ?? 0xffffff) : toon(o.top));
     chest.scale.set(1.08, 1, 0.78);
     chest.position.y = 0.3;
     chest.castShadow = true;
@@ -184,6 +220,7 @@ export class Person {
       if (this.hairObj) this.hairObj.userData.top?.forEach((m) => (m.visible = kind === 'beret' || kind === 'sunhat'));
     };
     if (o.hat) this.addHat(o.hat, o.hatColor);
+    for (const acc of o.extras ?? []) addExtra(this, acc, o);
 
     // tikvlak (onzichtbaar, groter dan het poppetje)
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
@@ -386,6 +423,16 @@ function makeHair(style, color) {
   } else if (style === 'pony') {
     add(new THREE.SphereGeometry(0.05, 10, 8), 0, 0.06, -0.16, 1, 1, 1, true);
     add(new THREE.CapsuleGeometry(0.04, 0.16, 3, 8), 0, -0.07, -0.17);
+  } else if (style === 'mohawk') {
+    top.forEach((m) => (m.visible = false));
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.13, 6), mat);
+      sp.position.set(0, 0.15 - Math.abs(i - 2.5) * 0.012, 0.1 - i * 0.045);
+      sp.rotation.x = -0.3 + i * 0.12;
+      g.add(sp);
+    }
+  } else if (style === 'afro') {
+    add(new THREE.SphereGeometry(0.21, 14, 10), 0, 0.06, -0.03, 1, 0.95, 1, true);
   } else if (style === 'curly') {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
@@ -439,6 +486,21 @@ function makeHat(kind, color) {
   } else if (kind === 'helmet') {
     g.add(part(new THREE.SphereGeometry(0.31, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? 0x7ec8e3, 0, -0.04, 0));
     g.add(part(new THREE.BoxGeometry(0.5, 0.05, 0.1), 0xffffff, 0, 0.08, 0.26));
+  } else if (kind === 'bucket') {
+    g.add(part(new THREE.CylinderGeometry(0.24, 0.3, 0.22, 16), color ?? 0xd8c7a8, 0, 0.06, 0));
+    g.add(part(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 18), color ?? 0xd8c7a8, 0, -0.04, 0));
+  } else if (kind === 'beanie') {
+    const b = part(new THREE.SphereGeometry(0.3, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? 0xc4705a, 0, -0.04, 0);
+    b.scale.y = 1.25;
+    g.add(b);
+    g.add(part(new THREE.CylinderGeometry(0.305, 0.305, 0.08, 16), color ?? 0xc4705a, 0, -0.02, 0));
+  } else if (kind === 'tophat') {
+    g.add(part(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 18), 0x222226, 0, 0, 0));
+    g.add(part(new THREE.CylinderGeometry(0.24, 0.24, 0.55, 16), 0x222226, 0, 0.28, 0));
+    g.add(part(new THREE.CylinderGeometry(0.245, 0.245, 0.08, 16), 0x8b2c3a, 0, 0.08, 0));
+  } else if (kind === 'sailor') {
+    g.add(part(new THREE.CylinderGeometry(0.3, 0.28, 0.14, 16), PAL.white, 0, 0.05, 0));
+    g.add(part(new THREE.CylinderGeometry(0.29, 0.29, 0.05, 16), 0x2f3e55, 0, 0.0, 0));
   } else if (kind === 'cap') {
     g.add(part(new THREE.SphereGeometry(0.29, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? PAL.aardbei, 0, 0, 0));
     g.add(part(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 14, 1, false, -Math.PI / 2, Math.PI), color ?? PAL.aardbei, 0, 0.02, 0.2));
@@ -446,7 +508,81 @@ function makeHat(kind, color) {
   return g;
 }
 
-export function makeCustomer() {
+/** Accessoires: bril, zonnebril, das, strik, snor, baard, sjaal, rugzak, camera, hoofdband, handtas, koffertje. */
+function addExtra(pp, kind, o) {
+  const head = pp.head,
+    torso = pp.torso;
+  const dark = toon(0x2a2422);
+  const mk = (geo, mat, x, y, z, parent) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  };
+  if (kind === 'glasses' || kind === 'sunglasses') {
+    const mat = kind === 'sunglasses' ? dark : toon(0x3a2e28);
+    for (const sx of [-1, 1]) {
+      const r = mk(new THREE.TorusGeometry(0.034, 0.008, 6, 14), mat, sx * 0.052, 0.012, 0.142, head);
+      if (kind === 'sunglasses') mk(new THREE.CircleGeometry(0.033, 12), dark, sx * 0.052, 0.012, 0.143, head);
+      void r;
+    }
+    mk(new THREE.BoxGeometry(0.04, 0.008, 0.008), mat, 0, 0.018, 0.145, head);
+  } else if (kind === 'tie' || kind === 'bowtie') {
+    const col = toon(o.tieColor ?? 0x8b2c3a);
+    if (kind === 'tie') {
+      const t = mk(new THREE.BoxGeometry(0.05, 0.26, 0.015), col, 0, 0.36, 0.15, torso);
+      t.rotation.x = 0.08;
+    } else for (const sx of [-1, 1]) mk(new THREE.ConeGeometry(0.035, 0.06, 4), col, sx * 0.03, 0.52, 0.14, torso).rotation.z = (sx * Math.PI) / 2;
+  } else if (kind === 'mustache') {
+    const m = mk(new THREE.CapsuleGeometry(0.018, 0.07, 3, 6), toon(o.hair), 0, -0.05, 0.145, head);
+    m.rotation.z = Math.PI / 2;
+  } else if (kind === 'beard') {
+    const b = mk(new THREE.SphereGeometry(0.11, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55), toon(o.hair), 0, -0.02, 0.03, head);
+    b.scale.set(1.05, 1.1, 1.1);
+  } else if (kind === 'scarf') {
+    const s = mk(new THREE.TorusGeometry(0.1, 0.04, 8, 16), toon(o.scarfColor ?? 0xb8433a), 0, 0.6, 0, torso);
+    s.rotation.x = Math.PI / 2;
+    mk(new THREE.BoxGeometry(0.07, 0.2, 0.03), toon(o.scarfColor ?? 0xb8433a), 0.07, 0.48, 0.14, torso);
+  } else if (kind === 'backpack') {
+    mk(new THREE.BoxGeometry(0.28, 0.32, 0.12), toon(o.bagColor ?? 0x5d6b52), 0, 0.3, -0.17, torso);
+  } else if (kind === 'camera') {
+    mk(new THREE.BoxGeometry(0.12, 0.08, 0.06), dark, 0, 0.24, 0.17, torso);
+    mk(new THREE.CylinderGeometry(0.025, 0.025, 0.04, 10), toon(0x8c8a86), 0, 0.24, 0.21, torso).rotation.x = Math.PI / 2;
+  } else if (kind === 'headband') {
+    const h = mk(new THREE.TorusGeometry(0.152, 0.02, 6, 20), toon(o.bandColor ?? 0xc4705a), 0, 0.06, 0, head);
+    h.rotation.x = Math.PI / 2;
+  } else if (kind === 'handbag' || kind === 'briefcase') {
+    const bag = new THREE.Group();
+    bag.position.set(0, -0.3, 0);
+    pp.armL.elbow.add(bag);
+    if (kind === 'handbag') mk(new THREE.BoxGeometry(0.16, 0.12, 0.07), toon(o.bagColor ?? 0x6b4a36), 0, -0.07, 0, bag);
+    else mk(new THREE.BoxGeometry(0.26, 0.18, 0.07), toon(0x3a2e28), 0, -0.1, 0, bag);
+  }
+}
+
+// rustig grappige outfits: zo'n 1 op de 5 gasten draagt er een
+const FUN_OUTFITS = [
+  { name: 'toerist', pattern: 'floral', top: 0x6f8fa6, pattern2: 0xe9b4a8, bottom: 0xb9ac93, shorts: true, hat: 'bucket', hatColor: 0xd8c7a8, extras: ['camera', 'sunglasses', 'backpack'] },
+  { name: 'zakenman', top: 0x2f3e55, sleeveLong: true, bottom: 0x2f3e55, shoes: 0x2e2a28, hairStyle: 'side', extras: ['tie', 'glasses', 'briefcase'], skirt: false },
+  { name: 'jogger', top: 0xb8c96a, bottom: 0x2e2e33, shorts: true, shoes: 0xe9e2d6, extras: ['headband'], bandColor: 0xc4705a, skirt: false },
+  { name: 'kunstenaar', pattern: 'stripes', top: 0xf3ece0, pattern2: 0x2f3e55, bottom: 0x2e2e33, hat: 'beret', extras: ['mustache', 'scarf'], scarfColor: 0xb8433a, skirt: false },
+  { name: 'oma', top: 0x9b8aa8, sleeveLong: true, bottom: 0x6c7a8c, hair: 0xc9c6c0, hairStyle: 'bun', extras: ['glasses', 'handbag'], bagColor: 0x8b2c3a },
+  { name: 'punk', top: 0x2e2e33, bottom: 0x2e2e33, hair: 0xc4708a, hairStyle: 'mohawk', extras: ['sunglasses'], skirt: false },
+  { name: 'wielrenner', pattern: 'stripes', top: 0xc99a42, pattern2: 0x2f3e55, bottom: 0x2e2e33, shorts: true, hat: 'helmet', hatColor: 0xe9e2d6, extras: ['sunglasses'], skirt: false },
+  { name: 'regenjas', top: 0xe3b93f, sleeveLong: true, bottom: 0x3d4452, hat: 'bucket', hatColor: 0xe3b93f, shoes: 0x2f3e55 },
+  { name: 'hipster', pattern: 'check', top: 0xb8433a, pattern2: 0x2e2e33, sleeveLong: true, bottom: 0x3d4452, hat: 'beanie', hatColor: 0x5d6b52, extras: ['beard', 'glasses'], skirt: false },
+  { name: 'goochelaar', top: 0x2e2e33, sleeveLong: true, bottom: 0x2e2e33, hat: 'tophat', extras: ['bowtie', 'mustache'], tieColor: 0x8b2c3a, skirt: false },
+  { name: 'surfer', pattern: 'floral', top: 0xc4705a, pattern2: 0xf3ece0, bottom: 0x6f8fa6, shorts: true, hair: 0xd9c7a3, hairStyle: 'long', extras: ['sunglasses'], skirt: false },
+  { name: 'matroos', pattern: 'stripes', top: 0xf3ece0, pattern2: 0x2f3e55, bottom: 0x2f3e55, hat: 'sailor', extras: ['scarf'], scarfColor: 0x2f3e55, skirt: false },
+];
+
+const FUN_TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fun');
+export function makeCustomer(funChance = FUN_TEST ? 1 : 0.2) {
+  if (Math.random() < funChance) {
+    const f = FUN_OUTFITS[Math.floor(Math.random() * FUN_OUTFITS.length)];
+    return new Person({ ...f, extras: [...(f.extras ?? [])] });
+  }
   return new Person({});
 }
 
