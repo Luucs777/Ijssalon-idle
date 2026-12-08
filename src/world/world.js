@@ -19,6 +19,7 @@ import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
 import { buildHall, buildLot, buildIndoorTable } from './hall.js';
+import { createOddities } from './oddities.js';
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
@@ -154,6 +155,7 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   const specials = createSpecials({ scene, overlay, state, sim, fx, audio, hud, player, sun });
   sim.hooks.weather = () => specials.weather;
+  const oddities = createOddities({ scene, overlay, state, sim, fx, audio, hud, toScreen: (p) => toScreen(p) });
   const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather: () => specials.weather });
 
   bus.on('built', (id) => {
@@ -280,6 +282,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...builds.hits(),
       ...specials.hits(),
       ...street.boardHit(),
+      ...oddities.hits(),
       ...(hall.visible ? [barHit] : []),
       ...vitrines.map((v) => v.hit),
       ...Object.values(huts)
@@ -287,7 +290,7 @@ export function createWorld(canvas, state, { audio, hud }) {
         .map((h) => h.children.find((c) => c.userData.tap)),
     ];
   }
-  const PRIORITY = { menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const PRIORITY = { odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -342,6 +345,8 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'odd') {
+      oddities.tap();
     } else if (tap.type === 'menu') {
       audio.play('tap');
       hud.openMenu();
@@ -498,6 +503,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     player.update(dt);
     specials.update(dt);
     street.update(dt);
+    oddities.update(dt);
     fx.update(dt);
   }
   function update(dt) {
@@ -517,7 +523,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { V3: THREE.Vector3, specials, street, rig, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, specials, street, rig, oddities, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

@@ -141,7 +141,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
 
   function decide(w) {
     w.decided = true;
-    const a = eco.attraction(state, getWeather());
+    const a = Math.min(0.95, eco.attraction(state, getWeather()) * (sim.hooks.attractMult?.() ?? 1));
     if (Math.random() > a) return;
     // wil binnenkomen
     const side = w.p.root.position.x < 0 ? 0 : 1;
@@ -226,7 +226,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
   return {
     update,
     boardHit: () => (board.visible ? [board.userData.hit] : []),
-    attraction: () => eco.attraction(state, getWeather()),
+    attraction: () => Math.min(0.95, eco.attraction(state, getWeather()) * (sim.hooks.attractMult?.() ?? 1)),
   };
 }
 

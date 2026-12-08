@@ -1000,6 +1000,9 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     get customers() {
       return customers;
     },
+    get seats() {
+      return seats;
+    },
     get time() {
       return time;
     },
