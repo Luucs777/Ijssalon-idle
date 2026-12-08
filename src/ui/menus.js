@@ -14,6 +14,10 @@ import { COSMETICS, owns, equipped, buyCosmetic, equip } from '../game/cosmetics
 import { activeEvents, daysLeft } from '../game/events.js';
 import * as eco from '../game/economy.js';
 import { money } from '../i18n.js';
+import * as store from '../game/store.js';
+
+const CHEST_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="16" width="28" height="18" rx="3" fill="#B08A5C" stroke="#2F2A26" stroke-width="2.5"/><path d="M6 18a14 8 0 0 1 28 0" fill="#C99A42" stroke="#2F2A26" stroke-width="2.5"/><rect x="17" y="20" width="6" height="7" rx="1" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2"/></svg>`;
+const NOADS_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20" rx="4" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2.5"/><path d="M17 15v10l8-5z" fill="#2F2A26"/><path d="M8 32 32 8" stroke="#CF7A62" stroke-width="3.5" stroke-linecap="round"/></svg>`;
 
 // pictogrammen per locatie (eigen tekeningen)
 export const LOC_ICON = {
@@ -297,6 +301,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
           if (on) btn = `<span class="row-done">${t('wardrobe.on')}</span>`;
           else if (own) btn = `<button class="row-buy can" data-eq="${c.id}">${t('wardrobe.wear')}</button>`;
           else if (c.event) btn = `<span class="row-done small">${t('wardrobe.event', { ev: t('loc.event:' + c.event) })}</span>`;
+          else if (c.source) btn = `<span class="row-done small">${t('wardrobe.source.' + c.source)}</span>`;
           else btn = `<button class="row-buy ${G.sprinkles >= c.price ? 'can' : ''}" data-buy="${c.id}">${c.price} ${ICON.sprinkle}</button>`;
           return `<div class="row"><span class="row-ic cos" style="background:${sw}">${slot === 'hat' ? ICON.person : ''}</span><span class="row-txt"><b>${t('cos.' + c.id)}</b></span>${btn}</div>`;
         })
@@ -329,54 +334,135 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     hud.openSheet({ kind: 'shop', render: renderShop });
   }
   function renderShop(body, api) {
-    const G = root.G;
+    const G = store.ensureStore(root.G);
     api.$('sheet-title').textContent = t('shop.title');
     api.$('sheet-sub').textContent = t('shop.sub');
-    api.$('sheet-swatch').style.background = '#DFF8FF';
+    api.$('sheet-swatch').style.background = '#E9E0D2';
     api.$('sheet-swatch').innerHTML = NAV_ICON.shop;
     api.$('sheet-buy').hidden = true;
     const mins = (ms) => Math.ceil(Math.max(0, ms) / 60000);
-    const turboLeft = (G.turboUntil || 0) - Date.now();
-    const free = [
-      { id: 'turbo', ready: meta.turboReady(G), wait: mins((G.turboReadyAt || 0) - Date.now()), sub: turboLeft > 0 ? t('shop.turboOn', { m: mins(turboLeft) }) : t('shop.turboSub') },
-      { id: 'freeUpgrade', ready: meta.freeUpgradeReady(G), wait: mins((G.freeUpgradeAt || 0) - Date.now()), sub: t('shop.freeUpgradeSub') },
-    ]
-      .map((f) => `<div class="row"><span class="row-ic">${f.id === 'turbo' ? ICON.boot : ICON.stack}</span><span class="row-txt"><b>${t('shop.' + f.id)}</b><small>${f.sub}</small></span>${
-        f.ready ? `<button class="row-buy can" data-free="${f.id}">${t('shop.free')}</button>` : `<span class="row-done small">${t('shop.wait', { m: f.wait })}</span>`
-      }</div>`)
-      .join('');
-    const IAP = [
-      { id: 'starter', price: '€ 2,99' },
-      { id: 'double', price: '€ 4,99' },
-      { id: 'noads', price: '€ 3,99' },
-      { id: 'sprinkles1', price: '€ 1,99' },
-      { id: 'sprinkles2', price: '€ 4,99' },
-      { id: 'sprinkles3', price: '€ 9,99' },
-    ]
-      .map((p) => `<div class="row iap"><span class="row-ic">${p.id.startsWith('sprinkles') ? ICON.sprinkle : ICON.star(true)}</span><span class="row-txt"><b>${t('iap.' + p.id)}</b><small>${t('iap.' + p.id + '.sub')}</small></span><button class="row-buy" disabled>${p.price}</button></div>`)
-      .join('');
-    body.innerHTML = `<h3 class="sub-h">${t('shop.freeTitle')}</h3><p class="sheet-text small">${t('shop.freeText')}</p><div class="rows">${free}</div>
-      <h3 class="sub-h">${t('shop.iapTitle')}</h3><p class="sheet-text small">${t('shop.iapText')}</p><div class="rows">${IAP}</div>`;
-    body.querySelectorAll('[data-free]').forEach((b) =>
+    const hm = (ms) => {
+      const m = mins(ms);
+      return m >= 60 ? t('shop.hm', { h: Math.floor(m / 60), m: m % 60 }) : t('shop.min', { m });
+    };
+    const adBtn = (kind, act) =>
+      store.adsLeft(G, kind) > 0
+        ? `<button class="row-buy can ad" data-ad="${act}">${store.noAds(G) ? t('shop.free') : '▶ ' + t('shop.watch')}</button>`
+        : `<span class="row-done small">${t('shop.tomorrow')}</span>`;
+    const boost = store.boostLeft(G);
+    const chestReady = store.chestReady(G);
+    const free = `
+      <div class="row"><span class="row-ic">${ICON.boot}</span><span class="row-txt"><b>${t('shop.boost')}</b><small>${boost > 0 ? t('shop.boostOn', { t: hm(boost) }) : t('shop.boostSub')}</small></span>${boost >= store.BOOST_MAX - 60000 ? `<span class="row-done small">${t('shop.full')}</span>` : adBtn('boost', 'boost')}</div>
+      <div class="row"><span class="row-ic">${CHEST_ICON}</span><span class="row-txt"><b>${t('shop.chest')}</b><small>${chestReady ? t('shop.chestReady') : t('shop.chestNext', { t: hm(G.chestAt - Date.now()) })}</small></span>${chestReady ? `<button class="row-buy can" data-chest="free">${t('shop.open')}</button>` : adBtn('chest', 'chest')}</div>
+      <div class="row"><span class="row-ic">${ICON.stack}</span><span class="row-txt"><b>${t('shop.freeUpgrade')}</b><small>${t('shop.freeUpgradeSub')}</small></span>${adBtn('upgrade', 'upgrade')}</div>`;
+    const tier = store.passTier(G);
+    const into = G.pass.xp % store.PASS_XP;
+    const passCard = `<button class="pass-card" data-pass>
+        <span class="pass-top"><b>${t('pass.title')}</b><small>${t('pass.ends', { d: Math.ceil((G.pass.ends - Date.now()) / 86400000) })}</small></span>
+        <span class="pass-bar"><i style="width:${tier >= store.PASS_TIERS ? 100 : (into / store.PASS_XP) * 100}%"></i></span>
+        <span class="pass-bottom"><span>${t('pass.tier', { n: Math.min(tier, store.PASS_TIERS), max: store.PASS_TIERS })}</span><span>${store.passHasSomething(G) ? t('pass.claimNow') : G.pass.premium ? t('pass.premiumOn') : t('pass.view')}</span></span>
+      </button>`;
+    const offer = (id) => {
+      const p = store.PRODUCTS.find((x) => x.id === id);
+      const owned = p.once && G.bought[id];
+      return `<div class="row iap ${id === 'starter' ? 'highlight' : ''}"><span class="row-ic">${id.startsWith('sprinkles') ? ICON.sprinkle : id === 'noads' ? NOADS_ICON : ICON.star(true)}</span><span class="row-txt"><b>${t('iap.' + id)}</b><small>${t('iap.' + id + '.sub')}</small></span>${
+        owned ? `<span class="row-done small">${t('shop.owned')}</span>` : `<button class="row-buy can" data-iap="${id}">${p.price}</button>`
+      }</div>`;
+    };
+    body.innerHTML = `<h3 class="sub-h">${t('shop.freeTitle')}</h3><div class="rows">${free}</div>
+      <h3 class="sub-h">${t('pass.title')}</h3>${passCard}
+      <h3 class="sub-h">${t('shop.offers')}</h3><div class="rows">${offer('starter')}${offer('noads')}</div>
+      <h3 class="sub-h">${t('shop.sprinkles')}</h3><div class="rows">${offer('sprinkles1')}${offer('sprinkles2')}${offer('sprinkles3')}</div>
+      <p class="sheet-text small test-note">${t('shop.testNote')}</p>`;
+    const rerender = () => renderShop(body, api);
+    body.querySelectorAll('[data-ad]').forEach((b) =>
       b.addEventListener('click', () => {
-        if (b.dataset.free === 'turbo') {
-          if (meta.startTurbo(G)) {
-            audio.play('hire');
-            hud.toast(t('shop.turboStarted'));
+        const act = b.dataset.ad;
+        hud.watchAd(act, () => {
+          if (act === 'boost') {
+            store.addBoost(G);
+            hud.toast(t('shop.boostStarted'));
+          } else if (act === 'chest') {
+            const r = store.openChest(G, state, { free: false });
+            hud.toast(t('shop.chestGot', { s: r.sprinkles, m: money(r.money) }));
+          } else {
+            const ids = eco.unlockedFlavors(state).filter((id) => !eco.isMaxLevel(state, id));
+            ids.sort((a, b2) => eco.upgradeCost(state, a) - eco.upgradeCost(state, b2));
+            if (ids[0] && eco.freeUpgrade(state, ids[0])) hud.toast(t('shop.freeUpgradeDone', { flavor: t('flavor.' + ids[0]) }));
           }
-        } else {
-          // gratis upgrade: goedkoopste vitrine 1 niveau omhoog
-          const ids = eco.unlockedFlavors(state).filter((id) => !eco.isMaxLevel(state, id));
-          ids.sort((a, b2) => eco.upgradeCost(state, a) - eco.upgradeCost(state, b2));
-          if (ids[0] && eco.freeUpgrade(state, ids[0])) {
-            G.freeUpgradeAt = Date.now() + meta.FREE_UPGRADE_COOLDOWN * 1000;
-            audio.play('upgrade');
-            hud.toast(t('shop.freeUpgradeDone', { flavor: t('flavor.' + ids[0]) }));
-          }
-        }
-        renderShop(body, api);
+          audio.play('hire');
+          rerender();
+        });
       }),
     );
+    body.querySelector('[data-chest]')?.addEventListener('click', () => {
+      const r = store.openChest(G, state);
+      audio.play('hire');
+      hud.toast(t('shop.chestGot', { s: r.sprinkles, m: money(r.money) }));
+      rerender();
+    });
+    body.querySelectorAll('[data-iap]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (store.testPurchase(G, state, b.dataset.iap)) {
+          audio.play('upgrade');
+          hud.toast(t('shop.thanks'));
+          rerender();
+        }
+      }),
+    );
+    body.querySelector('[data-pass]')?.addEventListener('click', () => {
+      audio.play('tap');
+      hud.openSheet({ kind: 'pass', render: renderPass });
+    });
+  }
+
+  function rewardLabel(r) {
+    if (r.sprinkles) return `${r.sprinkles} ${ICON.sprinkle}`;
+    if (r.boost) return t('pass.r.boost');
+    if (r.chest) return t('pass.r.chest');
+    if (r.money) return t('pass.r.money');
+    if (r.cosmetic) return t('cos.' + r.cosmetic);
+    return '';
+  }
+  function renderPass(body, api) {
+    const G = store.ensureStore(root.G);
+    api.$('sheet-title').textContent = t('pass.title');
+    api.$('sheet-sub').textContent = t('pass.sub', { d: Math.ceil((G.pass.ends - Date.now()) / 86400000) });
+    api.$('sheet-swatch').style.background = '#2F2A26';
+    api.$('sheet-swatch').innerHTML = ICON.star(true);
+    api.$('sheet-buy').hidden = true;
+    const tier = store.passTier(G);
+    const rows = Array.from({ length: store.PASS_TIERS }, (_, i) => {
+      const cell = (premium) => {
+        const r = store.passReward(i, premium);
+        const got = G.pass.claimed[(premium ? 'p' : 'f') + i];
+        const can = store.passClaimable(G, i, premium);
+        const locked = premium && !G.pass.premium;
+        return `<button class="pass-cell ${premium ? 'prem' : ''} ${got ? 'got' : ''} ${can ? 'can' : ''} ${locked ? 'locked' : ''}" ${can ? `data-claim="${i}:${premium ? 1 : 0}"` : 'disabled'}>${got ? '✓ ' : ''}${rewardLabel(r)}</button>`;
+      };
+      return `<div class="pass-row ${i < tier ? 'reached' : ''}"><span class="pass-n">${i + 1}</span>${cell(false)}${cell(true)}</div>`;
+    }).join('');
+    body.innerHTML = `<p class="sheet-text">${t('pass.text')}</p>
+      ${G.pass.premium ? '' : `<button class="buy can" data-iap="pass"><span>${t('pass.buy')}</span><b>${store.PRODUCTS.find((p) => p.id === 'pass').price}</b></button>`}
+      <div class="pass-head"><span></span><b>${t('pass.free')}</b><b>${t('pass.premium')}</b></div>
+      <div class="pass-list">${rows}</div>
+      <p class="sheet-text small test-note">${t('shop.testNote')}</p>`;
+    body.querySelectorAll('[data-claim]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const [i, p] = b.dataset.claim.split(':');
+        if (store.claimPass(G, state, +i, p === '1')) {
+          audio.play('upgrade');
+          renderPass(body, api);
+        }
+      }),
+    );
+    body.querySelector('[data-iap="pass"]')?.addEventListener('click', () => {
+      if (store.testPurchase(G, state, 'pass')) {
+        audio.play('hire');
+        hud.toast(t('pass.thanks'));
+        renderPass(body, api);
+      }
+    });
   }
   addNav('shop', NAV_ICON.shop, t('shop.title'), openShop);
 
@@ -391,7 +477,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     }));
     dot('lab', RECIPES.some((r) => meta.canMake(root.G, r.id)));
     dot('daily', daily.dailyHasSomething(state));
-    dot('shop', meta.turboReady(root.G) || meta.freeUpgradeReady(root.G));
+    dot('shop', store.chestReady(root.G) || store.passHasSomething(root.G));
   }
   refreshDots();
   bus.on('starShop', refreshDots);

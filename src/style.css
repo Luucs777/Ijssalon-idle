@@ -1804,7 +1804,7 @@ body::after {
   margin: 0 auto;
   width: max-content;
   transform: none;
-  top: calc(var(--safe-t) + 112px);
+  top: calc(var(--safe-t) + 150px);
   padding: 0 8px 2px;
   border-width: 2.5px;
 }
@@ -2092,4 +2092,158 @@ body::after {
   right: 0;
   margin: 0 auto;
   transform: none;
+}
+
+/* ================= winkel, IJspas en nep-filmpje ================= */
+.row.iap.highlight {
+  border-color: #c99a42 !important;
+  background: #fbf3e2;
+}
+.row-buy.ad {
+  background: #8fb5a6;
+  color: #fff;
+}
+.test-note {
+  margin-top: 14px;
+  opacity: 0.65;
+}
+.pass-card {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 0;
+  background: linear-gradient(135deg, #2f2a26, #46566e);
+  color: #f5eee3;
+  text-align: left;
+  box-shadow: 0 2px 10px rgba(30, 22, 16, 0.2);
+}
+.pass-top,
+.pass-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.85rem;
+}
+.pass-top b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.3rem;
+}
+.pass-bar {
+  height: 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.pass-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c9973b, #e0b862);
+}
+.pass-head,
+.pass-row {
+  display: grid;
+  grid-template-columns: 30px 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+}
+.pass-head {
+  margin: 10px 0 4px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.pass-list {
+  display: grid;
+  gap: 5px;
+}
+.pass-n {
+  font-weight: 700;
+  text-align: center;
+  opacity: 0.5;
+}
+.pass-row.reached .pass-n {
+  opacity: 1;
+}
+.pass-cell {
+  border: 1.5px solid #d9cfbf;
+  border-radius: 10px;
+  background: #fff;
+  padding: 7px 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 36px;
+  color: var(--choc);
+}
+.pass-cell svg {
+  width: 16px;
+  height: 16px;
+}
+.pass-cell.prem {
+  background: #f1ece3;
+}
+.pass-cell.can {
+  border-color: #c99a42;
+  background: #fbf0d8;
+  animation: nextPulse 1.4s ease-in-out infinite;
+}
+.pass-cell.got {
+  opacity: 0.45;
+}
+.pass-cell.locked {
+  opacity: 0.55;
+}
+.ad-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(20, 16, 14, 0.88);
+  display: grid;
+  place-items: center;
+  color: #f5eee3;
+}
+.ad-box {
+  width: min(86vw, 340px);
+  text-align: center;
+  display: grid;
+  gap: 8px;
+}
+.ad-box small {
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  opacity: 0.6;
+}
+.ad-box b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.4rem;
+}
+.ad-count {
+  font-size: 3rem;
+  font-weight: 700;
+}
+.ad-box p {
+  opacity: 0.75;
+  font-size: 0.9rem;
+}
+.row.iap .row-buy.can {
+  opacity: 1;
+  background: var(--choc);
+  color: #f5eee3;
+  border-color: var(--choc);
+}
+/* ×2-timer onder het geld, niet over de sprinkels */
+.turbo {
+  top: calc(var(--safe-t) + 112px);
+  right: auto;
+  left: calc(max(12px, var(--safe-l)) + 96px);
+  font-size: 0.85rem;
+  border-width: 1.5px;
+  box-shadow: 0 2px 8px rgba(30, 22, 16, 0.18);
 }

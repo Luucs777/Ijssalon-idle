@@ -75,6 +75,7 @@ export function bonus(s, kind) {
   if (star && kind !== 'offline') b += starLevel(G, star.id) * star.per;
   for (const r of RECIPES) if (G?.recipes?.[r.id]) b += r.bonus[kind] || 0;
   if (kind === 'customers') b += (s.rep || 0) * 0.004;
+  if (kind === 'price' && G?.perks?.starter) b += 0.5; // startpakket: blijvend +50% winst
   return b;
 }
 export const turboOn = (s) => (s.G?.turboUntil || 0) > Date.now();

@@ -1,0 +1,38 @@
+// Speeltest: winkel (filmpje-boost, kist, startpakket) en IJspas.
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+  p.on('pageerror', (e) => console.log('PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
+  await p.goto('http://localhost:4173/?debug&reset&all');
+  await p.waitForFunction(() => window.__game, null, { timeout: 60000 });
+  await p.waitForTimeout(1500);
+  await p.evaluate(() => document.querySelector('.manager')?.click());
+  const G = () => p.evaluate(() => { const g = window.__game; return { money: Math.round(g.state.money), spr: g.root.G.sprinkles, turbo: Math.round(((g.root.G.turboUntil || 0) - Date.now()) / 60000), perks: g.root.G.perks, xp: g.root.G.pass?.xp, premium: g.root.G.pass?.premium, price: g.eco.priceOf(g.state, Object.keys(g.state.flavors)[0]) }; });
+  console.log('start', JSON.stringify(await G()));
+  await p.evaluate(() => document.querySelectorAll('#nav button')[4].click());
+  await p.waitForTimeout(700);
+  await p.screenshot({ path: 'screens/shop.png' });
+  await p.evaluate(() => document.querySelector('[data-ad="boost"]').click());
+  await p.waitForTimeout(800);
+  await p.screenshot({ path: 'screens/shop-ad.png' });
+  await p.waitForTimeout(2600);
+  console.log('after ad boost', JSON.stringify(await G()));
+  await p.evaluate(() => document.querySelector('[data-chest]')?.click());
+  await p.waitForTimeout(400);
+  console.log('after chest', JSON.stringify(await G()));
+  await p.evaluate(() => document.querySelector('[data-iap="starter"]').click());
+  await p.waitForTimeout(400);
+  console.log('after starter', JSON.stringify(await G()));
+  await p.evaluate(() => { window.__game.root.G.pass.xp = 450; });
+  await p.evaluate(() => document.querySelector('[data-pass]').click());
+  await p.waitForTimeout(700);
+  await p.screenshot({ path: 'screens/pass.png' });
+  await p.evaluate(() => document.querySelector('[data-iap="pass"]').click());
+  await p.waitForTimeout(300);
+  const n = await p.evaluate(() => { let k = 0; for (const b of document.querySelectorAll('[data-claim]')) { b.click(); k++; } return k; });
+  await p.waitForTimeout(300);
+  console.log('claimed buttons', n, JSON.stringify(await G()));
+  await p.screenshot({ path: 'screens/pass2.png' });
+  await b.close();
+})();

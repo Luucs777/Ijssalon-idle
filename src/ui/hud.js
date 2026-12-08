@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
 import * as goals from '../game/goals.js';
+import * as store from '../game/store.js';
 import { bus } from '../bus.js';
 import { t, money, short } from '../i18n.js';
 import { INGREDIENTS } from '../game/metadata.js';
@@ -620,8 +621,38 @@ export function createHud(state, audio) {
       audio.play('cash');
       m.close();
     };
-    $('wb-double').addEventListener('click', () => claim(2));
+    $('wb-double').addEventListener('click', () => watchAd('offline', () => claim(2)));
     $('wb-claim').addEventListener('click', () => claim(1));
+  }
+
+  /* ---------------- reclamefilmpje (plaatshouder) ---------------- */
+  // In de app komt hier een echte beloningsvideo (AdMob). Met "geen reclame" krijg je de beloning direct.
+  function watchAd(kind, onReward) {
+    store.ensureStore(state.G);
+    if (store.adsLeft(state.G, kind) <= 0) {
+      toast(t('ad.limit'));
+      return false;
+    }
+    store.countAd(state.G, kind);
+    if (store.noAds(state.G)) {
+      onReward();
+      return true;
+    }
+    const ov = document.createElement('div');
+    ov.className = 'ad-overlay';
+    ov.innerHTML = `<div class="ad-box"><small>${t('ad.label')}</small><b>${t('ad.title')}</b><span class="ad-count">3</span><p>${t('ad.text')}</p></div>`;
+    document.body.appendChild(ov);
+    let n = 3;
+    const iv = setInterval(() => {
+      n--;
+      ov.querySelector('.ad-count').textContent = n;
+      if (n <= 0) {
+        clearInterval(iv);
+        ov.remove();
+        onReward();
+      }
+    }, 800);
+    return true;
   }
 
   /* ---------------- meldingen ---------------- */
@@ -696,6 +727,7 @@ export function createHud(state, audio) {
     openMarketing: () => openSheet({ kind: 'marketing' }),
     openMenu: () => openSheet({ kind: 'menu' }),
     chapterDone,
+    watchAd,
     openSheet,
     closeSheet,
     openModal,

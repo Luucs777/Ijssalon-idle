@@ -11,6 +11,7 @@ import { createMenus } from './ui/menus.js';
 import { createScreens } from './ui/screens.js';
 import { createFeatures } from './ui/features.js';
 import { createNextStep } from './ui/nextstep.js';
+import * as store from './game/store.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
 import { t } from './i18n.js';
@@ -75,6 +76,7 @@ async function boot() {
   const screens = createScreens({ root, state, hud, audio, world, menus, onTravel });
   void screens;
   createFeatures({ state, hud, audio, menus });
+  store.hookPassXp(root.G);
   createNextStep({ state, hud, audio, world });
 
   // offline-opbrengst via de manager (A5)

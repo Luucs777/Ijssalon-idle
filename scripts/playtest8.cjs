@@ -5,7 +5,7 @@ const out = process.argv[3] || 'screens';
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message, e.stack?.split('\n')[1]));
-  await p.goto(process.argv[2] || 'http://localhost:4173/?debug&reset');
+  await p.goto(process.argv[2] || 'http://localhost:4173/?debug&reset&all');
   await p.waitForFunction(() => window.__game, null, { timeout: 60000 });
   await p.evaluate(() => { const s = window.__game.state; s.G.tutorial = 99; s.money = 50; });
   // eerst: bouwterrein bekijken
@@ -27,7 +27,7 @@ const out = process.argv[3] || 'screens';
   console.log('hall built', await p.evaluate(() => window.__game.eco.isBuilt(window.__game.state, 'hall')));
   // herladen zodat alle tafels er staan
   await p.evaluate(() => window.__game.root && localStorage.setItem('ijssalon-idle-save', JSON.stringify(window.__game.root)));
-  await p.goto('http://localhost:4173/?debug');
+  await p.goto('http://localhost:4173/?debug&all');
   await p.waitForFunction(() => window.__game, null, { timeout: 60000 });
   await p.waitForTimeout(1000);
   await p.click('[data-view="inside"]');
