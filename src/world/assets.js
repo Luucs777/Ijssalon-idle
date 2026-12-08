@@ -6,10 +6,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 const MODELS = (import.meta.env.BASE_URL || './') + 'models/';
 const BASE = MODELS + 'kenney/';
 
-export const CHARACTER_IDS = [
-  'mini_female_a', 'mini_female_b', 'mini_female_c', 'mini_female_d', 'mini_female_e', 'mini_female_f',
-  'mini_male_a', 'mini_male_b', 'mini_male_c', 'mini_male_d', 'mini_male_e', 'mini_male_f',
-];
+// poppetjes worden nu in code gemaakt (characters.js); geen modellen meer nodig
+export const CHARACTER_IDS = [];
 const PROPS = [
   'tree_oak', 'tree_fat', 'tree_pine', 'tree_pine_tall', 'tree_palm', 'tree_autumn', 'bush', 'bush_large',
   'flower_red', 'rock_small', 'rock_large', 'fence', 'van', 'taxi', 'sedan', 'cat', 'pug', 'shiba', 'ice_cream', 'cupcake', 'donut',

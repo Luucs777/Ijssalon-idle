@@ -3,7 +3,6 @@
 ## 3D-modellen (allemaal CC0 1.0, vrij te gebruiken, ook commercieel)
 | Pakket | Maker | Gebruik |
 |---|---|---|
-| Mini Characters 1.0 | Kenney (kenney.nl) | klanten, personeel, eigenaar (met animaties) |
 | Nature Kit, Food Kit, Car Kit, Space Kit | Kenney (kenney.nl) | bomen, struiken, bloemen, eten, ijscokar, maandecor |
 | Animated Animals (kat, shiba) | Quaternius (quaternius.com) | huisdieren op het plein |
 | City Builder Bits 1.0 | Kay Lousberg (kaylousberg.com) | huizen, bankjes, lantaarns, potplanten |
