@@ -6,7 +6,7 @@ import { CONFIG } from '../config.js';
 export const BOOST_STEP = 30 * 60 * 1000; // +30 min dubbele inkomsten per filmpje
 export const BOOST_MAX = 4 * 60 * 60 * 1000; // maximaal 4 uur opsparen
 export const CHEST_EVERY = 4 * 60 * 60 * 1000; // gratis kist elke 4 uur
-export const AD_DAILY = { boost: 8, chest: 3, upgrade: 6, offline: 4 };
+export const AD_DAILY = { boost: 8, chest: 3, upgrade: 6, offline: 4, speed: 8 };
 
 export const PRODUCTS = [
   { id: 'starter', price: '€ 0,99', once: true, sprinkles: 50, perk: 'starter', cosmetic: 'awning.nacht' },

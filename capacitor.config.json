@@ -1,0 +1,13 @@
+{
+  "appId": "nl.zoet.ijssalonidle",
+  "appName": "Zoet IJssalon",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#F5EEE3"
+  },
+  "plugins": {
+    "AdMob": {
+      "initializeForTesting": true
+    }
+  }
+}

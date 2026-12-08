@@ -122,6 +122,7 @@ export function createFeatures({ state, hud, audio, menus }) {
     if (id === 'board') say('board');
   });
   bus.on('hire', () => say('hired'));
+  bus.on('construction', () => say('construction'));
   bus.on('chapter', (ch) => {
     hud.chapterDone?.(ch);
     say('chapter.' + ch.key);

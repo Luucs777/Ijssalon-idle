@@ -1,0 +1,32 @@
+// Speeltest: sterrenhemel, rang, opnieuw beginnen (prestige) met ceremonie, gouden sterren op het bord.
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const p = await (await b.newContext({ ...devices['iPhone 13'] })).newPage();
+  p.on('pageerror', (e) => console.log('PAGEERROR', e.message, (e.stack || '').split('\n')[1]));
+  p.on('dialog', (d) => d.accept());
+  await p.goto('http://localhost:4173/?debug&reset&all');
+  await p.waitForFunction(() => window.__game, null, { timeout: 60000 });
+  await p.evaluate(() => { const { state: s, root } = window.__game; s.G.tutorial = 99; s.earnedTotal = 400000; root.G.stars = 30; root.G.starsFrom = { strand: 10 }; });
+  await p.waitForTimeout(600);
+  await p.evaluate(() => document.querySelector('.manager')?.click());
+  await p.evaluate(() => document.querySelectorAll('#nav button')[0].click());
+  await p.waitForTimeout(700);
+  await p.evaluate(() => document.querySelector('[data-star]').click());
+  await p.waitForTimeout(500);
+  await p.evaluate(() => document.querySelector('[data-node="customers"]').dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelector('[data-star]').click());
+  await p.waitForTimeout(500);
+  await p.screenshot({ path: 'screens/sky.png' });
+  console.log('before', JSON.stringify(await p.evaluate(() => ({ stars: window.__game.root.G.stars, shop: window.__game.root.G.starShop, pending: document.querySelector('[data-prestige]')?.textContent }))));
+  await p.evaluate(() => document.querySelector('[data-prestige]').click());
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: 'screens/ceremony.png', timeout: 5000 }).catch(() => console.log('ceremony shot skipped'));
+  await p.waitForTimeout(3500);
+  await p.waitForFunction(() => window.__game && !document.getElementById('travel'), null, { timeout: 60000 });
+  await p.waitForTimeout(2500);
+  console.log('after', JSON.stringify(await p.evaluate(() => ({ stars: window.__game.root.G.stars, money: window.__game.state.money, from: window.__game.root.G.starsFrom }))));
+  await p.screenshot({ path: 'screens/after-prestige.png' });
+  await b.close();
+})();

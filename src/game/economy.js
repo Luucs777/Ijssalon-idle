@@ -18,6 +18,7 @@ export function createLocState() {
     flavors,
     workers: 0,
     roles: [], // taak per medewerker (zie ROLE_IDS)
+    construction: {}, // id -> klaar-tijdstip (ms)
     staffUpg: { speed: 0, capacity: 0 },
     managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
@@ -76,7 +77,14 @@ export function bonus(s, kind) {
   for (const r of RECIPES) if (G?.recipes?.[r.id]) b += r.bonus[kind] || 0;
   if (kind === 'customers') b += (s.rep || 0) * 0.004;
   if (kind === 'price' && G?.perks?.starter) b += 0.5; // startpakket: blijvend +50% winst
+  if (kind === 'price' && G?.starsFrom) b += rankBonus(G);
   return b;
+}
+// rang (prestige): +5% winst per rang, berekend zoals meta.rankOf (geen import om kringen te vermijden)
+const RANK_NEEDS = [0, 4, 12, 28, 55, 100, 170];
+export function rankBonus(G) {
+  const n = Object.values(G.starsFrom || {}).reduce((a, b) => a + (+b || 0), 0);
+  return RANK_NEEDS.filter((x) => n >= x).length * 0.05 - 0.05;
 }
 export const turboOn = (s) => (s.G?.turboUntil || 0) > Date.now();
 export const priceMult = (s) => (1 + bonus(s, 'price')) * (turboOn(s) ? 2 : 1);
@@ -190,8 +198,34 @@ export function stat(s, key, add = 1) {
 export const buildDef = (id) => CONFIG.builds.find((b) => b.id === id);
 export const buildForFlavor = (fid) => CONFIG.builds.find((b) => b.kind === 'flavor' && b.flavor === fid);
 export const buildPaid = (s, id) => s.buildPaid[id] || 0;
-export const isBuilt = (s, id) => !!buildDef(id) && buildPaid(s, id) >= buildDef(id).cost;
-export const buildAvailable = (s, b) => !isBuilt(s, b.id) && (!b.after || isBuilt(s, b.after));
+export const isBuilt = (s, id) => !!buildDef(id) && buildPaid(s, id) >= buildDef(id).cost && !s.construction?.[id];
+export const underConstruction = (s, id) => !!s.construction?.[id];
+export const buildAvailable = (s, b) => !isBuilt(s, b.id) && !underConstruction(s, b.id) && (!b.after || isBuilt(s, b.after));
+
+/* ---- verbouwingen met bouwtijd (reden om terug te komen) ---- */
+export const constructionLeft = (s, id) => Math.max(0, (s.construction?.[id] || 0) - Date.now());
+export const skipCost = (s, id) => Math.max(1, Math.ceil(constructionLeft(s, id) / 60000 / 8)); // sprinkels: 1 per 8 minuten
+export function tickConstruction(s) {
+  for (const [id, until] of Object.entries(s.construction || {})) {
+    if (Date.now() >= until) {
+      delete s.construction[id];
+      completeBuild(s, buildDef(id));
+    }
+  }
+}
+export function speedUp(s, id, ms) {
+  if (!s.construction?.[id]) return false;
+  s.construction[id] -= ms;
+  bus.emit('construction', id);
+  tickConstruction(s);
+  return true;
+}
+export function skipWithSprinkles(s, id) {
+  const c = skipCost(s, id);
+  if (!s.construction?.[id] || (s.G.sprinkles || 0) < c) return false;
+  s.G.sprinkles -= c;
+  return speedUp(s, id, constructionLeft(s, id) + 1000);
+}
 export function tableBuilt(s, i) {
   const b = CONFIG.builds.find((x) => x.kind === 'table' && x.table === i);
   return !b || isBuilt(s, b.id);
@@ -207,7 +241,11 @@ export function payBuild(s, id, amount) {
   bus.emit('money', s.money, -a, 'build');
   if (s.buildPaid[id] >= b.cost - 1e-6) {
     s.buildPaid[id] = b.cost;
-    completeBuild(s, b);
+    if (b.buildTime && !new URLSearchParams(location.search).has('instant')) {
+      s.construction = s.construction || {};
+      s.construction[id] = Date.now() + b.buildTime * 1000;
+      bus.emit('construction', id);
+    } else completeBuild(s, b);
   }
   return a;
 }

@@ -20,6 +20,18 @@ import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
 import { buildHall, buildLot, buildIndoorTable } from './hall.js';
 import { createOddities } from './oddities.js';
+import { createConstruction } from './construction.js';
+import { rankOf } from '../game/meta.js';
+
+function starGeo() {
+  const shape = new THREE.Shape();
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 - Math.PI / 2,
+      r = i % 2 ? 0.09 : 0.22;
+    i ? shape.lineTo(Math.cos(a) * r, -Math.sin(a) * r) : shape.moveTo(Math.cos(a) * r, -Math.sin(a) * r);
+  }
+  return new THREE.ExtrudeGeometry(shape, { depth: 0.06, bevelEnabled: false });
+}
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
@@ -80,6 +92,18 @@ export function createWorld(canvas, state, { audio, hud }) {
   const bolle = buildBolle();
   bolle.group.position.copy(shop.signTop);
   bolle.group.scale.setScalar(0.95);
+  // gouden sterretjes boven het bord: één per rang (prestige zichtbaar in je zaak)
+  {
+    const r = rankOf(state.G).index;
+    const gold = new THREE.MeshToonMaterial({ color: 0xe0b862, gradientMap: null });
+    for (let i = 0; i < Math.min(6, r); i++) {
+      const st = new THREE.Mesh(starGeo(), gold);
+      st.position.set(shop.signTop.x + (i - (Math.min(6, r) - 1) / 2) * 0.55, shop.signTop.y + 0.25, shop.signTop.z + 0.1);
+      st.castShadow = true;
+      scene.add(st);
+      gsap.to(st.rotation, { y: Math.PI * 2, duration: 6 + i, repeat: -1, ease: 'none' });
+    }
+  }
   // (de mascotte staat niet meer op het bord: rustiger, volwassener uiterlijk)
   bolle.group.visible = false;
 
@@ -155,6 +179,7 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   const specials = createSpecials({ scene, overlay, state, sim, fx, audio, hud, player, sun });
   sim.hooks.weather = () => specials.weather;
+  const construction = createConstruction({ scene, overlay, state, fx, audio });
   const oddities = createOddities({ scene, overlay, state, sim, fx, audio, hud, toScreen: (p) => toScreen(p) });
   const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather: () => specials.weather });
 
@@ -283,6 +308,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...specials.hits(),
       ...street.boardHit(),
       ...oddities.hits(),
+      ...construction.hits(),
       ...(hall.visible ? [barHit] : []),
       ...vitrines.map((v) => v.hit),
       ...Object.values(huts)
@@ -290,7 +316,7 @@ export function createWorld(canvas, state, { audio, hud }) {
         .map((h) => h.children.find((c) => c.userData.tap)),
     ];
   }
-  const PRIORITY = { odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const PRIORITY = { construction: 1, odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -345,6 +371,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'construction') {
+      audio.play('tap');
+      hud.openConstruction(tap.id);
     } else if (tap.type === 'odd') {
       oddities.tap();
     } else if (tap.type === 'menu') {
@@ -504,6 +533,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     specials.update(dt);
     street.update(dt);
     oddities.update(dt);
+    construction.update(dt);
     fx.update(dt);
   }
   function update(dt) {

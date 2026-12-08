@@ -15,6 +15,7 @@ import { activeEvents, daysLeft } from '../game/events.js';
 import * as eco from '../game/economy.js';
 import { money } from '../i18n.js';
 import * as store from '../game/store.js';
+import * as platform from '../platform/index.js';
 
 const CHEST_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="16" width="28" height="18" rx="3" fill="#B08A5C" stroke="#2F2A26" stroke-width="2.5"/><path d="M6 18a14 8 0 0 1 28 0" fill="#C99A42" stroke="#2F2A26" stroke-width="2.5"/><rect x="17" y="20" width="6" height="7" rx="1" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2"/></svg>`;
 const NOADS_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20" rx="4" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2.5"/><path d="M17 15v10l8-5z" fill="#2F2A26"/><path d="M8 32 32 8" stroke="#CF7A62" stroke-width="3.5" stroke-linecap="round"/></svg>`;
@@ -145,35 +146,107 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
   function openStars() {
     hud.openSheet({ kind: 'stars', render: renderStars });
   }
+  // sterrenhemel: de sterrenwinkel als sterrenbeeld
+  const SKY = {
+    profit: [50, 16],
+    customers: [22, 36],
+    walk: [78, 36],
+    scoop: [30, 66],
+    offline: [70, 66],
+    startcash: [40, 92],
+    startworker: [64, 96],
+  };
+  const LINKS = [
+    ['profit', 'customers'],
+    ['profit', 'walk'],
+    ['customers', 'scoop'],
+    ['walk', 'offline'],
+    ['scoop', 'startcash'],
+    ['offline', 'startworker'],
+    ['startcash', 'startworker'],
+    ['scoop', 'offline'],
+  ];
+  let skyPick = 'profit';
   function renderStars(body, api) {
     const G = root.G;
-    api.$('sheet-title').textContent = t('stars.shop');
+    const rank = meta.rankOf(G);
+    api.$('sheet-title').textContent = t('sky.title');
     api.$('sheet-sub').textContent = t('stars.have', { n: short(G.stars) });
-    api.$('sheet-swatch').style.background = '#F5EEE3';
+    api.$('sheet-swatch').style.background = '#2F3E55';
     api.$('sheet-swatch').innerHTML = ICON.star(true);
     api.$('sheet-buy').hidden = true;
     const pending = meta.starsAvailable(root, root.current);
-    body.innerHTML = `<p class="sheet-text">${t('stars.shopText', { n: pending, loc: t('loc.' + root.current) })}</p><div class="rows">${STAR_SHOP.map((it) => {
-      const l = meta.starLvl(G, it.id),
-        c = meta.starCost(G, it.id);
+    const lvlK = (id) => meta.starLvl(G, id) / meta.starItem(id).max;
+    const lines = LINKS.map(([a2, b2]) => {
+      const on = meta.starLvl(G, a2) > 0 && meta.starLvl(G, b2) > 0;
+      return `<line x1="${SKY[a2][0]}" y1="${SKY[a2][1]}" x2="${SKY[b2][0]}" y2="${SKY[b2][1]}" class="${on ? 'on' : ''}"/>`;
+    }).join('');
+    const nodes = STAR_SHOP.map((it) => {
+      const [x, y] = SKY[it.id];
+      const l = meta.starLvl(G, it.id);
+      const k = lvlK(it.id);
+      const c = meta.starCost(G, it.id);
       const can = c != null && G.stars >= c;
-      return `<div class="row"><span class="row-ic">${ICON.star(true)}</span><span class="row-txt"><b>${t('star.' + it.id)} <small>(${l}/${it.max})</small></b><small>${t('star.' + it.id + '.sub', { p: Math.round(it.per * 100), n: it.per })}</small></span>${
-        c == null ? `<span class="row-done">${t('staff.max')}</span>` : `<button class="row-buy ${can ? 'can' : ''}" data-star="${it.id}">${c} ★</button>`
-      }</div>`;
-    }).join('')}</div>`;
-    body.querySelectorAll('[data-star]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (meta.buyStar(G, b.dataset.star)) {
-          audio.play('upgrade');
-          hud.toast(t('stars.bought'));
-          hud.refresh();
-          renderStars(body, api);
-        } else {
-          audio.play('nope');
-          gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
-        }
+      const r = 6.5,
+        circ = 2 * Math.PI * (r + 2);
+      return `<g class="sky-node ${l ? 'lit' : ''} ${can ? 'can' : ''} ${skyPick === it.id ? 'pick' : ''}" data-node="${it.id}" transform="translate(${x} ${y})">
+        <circle r="11" class="halo"/>
+        <circle r="${r + 2}" class="ring-bg"/>
+        <circle r="${r + 2}" class="ring" stroke-dasharray="${circ * k} ${circ}" transform="rotate(-90)"/>
+        <circle r="${r}" class="core"/>
+        <text y="2.4" class="lvl">${l}</text>
+        <text y="${r + 8}" class="name">${t('star.' + it.id + '.short')}</text>
+      </g>`;
+    }).join('');
+    // kleine achtergrondsterretjes
+    let seed = 3;
+    const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    const dust = Array.from({ length: 40 }, () => `<circle cx="${(rnd() * 100).toFixed(1)}" cy="${(rnd() * 112).toFixed(1)}" r="${(0.2 + rnd() * 0.5).toFixed(2)}" class="dust"/>`).join('');
+    const it = meta.starItem(skyPick);
+    const l = meta.starLvl(G, it.id),
+      c = meta.starCost(G, it.id);
+    const can = c != null && G.stars >= c;
+    const detail = `<div class="sky-detail">
+        <span class="row-txt"><b>${t('star.' + it.id)} <small>${l}/${it.max}</small></b><small>${t('star.' + it.id + '.sub', { p: Math.round(it.per * 100), n: it.per })}</small></span>
+        ${c == null ? `<span class="row-done">${t('staff.max')}</span>` : `<button class="row-buy ${can ? 'can' : ''}" data-star="${it.id}">${c} ★</button>`}
+      </div>`;
+    const rankCard = `<div class="rank-card">
+        <small>${t('rank.label')}</small>
+        <b>${t('rank.' + rank.key)}</b>
+        <span class="rank-bar"><i style="width:${rank.next ? Math.min(100, ((rank.stars - meta.RANKS[rank.index].need) / (rank.next.need - meta.RANKS[rank.index].need)) * 100) : 100}%"></i></span>
+        <small>${rank.next ? t('rank.next', { n: rank.toNext, name: t('rank.' + rank.next.key) }) : t('rank.max')} · ${t('rank.bonus', { p: Math.round(rank.index * 5) })}</small>
+      </div>`;
+    const canPrestige = pending >= 2;
+    const prestige = `<div class="prestige-card">
+        <div><b>${t('prestige.title', { loc: t('loc.' + root.current) })}</b><small>${t('prestige.text')}</small></div>
+        <button class="row-buy ${canPrestige ? 'can' : ''}" data-prestige ${canPrestige ? '' : 'disabled'}>+${pending} ★</button>
+      </div>`;
+    body.innerHTML = `${rankCard}<div class="sky"><svg viewBox="0 0 100 112">${dust}<g class="links">${lines}</g>${nodes}</svg></div>${detail}${prestige}`;
+    body.querySelectorAll('[data-node]').forEach((n) =>
+      n.addEventListener('click', () => {
+        skyPick = n.dataset.node;
+        audio.play('tap');
+        renderStars(body, api);
       }),
     );
+    body.querySelector('[data-star]')?.addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (meta.buyStar(G, btn.dataset.star)) {
+        audio.play('upgrade');
+        hud.refresh();
+        renderStars(body, api);
+        const node = body.querySelector(`[data-node="${skyPick}"] .core`);
+        if (node) gsap.fromTo(node, { attr: { r: 14 } }, { attr: { r: 6.5 }, duration: 0.7, ease: 'elastic.out(1,0.4)' });
+      } else {
+        audio.play('nope');
+        gsap.fromTo(btn, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
+      }
+    });
+    body.querySelector('[data-prestige]')?.addEventListener('click', () => {
+      if (!confirm(t('prestige.confirm', { n: pending, loc: t('loc.' + root.current) }))) return;
+      const n = meta.replay(root, root.current);
+      onTravel(n);
+    });
   }
   addNav('stars', NAV_ICON.stars, t('stars.shop'), openStars);
 
@@ -402,12 +475,14 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       rerender();
     });
     body.querySelectorAll('[data-iap]').forEach((b) =>
-      b.addEventListener('click', () => {
-        if (store.testPurchase(G, state, b.dataset.iap)) {
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const ok = await platform.buy(b.dataset.iap);
+        if (ok && store.testPurchase(G, state, b.dataset.iap)) {
           audio.play('upgrade');
           hud.toast(t('shop.thanks'));
-          rerender();
         }
+        rerender();
       }),
     );
     body.querySelector('[data-pass]')?.addEventListener('click', () => {
@@ -456,8 +531,8 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
         }
       }),
     );
-    body.querySelector('[data-iap="pass"]')?.addEventListener('click', () => {
-      if (store.testPurchase(G, state, 'pass')) {
+    body.querySelector('[data-iap="pass"]')?.addEventListener('click', async () => {
+      if ((await platform.buy('pass')) && store.testPurchase(G, state, 'pass')) {
         audio.play('hire');
         hud.toast(t('pass.thanks'));
         renderPass(body, api);

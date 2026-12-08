@@ -2247,3 +2247,234 @@ body::after {
   border-width: 1.5px;
   box-shadow: 0 2px 8px rgba(30, 22, 16, 0.18);
 }
+.build-timer {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  margin: 4px 0 10px;
+}
+.build-timer b {
+  font-size: 2.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.build-timer i {
+  height: 10px;
+  border-radius: 6px;
+  background: #e9e0d2;
+  overflow: hidden;
+}
+.build-timer em {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c9973b, #e0b862);
+}
+
+/* ================= sterrenhemel en prestige ================= */
+.rank-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #f1ece3;
+  margin-bottom: 8px;
+}
+.rank-card small {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+.rank-card b {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 1.5rem;
+}
+.rank-bar {
+  height: 8px;
+  border-radius: 6px;
+  background: #e2d8c8;
+  overflow: hidden;
+}
+.rank-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #c9973b, #e0b862);
+}
+.sky {
+  border-radius: 16px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 0%, #46566e, #1f2533 75%);
+}
+.sky svg {
+  display: block;
+  width: 100%;
+}
+.sky .dust {
+  fill: #f5eee3;
+  opacity: 0.55;
+}
+.sky .links line {
+  stroke: rgba(245, 238, 227, 0.18);
+  stroke-width: 0.5;
+  stroke-dasharray: 1.2 1.2;
+}
+.sky .links line.on {
+  stroke: #e0b862;
+  stroke-dasharray: none;
+  stroke-width: 0.7;
+}
+.sky-node {
+  cursor: pointer;
+}
+.sky-node .halo {
+  fill: rgba(224, 184, 98, 0);
+}
+.sky-node.lit .halo {
+  fill: rgba(224, 184, 98, 0.12);
+}
+.sky-node .ring-bg {
+  fill: none;
+  stroke: rgba(245, 238, 227, 0.2);
+  stroke-width: 1;
+}
+.sky-node .ring {
+  fill: none;
+  stroke: #e0b862;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.sky-node .core {
+  fill: #3a4458;
+  stroke: rgba(245, 238, 227, 0.4);
+  stroke-width: 0.5;
+}
+.sky-node.lit .core {
+  fill: #e0b862;
+}
+.sky-node.can .core {
+  stroke: #f5eee3;
+  stroke-width: 0.9;
+}
+.sky-node.pick .halo {
+  fill: rgba(245, 238, 227, 0.18);
+}
+.sky-node .lvl {
+  font-size: 4.2px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #f5eee3;
+}
+.sky-node.lit .lvl {
+  fill: #2f2a26;
+}
+.sky-node .name {
+  font-size: 3.4px;
+  text-anchor: middle;
+  fill: rgba(245, 238, 227, 0.8);
+}
+.sky-detail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  border-radius: 14px;
+  background: #fff;
+  border: 1.5px solid #e2d8c8;
+}
+.sky-detail .row-txt {
+  flex: 1;
+  display: grid;
+}
+.prestige-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2f2a26, #46566e);
+  color: #f5eee3;
+}
+.prestige-card div {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.prestige-card small {
+  font-size: 0.78rem;
+  opacity: 0.8;
+}
+.prestige-card .row-buy.can {
+  background: #e0b862;
+  color: #2f2a26;
+}
+#travel.ceremony {
+  background: radial-gradient(ellipse at 50% 30%, #46566e, #141821 80%);
+  color: #f5eee3;
+}
+.sky-bg i {
+  position: absolute;
+  top: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #e0b862;
+  box-shadow: 0 0 8px #e0b862;
+  animation: starFall 1.6s ease-in infinite;
+}
+@keyframes starFall {
+  to {
+    transform: translateY(110vh);
+    opacity: 0;
+  }
+}
+.cer-box {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  text-align: center;
+  animation: cerIn 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.cer-box small {
+  opacity: 0.75;
+  letter-spacing: 0.5px;
+}
+.cer-n {
+  font-size: 3.4rem;
+  color: #e0b862;
+}
+.cer-rank {
+  display: grid;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  opacity: 0.85;
+}
+.cer-rank em {
+  font-style: normal;
+  font-family: var(--serif);
+  font-size: 2rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #f5eee3;
+}
+@keyframes cerIn {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+}
+#travel.ceremony {
+  overflow: hidden;
+}
+.sky-bg {
+  position: absolute;
+  inset: 0;
+}
+.empire-reset {
+  background: none;
+  border: 0;
+  color: var(--choc);
+  opacity: 0.55;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  padding: 4px;
+}

@@ -67,6 +67,25 @@ export function onLocationComplete(root, id) {
 }
 
 /* ---- sterrenwinkel ---- */
+/* ---- rangen: hoe meer sterren je ooit verdiende, hoe hoger je titel (+5% winst per rang) ---- */
+export const RANKS = [
+  { key: 'verkoper', need: 0 },
+  { key: 'schepper', need: 4 },
+  { key: 'ijsmaker', need: 12 },
+  { key: 'gelatiere', need: 28 },
+  { key: 'ijsbaron', need: 55 },
+  { key: 'magnaat', need: 100 },
+  { key: 'keizer', need: 170 },
+];
+export const lifetimeStars = (G) => Object.values(G.starsFrom || {}).reduce((a, b) => a + (+b || 0), 0);
+export function rankOf(G) {
+  const n = lifetimeStars(G);
+  let i = 0;
+  RANKS.forEach((r, k) => n >= r.need && (i = k));
+  const next = RANKS[i + 1];
+  return { index: i, key: RANKS[i].key, stars: n, next: next ?? null, toNext: next ? next.need - n : 0 };
+}
+
 export const starItem = (id) => STAR_SHOP.find((x) => x.id === id);
 export const starLvl = (G, id) => G.starShop[id] || 0;
 export const starCost = (G, id) => {

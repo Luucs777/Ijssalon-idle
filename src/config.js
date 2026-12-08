@@ -4,7 +4,7 @@
 export const CONFIG = {
   moneyScale: 0.4, // schaal van alle bedragen (prijzen, kosten, beloningen)
   saveVersion: 3,
-  save: { key: 'ijssalon-idle-save', intervalSec: 5 },
+  save: { key: (typeof window !== 'undefined' && window.__SAVE_KEY__) || 'ijssalon-idle-save', intervalSec: 5 },
 
   startMoney: 0,
   counterSpots: 3, // aantal plekken aan de toonbank waar klanten bestellen
@@ -161,13 +161,13 @@ const BUILD_TEMPLATE = [
   { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [0, -1.85], size: [1.9, 0.85] },
   { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-5.3, 9.0], size: [2.3, 1.8] },
   { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [5.2, 4.3], size: [2.9, 1.9] },
-  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'flavor2', pos: [3, -1.85], size: [1.9, 0.85] },
-  { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [5.3, 9.0], size: [2.3, 1.8] },
+  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'flavor2', pos: [3, -1.85], size: [1.9, 0.85], buildTime: 60 },
+  { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [5.3, 9.0], size: [2.3, 1.8], buildTime: 180 },
   // fase 2: groter terras
   { id: 'tafel3', kind: 'table', table: 2, cost: 280, after: 'tafel2', pos: [-2.7, 5.9], size: [2.5, 1.6], phase: 2 },
   { id: 'tafel4', kind: 'table', table: 3, cost: 360, after: 'tafel3', pos: [2.7, 5.9], size: [2.5, 1.6], phase: 2 },
   // fase 3: binnenzaal (rechts van het plein)
-  { id: 'hall', kind: 'hall', cost: 1500, after: 'tafel3', pos: [15.4, 2.5], size: [4.2, 3.0], phase: 3 },
+  { id: 'hall', kind: 'hall', cost: 1500, after: 'tafel3', pos: [15.4, 2.5], size: [4.2, 3.0], phase: 3, buildTime: 900 },
   ...[0, 1, 2, 3, 4, 5].map((i) => ({
     id: 'binnen' + (i + 1),
     kind: 'table',
@@ -179,7 +179,7 @@ const BUILD_TEMPLATE = [
     phase: 3,
   })),
   // fase 4: grand café (kroonluchters, piano, gouden luifel: alles op de kaart is meer waard)
-  { id: 'grandcafe', kind: 'phase', cost: 15000, after: 'binnen4', pos: [15.4, -1.6], size: [3.2, 1.2], phase: 4 },
+  { id: 'grandcafe', kind: 'phase', cost: 15000, after: 'binnen4', pos: [15.4, -1.6], size: [3.2, 1.2], phase: 4, buildTime: 2400 },
 ];
 
 // fases van de zaak (voor de titel en "Mijn zaken")

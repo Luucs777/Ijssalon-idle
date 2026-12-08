@@ -112,6 +112,8 @@ export function cleanLoc(d) {
   s.campaigns = obj(d.campaigns);
   s.createdAt = num(d.createdAt) || Date.now();
   s.leftAt = num(d.leftAt);
+  s.construction = {};
+  for (const [k, v] of Object.entries(obj(d.construction))) if (num(v) > 0) s.construction[k] = num(v);
   s.menu = {};
   for (const [k, v] of Object.entries(obj(d.menu))) s.menu[k] = clamp(Math.floor(num(v)), 0, CONFIG.menu.maxLevel);
   s.rating = clamp(num(d.rating) || CONFIG.rating.start, 1, 5);
@@ -153,8 +155,9 @@ export function hydrate(root) {
   }
   CONFIG.flavors.forEach((f, i) => (s.flavors[f.id] ??= { unlocked: i === 0, level: 1 }));
   // gebouwde smaken zijn altijd ontgrendeld
-  for (const b of CONFIG.builds) if (b.kind === 'flavor' && (s.buildPaid[b.id] || 0) >= b.cost) s.flavors[b.flavor].unlocked = true;
-  if ((s.buildPaid.office || 0) >= (CONFIG.builds.find((b) => b.id === 'office')?.cost ?? Infinity) && !s.managerLvl) s.managerLvl = 1;
+  s.construction = s.construction || {};
+  for (const b of CONFIG.builds) if (b.kind === 'flavor' && (s.buildPaid[b.id] || 0) >= b.cost && !s.construction[b.id]) s.flavors[b.flavor].unlocked = true;
+  if ((s.buildPaid.office || 0) >= (CONFIG.builds.find((b) => b.id === 'office')?.cost ?? Infinity) && !s.construction.office && !s.managerLvl) s.managerLvl = 1;
 
   const hidden = (k, v) => Object.defineProperty(s, k, { value: v, enumerable: false, configurable: true, writable: true });
   hidden('G', root.G);

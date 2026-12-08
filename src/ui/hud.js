@@ -1,12 +1,13 @@
 // De HUD: geld, doelenbalk, panelen (vitrine, personeel, manager), welkom-terug, meldingen. DOM + GSAP.
-import gsap from 'gsap';
-import { CONFIG } from '../config.js';
-import * as eco from '../game/economy.js';
-import * as goals from '../game/goals.js';
-import * as store from '../game/store.js';
-import { bus } from '../bus.js';
-import { t, money, short } from '../i18n.js';
-import { INGREDIENTS } from '../game/metadata.js';
+import gsap from "gsap";
+import { CONFIG } from "../config.js";
+import * as eco from "../game/economy.js";
+import * as goals from "../game/goals.js";
+import * as store from "../game/store.js";
+import * as platform from "../platform/index.js";
+import { bus } from "../bus.js";
+import { t, money, short } from "../i18n.js";
+import { INGREDIENTS } from "../game/metadata.js";
 
 export const ICON = {
   coin: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#D6A548" stroke="#2F2A26" stroke-width="3.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#E9A13B" stroke-width="3"/><path d="M14 13a9 9 0 0 1 6-3" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`,
@@ -21,20 +22,20 @@ export const ICON = {
   close: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="#2F2A26" stroke-width="3.2" stroke-linecap="round"/></svg>`,
   arrow: `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 56 6 30h11V4h14v26h11z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/></svg>`,
   star: (on) =>
-    `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${on ? '#D6A548' : '#E9DCC7'}" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/></svg>`,
+    `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="${on ? "#D6A548" : "#E9DCC7"}" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/></svg>`,
   sprinkle: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#CF7A62" stroke="#2F2A26" stroke-width="3.5"/><path d="M12 14l5 2M23 11l2 5M14 24l2 5M24 22l5 2M19 19l1 1" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>`,
 };
 
 /** Klein icoontje voor een ingrediënt (gekleurd bolletje met glans). */
 export function ingIcon(id) {
-  const c = INGREDIENTS.find((x) => x.id === id)?.color ?? '#ccc';
+  const c = INGREDIENTS.find((x) => x.id === id)?.color ?? "#ccc";
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="14" fill="${c}" stroke="#2F2A26" stroke-width="3.5"/><circle cx="15" cy="16" r="4" fill="#fff" opacity=".7"/></svg>`;
 }
 
-const hexCss = (c) => '#' + c.toString(16).padStart(6, '0');
+const hexCss = (c) => "#" + c.toString(16).padStart(6, "0");
 
 export function createHud(state, audio) {
-  const root = document.getElementById('hud');
+  const root = document.getElementById("hud");
   root.innerHTML = `
     <div class="top">
       <div class="money" id="money-pill"><span class="coin">${ICON.coin}</span><span class="money-col"><b id="money">${money(state.money)}</b><small id="money-rate"></small></span></div>
@@ -56,13 +57,13 @@ export function createHud(state, audio) {
     <button class="attract" id="attract" hidden>${ICON.megaphone}<b id="attract-p"></b></button>
     <button class="rating" id="rating">${ICON.star(true)}<b id="rating-v"></b><span id="weather-ic"></span></button>
     <div class="turbo" id="turbo" hidden>${ICON.boot}<b id="turbo-t"></b></div>
-    <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t('hud.combo')}</span><i><em id="combo-bar"></em></i></div>
+    <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t("hud.combo")}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
     <div class="stick" id="stick" hidden><span class="stick-knob" id="stick-knob"></span></div>
     <div class="pointer" id="pointer" hidden><span class="ring"></span><span class="arrow">${ICON.arrow}</span></div>
     <div class="scrim" id="scrim" hidden></div>
     <section class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
-      <button class="sheet-close" id="sheet-close" aria-label="${t('sheet.close')}">${ICON.close}</button>
+      <button class="sheet-close" id="sheet-close" aria-label="${t("sheet.close")}">${ICON.close}</button>
       <div class="sheet-head">
         <span class="swatch" id="sheet-swatch"></span>
         <div><h2 id="sheet-title"></h2><p id="sheet-sub"></p></div>
@@ -75,7 +76,7 @@ export function createHud(state, audio) {
   `;
 
   const $ = (id) => document.getElementById(id);
-  const moneyEl = $('money');
+  const moneyEl = $("money");
   const shown = { v: state.money };
   let world = null;
   let sheet = null; // { kind: 'vitrine' | 'staff' | 'office' | custom, id? }
@@ -86,288 +87,379 @@ export function createHud(state, audio) {
     moneyEl.textContent = money(shown.v);
   }
   let refreshT = 0;
-  bus.on('money', (v, delta, src) => {
-    if (src === 'build') {
+  bus.on("money", (v, delta, src) => {
+    if (src === "build") {
       gsap.killTweensOf(shown);
       shown.v = v;
       renderMoney();
     } else {
-      gsap.to(shown, { v, duration: delta > 0 ? 0.6 : 0.3, ease: 'power2.out', onUpdate: renderMoney, overwrite: true });
-      if (delta < 0) gsap.fromTo('#money-pill', { x: -4 }, { x: 0, duration: 0.35, ease: 'elastic.out(1,0.3)' });
+      gsap.to(shown, {
+        v,
+        duration: delta > 0 ? 0.6 : 0.3,
+        ease: "power2.out",
+        onUpdate: renderMoney,
+        overwrite: true,
+      });
+      if (delta < 0)
+        gsap.fromTo(
+          "#money-pill",
+          { x: -4 },
+          { x: 0, duration: 0.35, ease: "elastic.out(1,0.3)" },
+        );
     }
     const now = performance.now();
-    if (now - refreshT > 120 || src !== 'build') {
+    if (now - refreshT > 120 || src !== "build") {
       refreshT = now;
       refresh();
     }
   });
 
-  function flyCoins(from, n, to = '#money-pill .coin') {
+  function flyCoins(from, n, to = "#money-pill .coin") {
     const target = root.querySelector(to).getBoundingClientRect();
     const tx = target.left + target.width / 2,
       ty = target.top + target.height / 2;
     for (let i = 0; i < n; i++) {
-      const c = document.createElement('span');
-      c.className = 'fly-coin';
+      const c = document.createElement("span");
+      c.className = "fly-coin";
       c.innerHTML = ICON.coin;
       root.appendChild(c);
       const sx = from.x + (Math.random() - 0.5) * 50,
         sy = from.y + (Math.random() - 0.5) * 30;
       gsap.set(c, { x: sx - 14, y: sy - 14, scale: 0.4 });
-      const tl = gsap.timeline({ delay: i * 0.045, onComplete: () => c.remove() });
-      tl.to(c, { scale: 1, y: sy - 60 - Math.random() * 40, duration: 0.22, ease: 'power2.out' })
-        .to(c, { x: tx - 14, duration: 0.5, ease: 'power1.in' }, 0.22)
-        .to(c, { y: ty - 14, duration: 0.5, ease: 'power2.in' }, 0.22)
+      const tl = gsap.timeline({
+        delay: i * 0.045,
+        onComplete: () => c.remove(),
+      });
+      tl.to(c, {
+        scale: 1,
+        y: sy - 60 - Math.random() * 40,
+        duration: 0.22,
+        ease: "power2.out",
+      })
+        .to(c, { x: tx - 14, duration: 0.5, ease: "power1.in" }, 0.22)
+        .to(c, { y: ty - 14, duration: 0.5, ease: "power2.in" }, 0.22)
         .to(c, { scale: 0.6, duration: 0.15 }, 0.6)
         .add(() => {
-          if (i === n - 1) gsap.fromTo('#money-pill', { scale: 1.12 }, { scale: 1, duration: 0.4, ease: 'elastic.out(1,0.4)' });
+          if (i === n - 1)
+            gsap.fromTo(
+              "#money-pill",
+              { scale: 1.12 },
+              { scale: 1, duration: 0.4, ease: "elastic.out(1,0.4)" },
+            );
         });
     }
   }
 
   /* ---------------- geluid ---------------- */
   function renderMute() {
-    $('mute').innerHTML = state.muted ? ICON.soundOff : ICON.soundOn;
-    $('mute').setAttribute('aria-label', state.muted ? t('hud.soundOff') : t('hud.soundOn'));
+    $("mute").innerHTML = state.muted ? ICON.soundOff : ICON.soundOn;
+    $("mute").setAttribute(
+      "aria-label",
+      state.muted ? t("hud.soundOff") : t("hud.soundOn"),
+    );
   }
-  $('mute').addEventListener('click', () => {
+  $("mute").addEventListener("click", () => {
     audio.setMuted(!state.muted);
     renderMute();
-    if (!state.muted) audio.play('tap');
+    if (!state.muted) audio.play("tap");
   });
   renderMute();
 
   /* ---------------- doelenbalk (A6) ---------------- */
   let goalWasDone = false;
   function goalText(g) {
-    const fid = (i) => t('flavor.' + CONFIG.flavors[i]?.id);
-    const b = (id) => t('build.' + (eco.buildDef(id)?.kind === 'flavor' ? 'flavor' : id), { flavor: fid(eco.buildDef(id)?.flavorIndex ?? 0) });
+    const fid = (i) => t("flavor." + CONFIG.flavors[i]?.id);
+    const b = (id) =>
+      t("build." + (eco.buildDef(id)?.kind === "flavor" ? "flavor" : id), {
+        flavor: fid(eco.buildDef(id)?.flavorIndex ?? 0),
+      });
     switch (g.t) {
-      case 'selfServe':
-        return t('goal.selfServe', { n: g.n });
-      case 'serve':
-        return t('goal.serve', { n: short(g.n) });
-      case 'sell':
-        return t('goal.sell', { n: g.n, flavor: fid(g.f) });
-      case 'build':
-        return t('goal.build', { what: b(g.id) });
-      case 'level':
-        return t('goal.level', { flavor: fid(g.f), n: g.n });
-      case 'hire':
-        return t('goal.hire', { n: g.n });
-      case 'clean':
-        return t('goal.clean', { n: g.n });
-      case 'staffUpg':
-        return t('goal.staffUpg.' + g.id, { n: g.n });
-      case 'manager':
-        return t('goal.manager', { n: g.n });
-      case 'earn':
-        return t('goal.earn', { amount: money(g.n * CONFIG.mult) });
-      case 'stat':
-        return t('goal.stat.' + g.key, { n: g.n });
-      case 'mkt':
-        return t('goal.mkt', { what: t('mkt.' + g.id).toLowerCase() });
-      case 'menu':
-        return t('goal.menu', { what: t('menu.' + g.id).toLowerCase() });
-      case 'rating':
-        return t('goal.rating', { n: g.n });
+      case "selfServe":
+        return t("goal.selfServe", { n: g.n });
+      case "serve":
+        return t("goal.serve", { n: short(g.n) });
+      case "sell":
+        return t("goal.sell", { n: g.n, flavor: fid(g.f) });
+      case "build":
+        return t("goal.build", { what: b(g.id) });
+      case "level":
+        return t("goal.level", { flavor: fid(g.f), n: g.n });
+      case "hire":
+        return t("goal.hire", { n: g.n });
+      case "clean":
+        return t("goal.clean", { n: g.n });
+      case "staffUpg":
+        return t("goal.staffUpg." + g.id, { n: g.n });
+      case "manager":
+        return t("goal.manager", { n: g.n });
+      case "earn":
+        return t("goal.earn", { amount: money(g.n * CONFIG.mult) });
+      case "stat":
+        return t("goal.stat." + g.key, { n: g.n });
+      case "mkt":
+        return t("goal.mkt", { what: t("mkt." + g.id).toLowerCase() });
+      case "menu":
+        return t("goal.menu", { what: t("menu." + g.id).toLowerCase() });
+      case "rating":
+        return t("goal.rating", { n: g.n });
     }
-    return '';
+    return "";
   }
   function rewardHtml(r) {
     const parts = [];
-    if (r.money) parts.push(`<span class="rw">${ICON.coin}${short(r.money)}</span>`);
-    if (r.ing) for (const [k, v] of Object.entries(r.ing)) parts.push(`<span class="rw">${ingIcon(k)}${v}</span>`);
-    if (r.sprinkles) parts.push(`<span class="rw">${ICON.sprinkle}${r.sprinkles}</span>`);
-    return parts.join('');
+    if (r.money)
+      parts.push(`<span class="rw">${ICON.coin}${short(r.money)}</span>`);
+    if (r.ing)
+      for (const [k, v] of Object.entries(r.ing))
+        parts.push(`<span class="rw">${ingIcon(k)}${v}</span>`);
+    if (r.sprinkles)
+      parts.push(`<span class="rw">${ICON.sprinkle}${r.sprinkles}</span>`);
+    return parts.join("");
   }
   function renderGoal() {
     const g = goals.currentGoal(state);
     const stars = goals.starsOf(state);
-    $('goal-stars').innerHTML = [1, 2, 3].map((i) => ICON.star(i <= stars)).join('');
+    $("goal-stars").innerHTML = [1, 2, 3]
+      .map((i) => ICON.star(i <= stars))
+      .join("");
     if (!g) {
-      $('goal-text').textContent = t('goal.allDone');
-      $('goal-fill').style.width = '100%';
-      $('goal-count').textContent = '';
-      $('goal-reward').innerHTML = '';
-      $('goal').classList.remove('done');
+      $("goal-text").textContent = t("goal.allDone");
+      $("goal-fill").style.width = "100%";
+      $("goal-count").textContent = "";
+      $("goal-reward").innerHTML = "";
+      $("goal").classList.remove("done");
       return;
     }
     const ch = goals.chapterOf(state);
-    $('goal-chapter').textContent = t('chapter.label', { n: ch.index + 1, name: t('chapter.' + ch.key) }) + ` · ${state.goal - ch.from + 1}/${ch.to - ch.from}`;
+    $("goal-chapter").textContent =
+      t("chapter.label", { n: ch.index + 1, name: t("chapter." + ch.key) }) +
+      ` · ${state.goal - ch.from + 1}/${ch.to - ch.from}`;
     const p = goals.goalProgress(state, g);
     const done = p.cur >= p.target;
-    $('goal-text').textContent = goalText(g);
-    $('goal-fill').style.width = Math.min(100, (p.cur / p.target) * 100) + '%';
-    $('goal-count').textContent = p.target > 1 ? `${short(Math.min(p.cur, p.target))} / ${short(p.target)}` : '';
-    $('goal-reward').innerHTML = done ? `<b class="claim">${t('goal.claim')}</b>` : rewardHtml(goals.rewardOf(g));
-    $('goal').classList.toggle('done', done);
+    $("goal-text").textContent = goalText(g);
+    $("goal-fill").style.width = Math.min(100, (p.cur / p.target) * 100) + "%";
+    $("goal-count").textContent =
+      p.target > 1
+        ? `${short(Math.min(p.cur, p.target))} / ${short(p.target)}`
+        : "";
+    $("goal-reward").innerHTML = done
+      ? `<b class="claim">${t("goal.claim")}</b>`
+      : rewardHtml(goals.rewardOf(g));
+    $("goal").classList.toggle("done", done);
     if (done && !goalWasDone) {
-      audio.play('order');
-      gsap.fromTo('#goal', { scale: 0.94 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' });
+      audio.play("order");
+      gsap.fromTo(
+        "#goal",
+        { scale: 0.94 },
+        { scale: 1, duration: 0.6, ease: "elastic.out(1,0.4)" },
+      );
     }
     goalWasDone = done;
     // uitleg gaat nu via Sanne (features.js)
-    $('hint').hidden = true;
+    $("hint").hidden = true;
   }
-  $('goal').addEventListener('click', () => {
+  $("goal").addEventListener("click", () => {
     if (!goals.goalDone(state)) {
-      gsap.fromTo('#goal', { x: -5 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' });
+      gsap.fromTo(
+        "#goal",
+        { x: -5 },
+        { x: 0, duration: 0.4, ease: "elastic.out(1,0.3)" },
+      );
       return;
     }
-    const r = $('goal').getBoundingClientRect();
+    const r = $("goal").getBoundingClientRect();
     const rw = goals.claimGoal(state);
     if (!rw) return;
-    audio.play('upgrade');
+    audio.play("upgrade");
     flyCoins({ x: r.left + r.width * 0.8, y: r.top + r.height / 2 }, 10);
-    if (rw.ing) toast(t('toast.ingredients'));
+    if (rw.ing) toast(t("toast.ingredients"));
     renderGoal();
   });
-  bus.on('goal', (n, r, newStars) => {
+  bus.on("goal", (n, r, newStars) => {
     if (newStars) celebrateStars(newStars);
   });
-  bus.on('playerServed', () => eco.setTutorial(state, 2));
+  bus.on("playerServed", () => eco.setTutorial(state, 2));
 
   /* ---------------- combo ---------------- */
   let comboTween = null;
-  bus.on('combo', (n, mult) => {
-    const el = $('combo');
+  bus.on("combo", (n, mult) => {
+    const el = $("combo");
     if (n < 2) {
       el.hidden = true;
       return;
     }
     el.hidden = false;
-    $('combo-x').textContent = '×' + mult.toFixed(1).replace('.', ',');
-    gsap.fromTo(el, { scale: 1.35 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+    $("combo-x").textContent = "×" + mult.toFixed(1).replace(".", ",");
+    gsap.fromTo(
+      el,
+      { scale: 1.35 },
+      { scale: 1, duration: 0.4, ease: "back.out(3)" },
+    );
     comboTween?.kill();
-    comboTween = gsap.fromTo('#combo-bar', { width: '100%' }, { width: '0%', duration: CONFIG.combo.window, ease: 'none', onComplete: () => (el.hidden = true) });
-    if (n >= 3) audio.play('tick');
+    comboTween = gsap.fromTo(
+      "#combo-bar",
+      { width: "100%" },
+      {
+        width: "0%",
+        duration: CONFIG.combo.window,
+        ease: "none",
+        onComplete: () => (el.hidden = true),
+      },
+    );
+    if (n >= 3) audio.play("tick");
   });
 
   function chapterDone(ch) {
     const nextCh = goals.chapters()[ch.index + 1];
     openModal(`
       <div class="modal-card stars-card">
-        <div class="chapter-num">${t('chapter.label', { n: ch.index + 1, name: '' }).replace(/[·\s]+$/, '')}</div>
-        <h2>${t('chapter.' + ch.key)}</h2>
-        <p>${t('chapter.done')}</p>
+        <div class="chapter-num">${t("chapter.label", { n: ch.index + 1, name: "" }).replace(/[·\s]+$/, "")}</div>
+        <h2>${t("chapter." + ch.key)}</h2>
+        <p>${t("chapter.done")}</p>
         <p class="chapter-reward">${ICON.sprinkle} +5</p>
-        ${nextCh ? `<p class="small">${t('chapter.next', { name: t('chapter.' + nextCh.key) })}</p>` : ''}
-        <button class="buy can" data-close>${t('stars.ok')}</button>
+        ${nextCh ? `<p class="small">${t("chapter.next", { name: t("chapter." + nextCh.key) })}</p>` : ""}
+        <button class="buy can" data-close>${t("stars.ok")}</button>
       </div>`);
-    audio.play('hire');
+    audio.play("hire");
   }
 
   function celebrateStars(n) {
     openModal(`
       <div class="modal-card stars-card">
-        <div class="big-stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? 'on' : ''}">${ICON.star(i <= n)}</span>`).join('')}</div>
-        <h2>${t(n === 3 ? 'stars.complete' : 'stars.title', { n })}</h2>
-        <p>${t(n === 3 ? 'stars.completeText' : 'stars.text', { loc: t('loc.' + CONFIG.loc.id) })}</p>
-        <button class="buy can" data-close>${t('stars.ok')}</button>
+        <div class="big-stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? "on" : ""}">${ICON.star(i <= n)}</span>`).join("")}</div>
+        <h2>${t(n === 3 ? "stars.complete" : "stars.title", { n })}</h2>
+        <p>${t(n === 3 ? "stars.completeText" : "stars.text", { loc: t("loc." + CONFIG.loc.id) })}</p>
+        <button class="buy can" data-close>${t("stars.ok")}</button>
       </div>`);
-    gsap.from('.big-stars span.on', { scale: 0, rotate: -90, duration: 0.6, stagger: 0.15, ease: 'back.out(2.5)' });
-    audio.play('hire');
+    gsap.from(".big-stars span.on", {
+      scale: 0,
+      rotate: -90,
+      duration: 0.6,
+      stagger: 0.15,
+      ease: "back.out(2.5)",
+    });
+    audio.play("hire");
   }
 
   /* ---------------- panelen ---------------- */
   function openSheet(s) {
     sheet = s;
     renderSheet();
-    $('sheet').hidden = false;
-    $('scrim').hidden = false;
-    gsap.fromTo('#sheet', { yPercent: 110 }, { yPercent: 0, duration: 0.4, ease: 'back.out(1.2)' });
-    gsap.fromTo('#scrim', { opacity: 0 }, { opacity: 1, duration: 0.25 });
+    $("sheet").hidden = false;
+    $("scrim").hidden = false;
+    gsap.fromTo(
+      "#sheet",
+      { yPercent: 110 },
+      { yPercent: 0, duration: 0.4, ease: "back.out(1.2)" },
+    );
+    gsap.fromTo("#scrim", { opacity: 0 }, { opacity: 1, duration: 0.25 });
   }
-  const openVitrine = (id) => openSheet({ kind: 'vitrine', id });
+  const openVitrine = (id) => openSheet({ kind: "vitrine", id });
   function closeSheet() {
     if (!sheet) return;
     sheet = null;
-    gsap.to('#sheet', { yPercent: 110, duration: 0.25, ease: 'power2.in', onComplete: () => ($('sheet').hidden = true) });
-    gsap.to('#scrim', { opacity: 0, duration: 0.25, onComplete: () => ($('scrim').hidden = true) });
+    gsap.to("#sheet", {
+      yPercent: 110,
+      duration: 0.25,
+      ease: "power2.in",
+      onComplete: () => ($("sheet").hidden = true),
+    });
+    gsap.to("#scrim", {
+      opacity: 0,
+      duration: 0.25,
+      onComplete: () => ($("scrim").hidden = true),
+    });
   }
-  $('sheet-close').addEventListener('click', closeSheet);
-  $('scrim').addEventListener('click', closeSheet);
+  $("sheet-close").addEventListener("click", closeSheet);
+  $("scrim").addEventListener("click", closeSheet);
 
   function renderSheet() {
     if (!sheet) return;
-    if (sheet.kind === 'vitrine') return renderVitrine(sheet.id);
-    if (sheet.kind === 'staff') return renderStaff();
-    if (sheet.kind === 'office') return renderOffice();
-    if (sheet.kind === 'marketing') return renderMarketing();
-    if (sheet.kind === 'menu') return renderMenu();
-    if (sheet.kind === 'rating') return renderRating();
-    if (sheet.render) return sheet.render($('sheet-body'), { $, closeSheet, refresh });
+    if (sheet.kind === "vitrine") return renderVitrine(sheet.id);
+    if (sheet.kind === "staff") return renderStaff();
+    if (sheet.kind === "office") return renderOffice();
+    if (sheet.kind === "marketing") return renderMarketing();
+    if (sheet.kind === "menu") return renderMenu();
+    if (sheet.kind === "construction") return renderConstruction();
+    if (sheet.kind === "rating") return renderRating();
+    if (sheet.render)
+      return sheet.render($("sheet-body"), { $, closeSheet, refresh });
   }
 
-  function setHead(title, sub, swatchCss, iconHtml = '') {
-    $('sheet-title').textContent = title;
-    $('sheet-sub').textContent = sub;
-    $('sheet-swatch').style.background = swatchCss;
-    $('sheet-swatch').innerHTML = iconHtml;
+  function setHead(title, sub, swatchCss, iconHtml = "") {
+    $("sheet-title").textContent = title;
+    $("sheet-sub").textContent = sub;
+    $("sheet-swatch").style.background = swatchCss;
+    $("sheet-swatch").innerHTML = iconHtml;
   }
 
   function renderVitrine(id) {
     const f = eco.flavorDef(id);
     const st = state.flavors[id];
-    const name = t('flavor.' + id);
-    setHead(name, '', hexCss(f.color));
-    const buy = $('sheet-buy');
+    const name = t("flavor." + id);
+    setHead(name, "", hexCss(f.color));
+    const buy = $("sheet-buy");
     buy.hidden = false;
     if (!st.unlocked) {
-      $('sheet-sub').textContent = t('sheet.newFlavor');
+      $("sheet-sub").textContent = t("sheet.newFlavor");
       const b = eco.buildForFlavor(id);
-      const left = b ? Math.ceil(b.cost - eco.buildPaid(state, b.id)) : f.unlockCost;
+      const left = b
+        ? Math.ceil(b.cost - eco.buildPaid(state, b.id))
+        : f.unlockCost;
       const avail = b ? eco.buildAvailable(state, b) : true;
-      $('sheet-body').innerHTML = `<p class="sheet-text">${avail ? t('sheet.lockedText', { flavor: name }) : t('sheet.lockedLater')}</p>
-        <div class="stats"><div><span>${t('sheet.price')}</span><b>${money(eco.priceAtLevel(id, 1, state))}</b></div></div>`;
-      buy.innerHTML = `<span>${t('sheet.goto')}</span><b>${money(left)}</b>`;
+      $("sheet-body").innerHTML =
+        `<p class="sheet-text">${avail ? t("sheet.lockedText", { flavor: name }) : t("sheet.lockedLater")}</p>
+        <div class="stats"><div><span>${t("sheet.price")}</span><b>${money(eco.priceAtLevel(id, 1, state))}</b></div></div>`;
+      buy.innerHTML = `<span>${t("sheet.goto")}</span><b>${money(left)}</b>`;
       buy.disabled = !avail;
-      buy.classList.toggle('can', avail);
-      buy.dataset.action = 'goto';
+      buy.classList.toggle("can", avail);
+      buy.dataset.action = "goto";
       return;
     }
     const lvl = st.level;
     const max = eco.isMaxLevel(state, id);
     const n = max ? 0 : eco.upgradeAmount(state, id, buyChoice);
     const to = lvl + n;
-    $('sheet-sub').textContent = t('sheet.level', { n: lvl }) + ' / ' + CONFIG.vitrine.maxLevel;
-    const s1 = eco.scoopTimeAtLevel(lvl).toFixed(2).replace('.', ',');
-    const s2 = eco.scoopTimeAtLevel(to).toFixed(2).replace('.', ',');
+    $("sheet-sub").textContent =
+      t("sheet.level", { n: lvl }) + " / " + CONFIG.vitrine.maxLevel;
+    const s1 = eco.scoopTimeAtLevel(lvl).toFixed(2).replace(".", ",");
+    const s2 = eco.scoopTimeAtLevel(to).toFixed(2).replace(".", ",");
     const ms = eco.nextMilestone(lvl);
-    const prevMs = [0, ...CONFIG.vitrine.milestones].filter((m) => m <= lvl).pop();
+    const prevMs = [0, ...CONFIG.vitrine.milestones]
+      .filter((m) => m <= lvl)
+      .pop();
     const pct = ms ? ((lvl - prevMs) / (ms - prevMs)) * 100 : 100;
-    $('sheet-body').innerHTML = `
+    $("sheet-body").innerHTML = `
       <div class="milestone">
         <div class="ms-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <span>${ms ? t('sheet.milestone', { n: ms }) : t('sheet.allMilestones')}</span>
+        <span>${ms ? t("sheet.milestone", { n: ms }) : t("sheet.allMilestones")}</span>
       </div>
-      <div class="seg" role="group" aria-label="${t('sheet.buyAmount')}">
-        ${[1, 10, 'max'].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === 'max' ? 'Max' : '×' + c}</button>`).join('')}
+      <div class="seg" role="group" aria-label="${t("sheet.buyAmount")}">
+        ${[1, 10, "max"].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === "max" ? "Max" : "×" + c}</button>`).join("")}
       </div>
       <div class="stats">
-        <div><span>${t('sheet.price')}</span><b>${money(eco.priceOf(state, id))}${max ? '' : ` <em>→ ${money(eco.priceAtLevel(id, to, state))}</em>`}</b></div>
-        <div><span>${t('sheet.speed')}</span><b>${t('sheet.seconds', { n: s1 })}${max ? '' : ` <em>→ ${t('sheet.seconds', { n: s2 })}</em>`}</b></div>
+        <div><span>${t("sheet.price")}</span><b>${money(eco.priceOf(state, id))}${max ? "" : ` <em>→ ${money(eco.priceAtLevel(id, to, state))}</em>`}</b></div>
+        <div><span>${t("sheet.speed")}</span><b>${t("sheet.seconds", { n: s1 })}${max ? "" : ` <em>→ ${t("sheet.seconds", { n: s2 })}</em>`}</b></div>
       </div>`;
-    $('sheet-body')
-      .querySelectorAll('[data-buy]')
+    $("sheet-body")
+      .querySelectorAll("[data-buy]")
       .forEach((b) =>
-        b.addEventListener('click', () => {
-          buyChoice = b.dataset.buy === 'max' ? 'max' : +b.dataset.buy;
-          audio.play('tap');
+        b.addEventListener("click", () => {
+          buyChoice = b.dataset.buy === "max" ? "max" : +b.dataset.buy;
+          audio.play("tap");
           renderSheet();
         }),
       );
     if (max) {
-      buy.innerHTML = `<span>${t('sheet.max')}</span>`;
+      buy.innerHTML = `<span>${t("sheet.max")}</span>`;
       buy.disabled = true;
-      buy.classList.remove('can');
+      buy.classList.remove("can");
     } else {
       const cost = eco.upgradeCostN(state, id, n);
-      buy.innerHTML = `<span>${t('sheet.upgradeN', { n })}</span><b>${money(cost)}</b>`;
+      buy.innerHTML = `<span>${t("sheet.upgradeN", { n })}</span><b>${money(cost)}</b>`;
       buy.disabled = false;
-      buy.classList.toggle('can', state.money >= cost);
-      buy.dataset.action = 'upgrade';
+      buy.classList.toggle("can", state.money >= cost);
+      buy.dataset.action = "upgrade";
       buy.dataset.n = n;
     }
   }
@@ -378,29 +470,29 @@ export function createHud(state, audio) {
     return `<div class="row">
       <span class="row-ic">${icon}</span>
       <span class="row-txt"><b>${title}</b><small>${sub}</small></span>
-      ${done ? `<span class="row-done">${doneText ?? '✓'}</span>` : `<button class="row-buy ${can ? 'can' : ''}" data-act="${action}">${money(cost)}</button>`}
+      ${done ? `<span class="row-done">${doneText ?? "✓"}</span>` : `<button class="row-buy ${can ? "can" : ""}" data-act="${action}">${money(cost)}</button>`}
     </div>`;
   }
 
   function renderStaff() {
-    setHead(t('staff.title'), t('staff.sub'), '#FFF0C8', ICON.person);
-    $('sheet-buy').hidden = true;
+    setHead(t("staff.title"), t("staff.sub"), "#FFF0C8", ICON.person);
+    $("sheet-buy").hidden = true;
     const hc = eco.hireCost(state);
-    const sp = eco.upgLevel(state, 'speed'),
-      ca = eco.upgLevel(state, 'capacity');
-    $('sheet-body').innerHTML = `<div class="rows">
-      ${row({ icon: ICON.person, title: t('staff.hire'), sub: t('staff.hireSub', { n: state.workers, max: eco.maxWorkers() }), cost: hc, action: 'hire', done: hc == null, doneText: t('staff.full') })}
-      ${row({ icon: ICON.boot, title: t('staff.speed', { n: sp }), sub: t('staff.speedSub', { p: Math.round(CONFIG.staff.upgrades.speed.perLevel * 100) }), cost: eco.upgCost(state, 'speed'), action: 'speed', done: eco.upgCost(state, 'speed') == null, doneText: t('staff.max') })}
-      ${row({ icon: ICON.stack, title: t('staff.capacity', { n: eco.playerCapacity(state) }), sub: t('staff.capacitySub', { w: eco.workerCapacity(state) }), cost: eco.upgCost(state, 'capacity'), action: 'capacity', done: eco.upgCost(state, 'capacity') == null, doneText: t('staff.max') })}
+    const sp = eco.upgLevel(state, "speed"),
+      ca = eco.upgLevel(state, "capacity");
+    $("sheet-body").innerHTML = `<div class="rows">
+      ${row({ icon: ICON.person, title: t("staff.hire"), sub: t("staff.hireSub", { n: state.workers, max: eco.maxWorkers() }), cost: hc, action: "hire", done: hc == null, doneText: t("staff.full") })}
+      ${row({ icon: ICON.boot, title: t("staff.speed", { n: sp }), sub: t("staff.speedSub", { p: Math.round(CONFIG.staff.upgrades.speed.perLevel * 100) }), cost: eco.upgCost(state, "speed"), action: "speed", done: eco.upgCost(state, "speed") == null, doneText: t("staff.max") })}
+      ${row({ icon: ICON.stack, title: t("staff.capacity", { n: eco.playerCapacity(state) }), sub: t("staff.capacitySub", { w: eco.workerCapacity(state) }), cost: eco.upgCost(state, "capacity"), action: "capacity", done: eco.upgCost(state, "capacity") == null, doneText: t("staff.max") })}
     </div>${renderRoles()}`;
     bindRows();
-    $('sheet-body')
-      .querySelectorAll('[data-role]')
+    $("sheet-body")
+      .querySelectorAll("[data-role]")
       .forEach((b) =>
-        b.addEventListener('click', () => {
-          const [i, r] = b.dataset.role.split(':');
+        b.addEventListener("click", () => {
+          const [i, r] = b.dataset.role.split(":");
           if (eco.setRole(state, +i, r)) {
-            audio.play('tap');
+            audio.play("tap");
             renderStaff();
           }
         }),
@@ -408,16 +500,21 @@ export function createHud(state, audio) {
   }
 
   function renderRoles() {
-    if (!state.workers) return '';
-    const names = ['Sam', 'Noor', 'Daan', 'Lieke'];
+    if (!state.workers) return "";
+    const names = ["Sam", "Noor", "Daan", "Lieke"];
     const rows = Array.from({ length: state.workers }, (_, i) => {
       const cur = eco.roleOf(state, i);
-      return `<div class="role-row"><b>${names[i] ?? '#' + (i + 1)}</b><span class="role-chips">${eco.ROLE_IDS.map((r) => `<button class="chip ${r === cur ? 'on' : ''}" data-role="${i}:${r}">${t('role.' + r)}</button>`).join('')}</span></div>`;
-    }).join('');
-    const cur = Array.from({ length: state.workers }, (_, i) => eco.roleOf(state, i));
-    const warn = cur.includes('serve') && !cur.includes('scoop') && !cur.includes('all') ? `<p class="sheet-text small">${t('role.warnScoop')}</p>` : '';
-    return `<h3 class="sub-h">${t('role.title')}</h3><p class="sheet-text small">${t('role.text')}</p><div class="roles">${rows}</div>${warn}
-      <p class="sheet-text small">${t('role.legend', { s: Math.round((CONFIG.staff.roles.scoop.scoopMult - 1) * 100), w: Math.round((CONFIG.staff.roles.serve.walkMult - 1) * 100), c: Math.round(CONFIG.staff.roles.cash.upsell * 100) })}</p>`;
+      return `<div class="role-row"><b>${names[i] ?? "#" + (i + 1)}</b><span class="role-chips">${eco.ROLE_IDS.map((r) => `<button class="chip ${r === cur ? "on" : ""}" data-role="${i}:${r}">${t("role." + r)}</button>`).join("")}</span></div>`;
+    }).join("");
+    const cur = Array.from({ length: state.workers }, (_, i) =>
+      eco.roleOf(state, i),
+    );
+    const warn =
+      cur.includes("serve") && !cur.includes("scoop") && !cur.includes("all")
+        ? `<p class="sheet-text small">${t("role.warnScoop")}</p>`
+        : "";
+    return `<h3 class="sub-h">${t("role.title")}</h3><p class="sheet-text small">${t("role.text")}</p><div class="roles">${rows}</div>${warn}
+      <p class="sheet-text small">${t("role.legend", { s: Math.round((CONFIG.staff.roles.scoop.scoopMult - 1) * 100), w: Math.round((CONFIG.staff.roles.serve.walkMult - 1) * 100), c: Math.round(CONFIG.staff.roles.cash.upsell * 100) })}</p>`;
   }
 
   /* ---- menukaart ---- */
@@ -428,8 +525,8 @@ export function createHud(state, audio) {
     bolbom: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 20q14 16 28 0z" fill="#DFF4FF" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><circle cx="13" cy="18" r="5" fill="#CF7A62" stroke="#2F2A26" stroke-width="2.5"/><circle cx="27" cy="18" r="5" fill="#A7BF9C" stroke="#2F2A26" stroke-width="2.5"/><circle cx="20" cy="13" r="6" fill="#2F2A26"/><circle cx="20" cy="5" r="3" fill="#E8465F" stroke="#2F2A26" stroke-width="2"/></svg>`,
   };
   function renderMenu() {
-    setHead(t('menu.title'), t('menu.sub'), '#F5EEE3', MENU_ICON.coupe);
-    $('sheet-buy').hidden = true;
+    setHead(t("menu.title"), t("menu.sub"), "#F5EEE3", MENU_ICON.coupe);
+    $("sheet-buy").hidden = true;
     const rows = eco.MENU_IDS.map((id) => {
       const it = CONFIG.menu.items[id];
       const lvl = eco.menuLevel(state, id);
@@ -437,28 +534,106 @@ export function createHud(state, audio) {
       const cost = eco.menuCost(state, id);
       const sub = !avail
         ? it.needs && !eco.isBuilt(state, it.needs)
-          ? t('menu.needsBuild', { what: t('menu.build.' + it.needs) })
-          : t('menu.needs', { what: t('menu.' + it.after) })
+          ? t("menu.needsBuild", { what: t("menu.build." + it.needs) })
+          : t("menu.needs", { what: t("menu." + it.after) })
         : lvl
-          ? t('menu.price', { p: money(eco.menuPrice(state, id)), l: lvl })
-          : t('menu.new', { p: money(eco.menuPrice(state, id)) });
-      const right = !avail ? '' : cost == null ? `<span class="row-done small">${t('staff.max')}</span>` : `<button class="row-buy ${state.money >= cost ? 'can' : ''}" data-act="menu:${id}">${lvl ? '' : '+ '}${money(cost)}</button>`;
-      return `<div class="row ${avail ? '' : 'locked'}"><span class="row-ic">${MENU_ICON[id]}</span><span class="row-txt"><b>${t('menu.' + id)}</b><small>${sub}</small></span>${right}</div>`;
-    }).join('');
-    $('sheet-body').innerHTML = `<p class="sheet-text">${t('menu.text')}</p><div class="rows">${rows}</div>`;
+          ? t("menu.price", { p: money(eco.menuPrice(state, id)), l: lvl })
+          : t("menu.new", { p: money(eco.menuPrice(state, id)) });
+      const right = !avail
+        ? ""
+        : cost == null
+          ? `<span class="row-done small">${t("staff.max")}</span>`
+          : `<button class="row-buy ${state.money >= cost ? "can" : ""}" data-act="menu:${id}">${lvl ? "" : "+ "}${money(cost)}</button>`;
+      return `<div class="row ${avail ? "" : "locked"}"><span class="row-ic">${MENU_ICON[id]}</span><span class="row-txt"><b>${t("menu." + id)}</b><small>${sub}</small></span>${right}</div>`;
+    }).join("");
+    $("sheet-body").innerHTML =
+      `<p class="sheet-text">${t("menu.text")}</p><div class="rows">${rows}</div>`;
     bindRows();
   }
 
+  /* ---- verbouwing (bouwtijd) ---- */
+  function renderConstruction() {
+    const id = sheet.id;
+    const left = eco.constructionLeft(state, id);
+    if (!eco.underConstruction(state, id)) return closeSheet();
+    const fmt = (ms) => {
+      const s = Math.ceil(ms / 1000);
+      const h = Math.floor(s / 3600),
+        m = Math.floor((s % 3600) / 60),
+        sec = s % 60;
+      return h
+        ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`
+        : `${m}:${String(sec).padStart(2, "0")}`;
+    };
+    setHead(
+      t("build.title", { what: t("build." + id) }),
+      t("build.sub"),
+      "#E9E0D2",
+      ICON.clock,
+    );
+    $("sheet-buy").hidden = true;
+    const def = eco.buildDef(id);
+    const pct = Math.round((1 - left / (def.buildTime * 1000)) * 100);
+    const adOk = store.adsLeft(state.G, "speed") > 0;
+    const sk = eco.skipCost(state, id);
+    $("sheet-body").innerHTML =
+      `<div class="build-timer"><b>${fmt(left)}</b><i><em style="width:${pct}%"></em></i></div>
+      <p class="sheet-text">${t("build.text")}</p>
+      <div class="rows">
+        <div class="row"><span class="row-ic">${ICON.boot}</span><span class="row-txt"><b>${t("build.ad")}</b><small>${t("build.adSub")}</small></span>${adOk ? `<button class="row-buy can ad" data-speed="ad">${store.noAds(state.G) ? t("shop.free") : "▶ " + t("shop.watch")}</button>` : `<span class="row-done small">${t("shop.tomorrow")}</span>`}</div>
+        <div class="row"><span class="row-ic">${ICON.sprinkle}</span><span class="row-txt"><b>${t("build.skip")}</b><small>${t("build.skipSub")}</small></span><button class="row-buy ${state.G.sprinkles >= sk ? "can" : ""}" data-speed="skip">${sk} ${ICON.sprinkle}</button></div>
+      </div>`;
+    $("sheet-body")
+      .querySelector('[data-speed="ad"]')
+      ?.addEventListener("click", () =>
+        watchAd("speed", () => {
+          eco.speedUp(state, id, 15 * 60 * 1000);
+          audio.play("hire");
+          toast(t("build.faster"));
+          if (sheet?.kind === "construction") renderConstruction();
+        }),
+      );
+    $("sheet-body")
+      .querySelector('[data-speed="skip"]')
+      ?.addEventListener("click", () => {
+        if (eco.skipWithSprinkles(state, id)) audio.play("upgrade");
+        else {
+          audio.play("nope");
+          toast(t("build.noSprinkles"));
+        }
+        if (sheet?.kind === "construction") renderConstruction();
+      });
+  }
+  setInterval(
+    () =>
+      sheet?.kind === "construction" &&
+      $("sheet") &&
+      !$("sheet").hidden &&
+      renderConstruction(),
+    1000,
+  );
+
   /* ---- beoordeling ---- */
-  const WEATHER_IC = { heat: '☀️', rain: '🌧️', none: '' };
+  const WEATHER_IC = { heat: "☀️", rain: "🌧️", none: "" };
   function renderRating() {
     const r = state.rating ?? CONFIG.rating.start;
-    setHead(t('rating.title'), t('rating.sub', { r: r.toFixed(1).replace('.', ','), p: Math.round(eco.ratingCrowd(state) * 100) }), '#F5EEE3', ICON.star(true));
-    $('sheet-buy').hidden = true;
+    setHead(
+      t("rating.title"),
+      t("rating.sub", {
+        r: r.toFixed(1).replace(".", ","),
+        p: Math.round(eco.ratingCrowd(state) * 100),
+      }),
+      "#F5EEE3",
+      ICON.star(true),
+    );
+    $("sheet-buy").hidden = true;
     const parts = eco.ratingParts(state);
     const bars = Object.entries(parts)
-      .map(([k, v]) => `<div class="rate-row"><span>${t('rating.' + k)}</span><i><em style="width:${Math.round(v * 100)}%"></em></i><b>${Math.round(v * 5 * 10) / 10}</b></div>`)
-      .join('');
+      .map(
+        ([k, v]) =>
+          `<div class="rate-row"><span>${t("rating." + k)}</span><i><em style="width:${Math.round(v * 100)}%"></em></i><b>${Math.round(v * 5 * 10) / 10}</b></div>`,
+      )
+      .join("");
     // drie gastenreviews: de zwakste onderdelen eerst
     const sorted = Object.entries(parts).sort((a, b) => a[1] - b[1]);
     const reviews = sorted
@@ -466,135 +641,190 @@ export function createHud(state, audio) {
       .map(([k, v], i) => {
         const good = v > 0.75;
         const stars = good ? (v > 0.9 ? 5 : 4) : v > 0.5 ? 3 : v > 0.25 ? 2 : 1;
-        return `<div class="review"><span class="rev-stars">${'★'.repeat(stars)}${'☆'.repeat(5 - stars)}</span><p>“${t('review.' + k + (good ? '.good' : '.bad'))}”</p><small>${t('review.name' + i)}</small></div>`;
+        return `<div class="review"><span class="rev-stars">${"★".repeat(stars)}${"☆".repeat(5 - stars)}</span><p>“${t("review." + k + (good ? ".good" : ".bad"))}”</p><small>${t("review.name" + i)}</small></div>`;
       })
-      .join('');
-    $('sheet-body').innerHTML = `<div class="rate-big">${'★'.repeat(Math.round(r))}<span>${'★'.repeat(5 - Math.round(r))}</span></div>
+      .join("");
+    $("sheet-body").innerHTML =
+      `<div class="rate-big">${"★".repeat(Math.round(r))}<span>${"★".repeat(5 - Math.round(r))}</span></div>
       <div class="rate-bars">${bars}</div>
-      <h3 class="sub-h">${t('rating.reviews')}</h3>${reviews}
-      <p class="sheet-text small">${t('rating.tip')}</p>`;
+      <h3 class="sub-h">${t("rating.reviews")}</h3>${reviews}
+      <p class="sheet-text small">${t("rating.tip")}</p>`;
   }
-  $('rating').addEventListener('click', () => openSheet({ kind: 'rating' }));
+  $("rating").addEventListener("click", () => openSheet({ kind: "rating" }));
   function renderRatingChip() {
-    $('rating-v').textContent = (state.rating ?? CONFIG.rating.start).toFixed(1).replace('.', ',');
-    $('weather-ic').textContent = WEATHER_IC[world?.specials?.weather ?? 'none'] || '';
+    $("rating-v").textContent = (state.rating ?? CONFIG.rating.start)
+      .toFixed(1)
+      .replace(".", ",");
+    $("weather-ic").textContent =
+      WEATHER_IC[world?.specials?.weather ?? "none"] || "";
   }
 
   function renderMarketing() {
-    setHead(t('mkt.title'), t('mkt.sub', { p: Math.round((world?.street.attraction() ?? 0) * 100) }), '#2E3B33', ICON.megaphone);
-    $('sheet-buy').hidden = true;
+    setHead(
+      t("mkt.title"),
+      t("mkt.sub", { p: Math.round((world?.street.attraction() ?? 0) * 100) }),
+      "#2E3B33",
+      ICON.megaphone,
+    );
+    $("sheet-buy").hidden = true;
     const items = Object.keys(CONFIG.marketing.items)
       .map((id) =>
         row({
           icon: ICON.megaphone,
-          title: t('mkt.' + id) + ` (${eco.mktLevel(state, id)}/${eco.mktMax(id)})`,
-          sub: t('mkt.' + id + '.sub', { p: Math.round(CONFIG.marketing.items[id].per * 100) }),
+          title:
+            t("mkt." + id) + ` (${eco.mktLevel(state, id)}/${eco.mktMax(id)})`,
+          sub: t("mkt." + id + ".sub", {
+            p: Math.round(CONFIG.marketing.items[id].per * 100),
+          }),
           cost: eco.mktCost(state, id),
-          action: 'mkt:' + id,
+          action: "mkt:" + id,
           done: eco.mktCost(state, id) == null,
-          doneText: t('staff.max'),
+          doneText: t("staff.max"),
         }),
       )
-      .join('');
+      .join("");
     const camps = Object.entries(CONFIG.marketing.campaigns)
       .map(([id, c]) => {
         const avail = eco.campaignAvailable(state, id);
         const active = eco.campaignActive(state, id);
         const ready = eco.campaignReady(state, id);
-        const left = Math.ceil(((state.campaigns?.[id]?.until || 0) - Date.now()) / 1000);
-        const wait = Math.ceil(((state.campaigns?.[id]?.readyAt || 0) - Date.now()) / 60000);
-        const sub = !avail ? t('mkt.needs', { what: t('mkt.' + c.after) }) : active ? t('mkt.active', { s: left }) : t('mkt.camp.sub', { p: Math.round(c.boost * 100), m: Math.round(c.seconds / 60) });
-        const right = !avail || active || !ready ? `<span class="row-done small">${active ? '✓' : !avail ? '' : t('shop.wait', { m: wait })}</span>` : `<button class="row-buy ${state.money >= eco.campaignCost(id) ? 'can' : ''}" data-act="camp:${id}">${money(eco.campaignCost(id))}</button>`;
-        return `<div class="row"><span class="row-ic">${ICON.megaphone}</span><span class="row-txt"><b>${t('mkt.camp.' + id)}</b><small>${sub}</small></span>${right}</div>`;
+        const left = Math.ceil(
+          ((state.campaigns?.[id]?.until || 0) - Date.now()) / 1000,
+        );
+        const wait = Math.ceil(
+          ((state.campaigns?.[id]?.readyAt || 0) - Date.now()) / 60000,
+        );
+        const sub = !avail
+          ? t("mkt.needs", { what: t("mkt." + c.after) })
+          : active
+            ? t("mkt.active", { s: left })
+            : t("mkt.camp.sub", {
+                p: Math.round(c.boost * 100),
+                m: Math.round(c.seconds / 60),
+              });
+        const right =
+          !avail || active || !ready
+            ? `<span class="row-done small">${active ? "✓" : !avail ? "" : t("shop.wait", { m: wait })}</span>`
+            : `<button class="row-buy ${state.money >= eco.campaignCost(id) ? "can" : ""}" data-act="camp:${id}">${money(eco.campaignCost(id))}</button>`;
+        return `<div class="row"><span class="row-ic">${ICON.megaphone}</span><span class="row-txt"><b>${t("mkt.camp." + id)}</b><small>${sub}</small></span>${right}</div>`;
       })
-      .join('');
+      .join("");
     const lost = state.stats.lostCustomers || 0;
-    $('sheet-body').innerHTML = `<p class="sheet-text">${t('mkt.text')}</p>${lost ? `<p class="sheet-text small">${t('mkt.lost', { n: lost })}</p>` : ''}
-      <h3 class="sub-h">${t('mkt.campaigns')}</h3><div class="rows">${camps}</div>
-      <h3 class="sub-h">${t('mkt.fixed')}</h3><div class="rows">${items}</div>`;
+    $("sheet-body").innerHTML =
+      `<p class="sheet-text">${t("mkt.text")}</p>${lost ? `<p class="sheet-text small">${t("mkt.lost", { n: lost })}</p>` : ""}
+      <h3 class="sub-h">${t("mkt.campaigns")}</h3><div class="rows">${camps}</div>
+      <h3 class="sub-h">${t("mkt.fixed")}</h3><div class="rows">${items}</div>`;
     bindRows();
   }
 
   function renderOffice() {
-    setHead(t('office.title'), t('office.sub', { n: state.managerLvl }), '#D8F0F7', ICON.tie);
-    $('sheet-buy').hidden = true;
+    setHead(
+      t("office.title"),
+      t("office.sub", { n: state.managerLvl }),
+      "#D8F0F7",
+      ICON.tie,
+    );
+    $("sheet-buy").hidden = true;
     const c = eco.managerUpgradeCost(state);
     const nextLvl = state.managerLvl + 1;
     const capNext = CONFIG.manager.capHours[nextLvl - 1];
-    $('sheet-body').innerHTML = `
-      <p class="sheet-text">${t('office.text')}</p>
+    $("sheet-body").innerHTML = `
+      <p class="sheet-text">${t("office.text")}</p>
       <div class="stats">
-        <div><span>${t('office.cap')}</span><b>${t('office.hours', { n: eco.managerCapHours(state) })}${c != null ? ` <em>→ ${t('office.hours', { n: capNext + eco.starLevel(state.G, 'offline') })}</em>` : ''}</b></div>
-        <div><span>${t('office.eff')}</span><b>${Math.round(eco.managerEfficiency(state) * 100)}%${c != null ? ` <em>→ ${Math.round(CONFIG.manager.efficiency[nextLvl - 1] * 100)}%</em>` : ''}</b></div>
+        <div><span>${t("office.cap")}</span><b>${t("office.hours", { n: eco.managerCapHours(state) })}${c != null ? ` <em>→ ${t("office.hours", { n: capNext + eco.starLevel(state.G, "offline") })}</em>` : ""}</b></div>
+        <div><span>${t("office.eff")}</span><b>${Math.round(eco.managerEfficiency(state) * 100)}%${c != null ? ` <em>→ ${Math.round(CONFIG.manager.efficiency[nextLvl - 1] * 100)}%</em>` : ""}</b></div>
       </div>
-      <div class="rows">${row({ icon: ICON.clock, title: t('office.upgrade'), sub: t('office.upgradeSub'), cost: c, action: 'manager', done: c == null, doneText: t('staff.max') })}</div>`;
+      <div class="rows">${row({ icon: ICON.clock, title: t("office.upgrade"), sub: t("office.upgradeSub"), cost: c, action: "manager", done: c == null, doneText: t("staff.max") })}</div>`;
     bindRows();
   }
 
   function bindRows() {
-    $('sheet-body')
-      .querySelectorAll('[data-act]')
+    $("sheet-body")
+      .querySelectorAll("[data-act]")
       .forEach((b) =>
-        b.addEventListener('click', () => {
+        b.addEventListener("click", () => {
           const a = b.dataset.act;
-          const ok = a.startsWith('menu:')
+          const ok = a.startsWith("menu:")
             ? eco.buyMenu(state, a.slice(5))
-            : a.startsWith('mkt:')
-            ? eco.buyMarketing(state, a.slice(4))
-            : a.startsWith('camp:')
-              ? eco.startCampaign(state, a.slice(5))
-              : a === 'hire'
-                ? eco.hireWorker(state)
-                : a === 'manager'
-                  ? eco.upgradeManager(state)
-                  : eco.buyStaffUpgrade(state, a);
+            : a.startsWith("mkt:")
+              ? eco.buyMarketing(state, a.slice(4))
+              : a.startsWith("camp:")
+                ? eco.startCampaign(state, a.slice(5))
+                : a === "hire"
+                  ? eco.hireWorker(state)
+                  : a === "manager"
+                    ? eco.upgradeManager(state)
+                    : eco.buyStaffUpgrade(state, a);
           if (ok) {
-            audio.play(a === 'hire' ? 'hire' : 'upgrade');
-            if (a === 'hire') toast(t('toast.hired'));
+            audio.play(a === "hire" ? "hire" : "upgrade");
+            if (a === "hire") toast(t("toast.hired"));
             renderSheet();
           } else {
-            audio.play('nope');
-            gsap.fromTo(b, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
-            toast(t('toast.notEnough'));
+            audio.play("nope");
+            gsap.fromTo(
+              b,
+              { x: -6 },
+              { x: 0, duration: 0.4, ease: "elastic.out(1,0.2)" },
+            );
+            toast(t("toast.notEnough"));
           }
         }),
       );
   }
 
-  $('sheet-buy').addEventListener('click', () => {
-    if (sheet?.kind !== 'vitrine') return;
+  $("sheet-buy").addEventListener("click", () => {
+    if (sheet?.kind !== "vitrine") return;
     const id = sheet.id;
-    const name = t('flavor.' + id);
-    if ($('sheet-buy').dataset.action === 'goto') {
+    const name = t("flavor." + id);
+    if ($("sheet-buy").dataset.action === "goto") {
       const b = eco.buildForFlavor(id);
       closeSheet();
-      if (b) bus.emit('gotoBuild', b.id);
-      audio.play('tap');
+      if (b) bus.emit("gotoBuild", b.id);
+      audio.play("tap");
       return;
     }
-    const ok = eco.upgradeFlavor(state, id, +$('sheet-buy').dataset.n || 1);
+    const ok = eco.upgradeFlavor(state, id, +$("sheet-buy").dataset.n || 1);
     if (ok) {
-      toast(t('toast.upgraded', { flavor: name, n: state.flavors[id].level }));
-      gsap.fromTo('#sheet-buy', { scale: 0.92 }, { scale: 1, duration: 0.5, ease: 'elastic.out(1,0.4)' });
+      toast(t("toast.upgraded", { flavor: name, n: state.flavors[id].level }));
+      gsap.fromTo(
+        "#sheet-buy",
+        { scale: 0.92 },
+        { scale: 1, duration: 0.5, ease: "elastic.out(1,0.4)" },
+      );
       renderSheet();
     } else {
-      audio.play('nope');
-      gsap.fromTo('#sheet-buy', { x: -8 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' });
-      toast(t('toast.notEnough'));
+      audio.play("nope");
+      gsap.fromTo(
+        "#sheet-buy",
+        { x: -8 },
+        { x: 0, duration: 0.4, ease: "elastic.out(1,0.2)" },
+      );
+      toast(t("toast.notEnough"));
     }
   });
 
   /* ---------------- modaal venster ---------------- */
   function openModal(html, onClose) {
-    const m = $('modal');
+    const m = $("modal");
     m.innerHTML = html;
     m.hidden = false;
-    gsap.fromTo(m.firstElementChild, { scale: 0.7, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.45, ease: 'back.out(1.8)' });
+    gsap.fromTo(
+      m.firstElementChild,
+      { scale: 0.7, opacity: 0 },
+      { scale: 1, opacity: 1, duration: 0.45, ease: "back.out(1.8)" },
+    );
     const close = () => {
-      gsap.to(m.firstElementChild, { scale: 0.85, opacity: 0, duration: 0.2, onComplete: () => (m.hidden = true) });
+      gsap.to(m.firstElementChild, {
+        scale: 0.85,
+        opacity: 0,
+        duration: 0.2,
+        onComplete: () => (m.hidden = true),
+      });
       onClose?.();
     };
-    m.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', close));
+    m.querySelectorAll("[data-close]").forEach((b) =>
+      b.addEventListener("click", close),
+    );
     return { el: m, close };
   }
 
@@ -602,27 +832,35 @@ export function createHud(state, audio) {
   function welcomeBack(res, onClaim) {
     const hours = Math.floor(res.seconds / 3600),
       mins = Math.floor((res.seconds % 3600) / 60);
-    const away = hours ? t('welcome.hm', { h: hours, m: mins }) : t('welcome.m', { m: Math.max(1, mins) });
+    const away = hours
+      ? t("welcome.hm", { h: hours, m: mins })
+      : t("welcome.m", { m: Math.max(1, mins) });
     const m = openModal(`
       <div class="modal-card welcome">
         <div class="bag"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 18h24l-6 10H34z" fill="#C98535" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/><path d="M34 28h12c14 6 22 18 22 30 0 10-8 14-28 14S12 68 12 58c0-12 8-24 22-30z" fill="#E9A955" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/><text x="40" y="62" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="700" font-size="24" fill="#2F2A26">€</text></svg></div>
-        <h2>${t('welcome.title')}</h2>
-        <p>${t('welcome.text', { away })}${res.capped ? ' ' + t('welcome.capped') : ''}</p>
+        <h2>${t("welcome.title")}</h2>
+        <p>${t("welcome.text", { away })}${res.capped ? " " + t("welcome.capped") : ""}</p>
         <div class="welcome-amount">${money(res.amount)}</div>
-        <button class="buy can" id="wb-double"><span>${t('welcome.double')}</span><b>${money(res.amount * 2)}</b></button>
-        <small class="later">${t('welcome.videoLater')}</small>
-        <button class="buy" id="wb-claim"><span>${t('welcome.claim')}</span><b>${money(res.amount)}</b></button>
+        <button class="buy can" id="wb-double"><span>${t("welcome.double")}</span><b>${money(res.amount * 2)}</b></button>
+        <small class="later">${t("welcome.videoLater")}</small>
+        <button class="buy" id="wb-claim"><span>${t("welcome.claim")}</span><b>${money(res.amount)}</b></button>
       </div>`);
-    gsap.fromTo('.bag', { y: -30, rotate: -10 }, { y: 0, rotate: 0, duration: 0.8, ease: 'bounce.out' });
+    gsap.fromTo(
+      ".bag",
+      { y: -30, rotate: -10 },
+      { y: 0, rotate: 0, duration: 0.8, ease: "bounce.out" },
+    );
     const claim = (mult) => {
-      const r = $('wb-claim').getBoundingClientRect();
+      const r = $("wb-claim").getBoundingClientRect();
       onClaim(res.amount * mult);
       flyCoins({ x: r.left + r.width / 2, y: r.top }, 12);
-      audio.play('cash');
+      audio.play("cash");
       m.close();
     };
-    $('wb-double').addEventListener('click', () => watchAd('offline', () => claim(2)));
-    $('wb-claim').addEventListener('click', () => claim(1));
+    $("wb-double").addEventListener("click", () =>
+      watchAd("offline", () => claim(2)),
+    );
+    $("wb-claim").addEventListener("click", () => claim(1));
   }
 
   /* ---------------- reclamefilmpje (plaatshouder) ---------------- */
@@ -630,7 +868,7 @@ export function createHud(state, audio) {
   function watchAd(kind, onReward) {
     store.ensureStore(state.G);
     if (store.adsLeft(state.G, kind) <= 0) {
-      toast(t('ad.limit'));
+      toast(t("ad.limit"));
       return false;
     }
     store.countAd(state.G, kind);
@@ -638,56 +876,75 @@ export function createHud(state, audio) {
       onReward();
       return true;
     }
-    const ov = document.createElement('div');
-    ov.className = 'ad-overlay';
-    ov.innerHTML = `<div class="ad-box"><small>${t('ad.label')}</small><b>${t('ad.title')}</b><span class="ad-count">3</span><p>${t('ad.text')}</p></div>`;
-    document.body.appendChild(ov);
-    let n = 3;
-    const iv = setInterval(() => {
-      n--;
-      ov.querySelector('.ad-count').textContent = n;
-      if (n <= 0) {
-        clearInterval(iv);
-        ov.remove();
-        onReward();
-      }
-    }, 800);
+    // in de app: echte video via de platformlaag; in de browser: de nepvideo hieronder
+    platform
+      .showRewarded(() => fakeAd())
+      .then((ok) => (ok ? onReward() : toast(t("ad.failed"))));
     return true;
+  }
+  function fakeAd() {
+    return new Promise((resolve) => {
+      const ov = document.createElement("div");
+      ov.className = "ad-overlay";
+      ov.innerHTML = `<div class="ad-box"><small>${t("ad.label")}</small><b>${t("ad.title")}</b><span class="ad-count">3</span><p>${t("ad.text")}</p></div>`;
+      document.body.appendChild(ov);
+      let n = 3;
+      const iv = setInterval(() => {
+        n--;
+        ov.querySelector(".ad-count").textContent = n;
+        if (n <= 0) {
+          clearInterval(iv);
+          ov.remove();
+          resolve(true);
+        }
+      }, 800);
+    });
   }
 
   /* ---------------- meldingen ---------------- */
   function toast(msg) {
-    const el = document.createElement('div');
-    el.className = 'toast';
+    const el = document.createElement("div");
+    el.className = "toast";
     el.textContent = msg;
-    $('toasts').appendChild(el);
-    gsap.fromTo(el, { y: -16, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.3, ease: 'back.out(2)' });
-    gsap.to(el, { opacity: 0, y: -10, delay: 2.2, duration: 0.3, onComplete: () => el.remove() });
-    while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
+    $("toasts").appendChild(el);
+    gsap.fromTo(
+      el,
+      { y: -16, opacity: 0, scale: 0.9 },
+      { y: 0, opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" },
+    );
+    gsap.to(el, {
+      opacity: 0,
+      y: -10,
+      delay: 2.2,
+      duration: 0.3,
+      onComplete: () => el.remove(),
+    });
+    while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
   }
 
   /* ---------------- joystick ---------------- */
   function showStick(origin, cur) {
-    const el = $('stick');
+    const el = $("stick");
     el.hidden = false;
     el.style.transform = `translate(${origin.x}px, ${origin.y}px)`;
     const dx = cur.x - origin.x,
       dy = cur.y - origin.y;
     const len = Math.hypot(dx, dy),
       k = Math.min(1, 46 / Math.max(len, 1));
-    $('stick-knob').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    $("stick-knob").style.transform = `translate(${dx * k}px, ${dy * k}px)`;
   }
   function hideStick() {
-    $('stick').hidden = true;
+    $("stick").hidden = true;
   }
 
   /* ---------------- wijzer naar het doel ---------------- */
   function updatePointer() {
     const g = goals.currentGoal(state);
     let target = null;
-    if (g && world && !goals.goalDone(state) && state.goalsClaimed < 12) target = world.goalTarget(g);
-    const ptr = $('pointer');
-    if (target && !sheet && $('modal').hidden) {
+    if (g && world && !goals.goalDone(state) && state.goalsClaimed < 12)
+      target = world.goalTarget(g);
+    const ptr = $("pointer");
+    if (target && !sheet && $("modal").hidden) {
       ptr.hidden = false;
       ptr.style.transform = `translate(${target.x}px, ${target.y}px)`;
     } else ptr.hidden = true;
@@ -695,24 +952,36 @@ export function createHud(state, audio) {
 
   function refresh() {
     if (sheet) renderSheet();
-    $('sprinkle-pill').hidden = !state.G.sprinkles;
-    $('sprinkles').textContent = short(state.G.sprinkles);
+    $("sprinkle-pill").hidden = !state.G.sprinkles;
+    $("sprinkles").textContent = short(state.G.sprinkles);
   }
   refresh();
   renderGoal();
 
-  $('attract').addEventListener('click', () => openSheet({ kind: 'marketing' }));
+  $("attract").addEventListener("click", () =>
+    openSheet({ kind: "marketing" }),
+  );
   function renderAttract() {
-    if (!world?.street || !eco.isBuilt(state, 'board')) return ($('attract').hidden = true);
-    $('attract').hidden = false;
-    $('attract-p').textContent = Math.round(world.street.attraction() * 100) + '%';
+    if (!world?.street || !eco.isBuilt(state, "board"))
+      return ($("attract").hidden = true);
+    $("attract").hidden = false;
+    $("attract-p").textContent =
+      Math.round(world.street.attraction() * 100) + "%";
   }
-  bus.on('lostCustomer', () => gsap.fromTo('#attract', { x: -5 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.2)' }));
+  bus.on("lostCustomer", () =>
+    gsap.fromTo(
+      "#attract",
+      { x: -5 },
+      { x: 0, duration: 0.4, ease: "elastic.out(1,0.2)" },
+    ),
+  );
 
   function renderTurbo() {
     const left = (state.G.turboUntil || 0) - Date.now();
-    $('turbo').hidden = left <= 0;
-    if (left > 0) $('turbo-t').textContent = `×2 ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, '0')}`;
+    $("turbo").hidden = left <= 0;
+    if (left > 0)
+      $("turbo-t").textContent =
+        `×2 ${Math.floor(left / 60000)}:${String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}`;
   }
 
   let goalT = 0;
@@ -722,10 +991,11 @@ export function createHud(state, audio) {
     },
     flyCoins,
     openVitrine,
-    openStaff: () => openSheet({ kind: 'staff' }),
-    openOffice: () => openSheet({ kind: 'office' }),
-    openMarketing: () => openSheet({ kind: 'marketing' }),
-    openMenu: () => openSheet({ kind: 'menu' }),
+    openStaff: () => openSheet({ kind: "staff" }),
+    openOffice: () => openSheet({ kind: "office" }),
+    openMarketing: () => openSheet({ kind: "marketing" }),
+    openMenu: () => openSheet({ kind: "menu" }),
+    openConstruction: (id) => openSheet({ kind: "construction", id }),
     chapterDone,
     watchAd,
     openSheet,
@@ -736,7 +1006,7 @@ export function createHud(state, audio) {
     hideStick,
     toast,
     refresh,
-    nav: $('nav'),
+    nav: $("nav"),
     update(dt) {
       goalT -= dt;
       if (goalT <= 0) {
@@ -745,7 +1015,10 @@ export function createHud(state, audio) {
         renderTurbo();
         renderAttract();
         renderRatingChip();
-        $('money-rate').textContent = state.incomeRate > 0.001 ? money((state.incomeRate || 0) * 60) + t('hud.perMin') : '';
+        $("money-rate").textContent =
+          state.incomeRate > 0.001
+            ? money((state.incomeRate || 0) * 60) + t("hud.perMin")
+            : "";
       }
       updatePointer();
     },

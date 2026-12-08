@@ -106,7 +106,7 @@ export function createScreens({ root, state, hud, audio, world, menus, onTravel 
     const totalPerMin = owned.reduce((a, l) => a + ((l.id === root.current ? state.incomeRate : root.locs[l.id]?.incomeRate) || 0) * 60, 0);
     const evs = activeEvents().map((ev) => cardFor('event:' + ev.id, true)).join('');
     empire.innerHTML = `<div class="empire-head">
-        <div><h2>${t('empire.title')}</h2><p>${t('empire.sub', { n: owned.length, total: LOCATIONS.length })}</p></div>
+        <div><h2>${t('empire.title')}</h2><p>${t('rank.' + meta.rankOf(root.G).key)} · ${t('empire.sub', { n: owned.length, total: LOCATIONS.length })}</p></div>
         <div class="empire-stars">${ICON.star(true)}<b>${short(root.G.stars)}</b></div>
       </div>
       <div class="empire-sum"><span>${t('empire.total')}</span><b>${money(totalPerMin)}/min</b></div>
@@ -115,7 +115,8 @@ export function createScreens({ root, state, hud, audio, world, menus, onTravel 
         ${owned.map((l) => cardFor(l.id)).join('')}
         ${nextLocked ? cardFor(nextLocked.id) : ''}
       </div>
-      <button class="empire-map">${t('empire.map')}</button>`;
+      <button class="empire-map">${t('empire.map')}</button>
+      <button class="empire-reset">${t('empire.reset')}</button>`;
     empire.querySelectorAll('[data-go]').forEach((b) =>
       b.addEventListener('click', () => {
         audio.play('tap');
@@ -123,6 +124,16 @@ export function createScreens({ root, state, hud, audio, world, menus, onTravel 
         onTravel(n);
       }),
     );
+    empire.querySelector('.empire-reset').addEventListener('click', () => {
+      if (!confirm(t('empire.resetConfirm'))) return;
+      try {
+        localStorage.removeItem(CONFIG.save.key);
+      } catch {
+        /* negeren */
+      }
+      window.__resetting = true;
+      location.reload();
+    });
     empire.querySelector('.empire-map').addEventListener('click', () => {
       audio.play('tap');
       menus.openMap();

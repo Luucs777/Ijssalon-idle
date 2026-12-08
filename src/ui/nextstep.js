@@ -88,6 +88,15 @@ export function createNextStep({ state, hud, audio, world }) {
   }
   let cur = null;
   function pick() {
+    // loopt er een verbouwing voor het huidige doel? laat die zien
+    const g = goals.currentGoal(state);
+    const busy = Object.keys(state.construction || {});
+    const bid = g?.t === 'build' && busy.includes(g.id) ? g.id : busy[0];
+    if (bid && (g?.t === 'build' ? g.id === bid : true) && (!g || g.t === 'build' || !candidates().length)) {
+      const left = eco.constructionLeft(state, bid);
+      const m = Math.ceil(left / 60000);
+      return { key: 'busy:' + bid, kind: 'busy', id: bid, icon: 'build', title: t('ns.busy', { what: t('build.' + bid) }), benefit: t('ns.busySub', { t: m >= 60 ? Math.floor(m / 60) + ' u ' + (m % 60) + ' min' : m + ' min' }), cost: 0, busy: true };
+    }
     const list = candidates();
     if (!list.length) return null;
     const gk = goalKey();
@@ -102,6 +111,16 @@ export function createNextStep({ state, hud, audio, world }) {
     el.hidden = !cur || document.getElementById('hud').classList.contains('mode-empire');
     if (!cur) return;
     const can = state.money >= cur.cost;
+    if (cur.busy) {
+      el.classList.add('can');
+      el.classList.remove('goal');
+      q('.next-ic').innerHTML = IC.build;
+      q('b').textContent = cur.title;
+      q('em').textContent = cur.benefit;
+      q('.next-cost').textContent = t('ns.faster');
+      q('.next-fill').style.width = '0%';
+      return;
+    }
     el.classList.toggle('can', can);
     el.classList.toggle('goal', !!cur.goal);
     q('.next-ic').innerHTML = IC[cur.icon];
@@ -135,6 +154,10 @@ export function createNextStep({ state, hud, audio, world }) {
   }
   el.addEventListener('click', () => {
     if (!cur) return;
+    if (cur.busy) {
+      hud.openConstruction(cur.id);
+      return;
+    }
     if (state.money < cur.cost) {
       audio.play('nope');
       gsap.fromTo(el, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' });

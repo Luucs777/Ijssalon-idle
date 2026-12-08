@@ -15,7 +15,7 @@ const page = `<title>IJssalon Idle</title>
 <canvas id="scene"></canvas>
 <div id="hud"></div>
 <div id="loader"><div><div class="blob"></div>IJs wordt geschept…<div class="loadbar"><i id="loader-bar"></i></div></div></div>
-<script>window.__NO_SW__ = true; window.__MODEL_PACK__ = 'models.json';</script>
+<script>window.__NO_SW__ = true; window.__MODEL_PACK__ = 'models.json'; window.__SAVE_KEY__ = '${process.env.SAVE_KEY || 'ijssalon-idle-save'}';</script>
 <script type="module">${js}</script>
 `;
 fs.rmSync('dist-artifact', { recursive: true, force: true });

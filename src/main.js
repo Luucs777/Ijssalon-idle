@@ -64,13 +64,24 @@ async function boot() {
       writeSave(root);
       const l = document.createElement('div');
       l.id = 'travel';
-      l.innerHTML = `<div><div class="blob"></div>${stars ? '+' + stars + ' ★<br>' : ''}Op reis…</div>`;
+      if (stars > 0) {
+        // prestige-moment: sterren vallen in je teller, eventueel een nieuwe rang
+        const after = meta.rankOf(root.G);
+        const lifetimeBefore = after.stars - stars;
+        const before = meta.RANKS.filter((r) => lifetimeBefore >= r.need).length - 1;
+        const up = after.index > before;
+        l.className = 'ceremony';
+        l.innerHTML = `<div class="sky-bg">${Array.from({ length: 24 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${(i % 7) * 0.15}s"></i>`).join('')}</div>
+          <div class="cer-box"><small>${t('cer.earned')}</small><b class="cer-n">+${stars} ★</b>
+          ${up ? `<span class="cer-rank">${t('cer.newRank')}<em>${t('rank.' + after.key)}</em></span>` : `<span class="cer-rank">${t('rank.' + after.key)}</span>`}
+          <small>${t('cer.bonus')}</small></div>`;
+      } else l.innerHTML = `<div><div class="blob"></div>Op reis…</div>`;
       document.body.appendChild(l);
       setTimeout(() => {
         const u = new URL(location.href);
         u.searchParams.delete('reset');
         location.replace(u.toString());
-      }, 700);
+      }, stars > 0 ? 3200 : 700);
   };
   const menus = createMenus({ root, state, hud, audio, onTravel });
   const screens = createScreens({ root, state, hud, audio, world, menus, onTravel });
@@ -94,7 +105,11 @@ async function boot() {
     state.incomeRate = state.incomeRate * 0.97 + rate * 0.03;
   }, 1000);
 
-  const save = () => writeSave(root);
+  // verbouwingen die klaar zijn afronden (ook na terugkomen)
+  eco.tickConstruction(state);
+  setInterval(() => eco.tickConstruction(state), 1000);
+
+  const save = () => !window.__resetting && writeSave(root);
   setInterval(save, CONFIG.save.intervalSec * 1000);
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
@@ -104,14 +119,15 @@ async function boot() {
   let last = performance.now();
   function frame(now) {
     // langzame toestellen: simulatie in kleine stapjes zodat het spel niet vertraagt
-    let dt = Math.min(0.5, (now - last) / 1000);
+    let dt = Math.max(0, Math.min(0.5, (now - last) / 1000));
+    const frameDt = dt;
     last = now;
     while (dt > 0.05) {
       world.step(0.05);
       dt -= 0.05;
     }
     world.update(dt);
-    hud.update(dt);
+    hud.update(frameDt);
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
