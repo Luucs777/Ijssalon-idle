@@ -36,7 +36,7 @@ export function createHud(state, audio) {
   const root = document.getElementById('hud');
   root.innerHTML = `
     <div class="top">
-      <div class="money" id="money-pill"><span class="coin">${ICON.coin}</span><b id="money">${money(state.money)}</b></div>
+      <div class="money" id="money-pill"><span class="coin">${ICON.coin}</span><span class="money-col"><b id="money">${money(state.money)}</b><small id="money-rate"></small></span></div>
       <div class="top-right">
         <div class="pill small" id="sprinkle-pill" hidden><span class="ic">${ICON.sprinkle}</span><b id="sprinkles">0</b></div>
         <button class="round-btn" id="mute" aria-label=""></button>
@@ -45,6 +45,7 @@ export function createHud(state, audio) {
     <button class="goal" id="goal">
       <span class="goal-stars" id="goal-stars"></span>
       <span class="goal-main">
+        <span class="goal-chapter" id="goal-chapter"></span>
         <span class="goal-text" id="goal-text"></span>
         <span class="goal-bar"><i id="goal-fill"></i><em id="goal-count"></em></span>
       </span>
@@ -191,6 +192,8 @@ export function createHud(state, audio) {
       $('goal').classList.remove('done');
       return;
     }
+    const ch = goals.chapterOf(state);
+    $('goal-chapter').textContent = t('chapter.label', { n: ch.index + 1, name: t('chapter.' + ch.key) }) + ` · ${state.goal - ch.from + 1}/${ch.to - ch.from}`;
     const p = goals.goalProgress(state, g);
     const done = p.cur >= p.target;
     $('goal-text').textContent = goalText(g);
@@ -203,10 +206,8 @@ export function createHud(state, audio) {
       gsap.fromTo('#goal', { scale: 0.94 }, { scale: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' });
     }
     goalWasDone = done;
-    // korte uitleg bij de eerste doelen
-    const hint = state.G.tutorial < 2 && state.goal === 0 ? t('hint.move') : state.goal === 1 && !eco.isBuilt(state, 'tafel1') ? t('hint.build') : '';
-    $('hint').hidden = !hint;
-    $('hint').textContent = hint;
+    // uitleg gaat nu via Sanne (features.js)
+    $('hint').hidden = true;
   }
   $('goal').addEventListener('click', () => {
     if (!goals.goalDone(state)) {
@@ -241,6 +242,20 @@ export function createHud(state, audio) {
     comboTween = gsap.fromTo('#combo-bar', { width: '100%' }, { width: '0%', duration: CONFIG.combo.window, ease: 'none', onComplete: () => (el.hidden = true) });
     if (n >= 3) audio.play('tick');
   });
+
+  function chapterDone(ch) {
+    const nextCh = goals.chapters()[ch.index + 1];
+    openModal(`
+      <div class="modal-card stars-card">
+        <div class="chapter-num">${t('chapter.label', { n: ch.index + 1, name: '' }).replace(/[·\s]+$/, '')}</div>
+        <h2>${t('chapter.' + ch.key)}</h2>
+        <p>${t('chapter.done')}</p>
+        <p class="chapter-reward">${ICON.sprinkle} +5</p>
+        ${nextCh ? `<p class="small">${t('chapter.next', { name: t('chapter.' + nextCh.key) })}</p>` : ''}
+        <button class="buy can" data-close>${t('stars.ok')}</button>
+      </div>`);
+    audio.play('hire');
+  }
 
   function celebrateStars(n) {
     openModal(`
@@ -680,6 +695,7 @@ export function createHud(state, audio) {
     openOffice: () => openSheet({ kind: 'office' }),
     openMarketing: () => openSheet({ kind: 'marketing' }),
     openMenu: () => openSheet({ kind: 'menu' }),
+    chapterDone,
     openSheet,
     closeSheet,
     openModal,
@@ -697,6 +713,7 @@ export function createHud(state, audio) {
         renderTurbo();
         renderAttract();
         renderRatingChip();
+        $('money-rate').textContent = state.incomeRate > 0.001 ? money((state.incomeRate || 0) * 60) + t('hud.perMin') : '';
       }
       updatePointer();
     },

@@ -9,6 +9,8 @@ import { loadAssets } from './world/assets.js';
 import { createHud } from './ui/hud.js';
 import { createMenus } from './ui/menus.js';
 import { createScreens } from './ui/screens.js';
+import { createFeatures } from './ui/features.js';
+import { createNextStep } from './ui/nextstep.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
 import { t } from './i18n.js';
@@ -72,6 +74,8 @@ async function boot() {
   const menus = createMenus({ root, state, hud, audio, onTravel });
   const screens = createScreens({ root, state, hud, audio, world, menus, onTravel });
   void screens;
+  createFeatures({ state, hud, audio, menus });
+  createNextStep({ state, hud, audio, world });
 
   // offline-opbrengst via de manager (A5)
   // terug na een reis: tellen vanaf het moment dat je wegging

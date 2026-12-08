@@ -63,6 +63,18 @@ export function goalList() {
 
 export const goalCount = () => goalList().length;
 
+/* ---- hoofdstukken: de doelen in brokjes van ~6, met een naam (rode draad) ---- */
+const CHAPTER_KEYS = ['kraam', 'personeel', 'salon', 'binnen', 'topzaak', 'grand'];
+export function chapters() {
+  const n = goalCount();
+  const size = Math.ceil(n / CHAPTER_KEYS.length);
+  return CHAPTER_KEYS.map((key, i) => ({ key, index: i, from: i * size, to: Math.min(n, (i + 1) * size) })).filter((c) => c.from < n);
+}
+export function chapterOf(s) {
+  const list = chapters();
+  return list.find((c) => s.goal < c.to) ?? list[list.length - 1];
+}
+
 /** { cur, target } voortgang van een doel */
 export function goalProgress(s, g) {
   const m = CONFIG.mult;
@@ -135,6 +147,12 @@ export function claimGoal(s) {
   if (r.sprinkles) s.G.sprinkles += r.sprinkles;
   const stars = starsOf(s);
   bus.emit('goal', s.goal, r, stars > starsBefore ? stars : 0);
+  // hoofdstuk af? extra beloning
+  const ch = chapters().find((c) => c.to === s.goal);
+  if (ch) {
+    s.G.sprinkles = (s.G.sprinkles || 0) + 5;
+    bus.emit('chapter', ch);
+  }
   if (stars === 3 && starsBefore < 3) bus.emit('locationComplete', CONFIG.loc.id);
   return r;
 }
