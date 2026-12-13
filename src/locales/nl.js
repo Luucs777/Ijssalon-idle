@@ -1005,6 +1005,8 @@ export default {
   'set.sound.sub': 'Geluidjes bij tikken en verkopen',
   'set.dayNight': 'Dag en nacht',
   'set.dayNight.sub': 'Korte avonden met lantaarns (uit = altijd dag)',
+  'set.depth': 'Diepte-effect',
+  'set.depth.sub': 'Zachte waas boven en onder, als een miniatuurwereld (uit = sneller op oudere telefoons)',
   'set.vibrate': 'Trillen',
   'set.vibrate.sub': 'Korte tik-trilling (als je telefoon dat kan)',
   'street.busy': 'Te druk…',

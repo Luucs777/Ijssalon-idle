@@ -100,6 +100,8 @@ export function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {})
   // dak achter de gevel
   const roof = M(new THREE.BoxGeometry(w * 0.96, 0.9, d * 0.8), toon(0x4a3f3a), 0, h + 0.3, -0.25);
   g.add(roof);
+  // voor de seizoenen (sneeuw op het dak, bloembakken in de lente)
+  g.userData.house = { w, h, d, cols, base, fh, floors, top, shop: !!shop };
   // hijsbalk (typisch grachtenpand)
   g.add(M(new THREE.BoxGeometry(0.08, 0.08, 0.5), toon(0x3a3330), 0, h - 0.15, d / 2 + 0.25));
   return g;
@@ -345,11 +347,11 @@ export function applyNight(k, { hemi, sun, scene }) {
   lampGlow.emissiveIntensity = 0.2 + k * 1.2;
   if (hemi) {
     hemi.intensity = 1.45 - k * 0.75;
-    hemi.color.setHex(0xe6f6ff).lerp(new THREE.Color(0x8e9fd0), k);
+    hemi.color.setHex(0xeaf3ff).lerp(new THREE.Color(0x8e9fd0), k);
   }
   if (sun) {
-    sun.intensity = 2.15 - k * 1.45;
-    sun.color.setHex(0xfff0d6).lerp(new THREE.Color(0xffb27a), k);
+    sun.intensity = 2.25 - k * 1.5;
+    sun.color.setHex(0xffe6c2).lerp(new THREE.Color(0xffb27a), k);
   }
   if (scene?.background?.isColor) scene.background.setHex(0xbfe3d0).lerp(new THREE.Color(0x2d3550), k);
 }

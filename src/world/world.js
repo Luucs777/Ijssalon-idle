@@ -13,6 +13,7 @@ import { buildTableModel, TABLE_MODELS } from './tables.js';
 import { createGroundView } from './groundView.js';
 import { applySeasonLook, createSeasonParticles } from './seasonFx.js';
 import { createCounterLine } from './counterline.js';
+import { createDiorama } from './diorama.js';
 import { buildCanal, nightness, applyNight, buildShopRow, buildStreetGround } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
@@ -60,6 +61,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const OUTLINES = new URLSearchParams(location.search).has('outline');
   const effect = new OutlineEffect(renderer, { defaultThickness: 0.0026, defaultColor: OUTLINE_RGB, defaultAlpha: 0.85 });
 
+  const diorama = createDiorama(renderer);
   const scene = new THREE.Scene();
   const th0 = themeOf(CONFIG.loc?.theme);
   scene.fog = new THREE.Fog(th0.fog, 110, 230);
@@ -69,9 +71,9 @@ export function createWorld(canvas, state, { audio, hud }) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 250);
 
   // licht
-  const hemi = new THREE.HemisphereLight(0xe6f6ff, 0xf3d6b4, 1.45);
+  const hemi = new THREE.HemisphereLight(0xeaf3ff, 0xf6d2a8, 1.45);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff0d6, 2.15);
+  const sun = new THREE.DirectionalLight(0xffe6c2, 2.25);
   sun.position.set(6, 15, 8);
   sun.castShadow = true;
   const sc = sun.shadow.camera;
@@ -797,6 +799,7 @@ export function createWorld(canvas, state, { audio, hud }) {
 
     // zonder dikke cartoonlijnen: rustiger, volwassener beeld
     if (OUTLINES) effect.render(scene, camera);
+    else if (state.G.settings?.depth !== false && !editor.active) diorama.render(scene, camera, { band: rig.zoom < 0.8 ? 0.26 : 0.17 });
     else renderer.render(scene, camera);
     renderer.autoClear = false;
     renderer.render(overlay, camera);
