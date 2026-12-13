@@ -146,7 +146,12 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       const a = document.createElement('a');
       a.href = url;
       a.download = `zoet-${new Date().toISOString().slice(0, 10)}.png`;
-      a.click();
+      if (!window.__SAVE_KEY__) a.click(); // in de app/browser opslaan; in de preview alleen tonen
+      const pv = document.createElement('div');
+      pv.className = 'ph-preview';
+      pv.innerHTML = `<img alt="" src="${url}"><small>${t('photo.keep')}</small>`;
+      pv.onclick = () => pv.remove();
+      ov.appendChild(pv);
       // eerste foto van de dag: een kleine beloning
       const day = new Date().toISOString().slice(0, 10);
       if (state.G.photoDay !== day) {

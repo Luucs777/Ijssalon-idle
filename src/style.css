@@ -2755,3 +2755,6 @@ body.mode-photo #hud { display: none; }
 .ph-flash { position: fixed; inset: 0; background: #fff; z-index: 70; animation: phf 0.45s ease-out forwards; pointer-events: none; }
 @keyframes phf { from { opacity: 0.9; } to { opacity: 0; } }
 .eset.wide { display: flex; flex-direction: column; gap: 6px; min-width: 220px; }
+.ph-preview { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(30, 26, 23, 0.85); padding: 24px; }
+.ph-preview img { max-width: 88%; max-height: 72%; border-radius: 14px; border: 6px solid #fff; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4); transform: rotate(-1.5deg); }
+.ph-preview small { color: #fff; font-size: 13px; text-align: center; position: static; }
