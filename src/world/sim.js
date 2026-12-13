@@ -6,6 +6,7 @@ import { LAYOUT, route } from './layout.js';
 import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
 import { orderBubbleTexture, menuBubbleTexture, spriteFrom } from './sprites.js';
 import { makeMenuItem } from './hall.js';
+import { decorEffects } from '../game/decor.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { equipped } from '../game/cosmetics.js';
@@ -384,7 +385,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     bus.emit('combo', combo, comboMult);
     if (combo === 5) eco.stat(state, 'combo5');
     const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult;
-    const tipBonus = 1 + eco.bonus(state, 'tip');
+    const tipBonus = (1 + eco.bonus(state, 'tip')) * decorEffects(state).tips * (c.perfect ? 2 : 1);
     const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor * tipBonus)) : 0;
     const cashier = eco.hasCashier(state) ? workers.find((w) => roleOf(w) === 'cash' && w.state === 'cashier') : null;
     const upsell = cashier ? base * CONFIG.staff.roles.cash.upsell : 0;
@@ -652,6 +653,18 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       seat = pool.find((se) => !LAYOUT.tables[se.ti].inside && Math.sign(se.p.x) === (side ? 1 : -1)) ?? pool[Math.floor(Math.random() * pool.length)] ?? null;
       // in de regen zit niemand graag buiten
       if (seat && weather === 'rain' && !LAYOUT.tables[seat.ti].inside) seat = null;
+      // klantwens: soms wil iemand graag onder een parasol, binnen, of in een sfeervolle zaak
+      if (seat && Math.random() < 0.28) {
+        const fx2 = decorEffects(state);
+        const opts = ['shade', 'sfeer'];
+        if (eco.isBuilt(state, 'hall')) opts.push('inside');
+        c.wish = opts[Math.floor(Math.random() * opts.length)];
+        // als er een plek is die de wens vervult, kiest de gast die
+        const fits = (se) => (c.wish === 'shade' ? fx2.shaded.has(se.ti) : c.wish === 'inside' ? LAYOUT.tables[se.ti].inside : true);
+        const better = free.find(fits);
+        if (better && !fits(seat)) seat = better;
+        fx.floatText(c.p.root.position.clone().setY(2.6), t('wish.want.' + c.wish), '#F5EEE3', 0.36);
+      }
     }
     c.p.lookAt = null;
     if (seat) {
@@ -661,7 +674,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         c.state = 'sitting';
         c.p.pose = 'sit';
         c.p.lookAt = seat.table.clone();
-        c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax);
+        const fxD = decorEffects(state);
+        const shaded = fxD.shaded.has(seat.ti);
+        c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax) * (shaded ? 1.4 : 1);
+        checkWish(c, seat, fxD);
         maybeOrderMenu(c);
       });
     } else {
@@ -680,6 +696,23 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     eco.rateSample(state, 'speed', 0, 0.12);
     dropReady(c);
     leave(c);
+  }
+
+  /* ================= klantwensen ================= */
+  function checkWish(c, seat, fxD) {
+    if (!c.wish) return;
+    const ok = c.wish === 'shade' ? fxD.shaded.has(seat.ti) : c.wish === 'inside' ? LAYOUT.tables[seat.ti].inside : fxD.sfeer >= 30;
+    const at = c.p.root.position.clone().setY(2.5);
+    if (ok) {
+      state.G.sprinkles = (state.G.sprinkles || 0) + 1;
+      eco.stat(state, 'wishes');
+      fx.floatText(at, t('wish.ok.' + c.wish), '#7FC29B', 0.42);
+      fx.heart(at.clone().setY(2.1));
+      bus.emit('wish', c.wish, true);
+    } else {
+      fx.floatText(at, t('wish.no.' + c.wish), '#F5EEE3', 0.38);
+      bus.emit('wish', c.wish, false);
+    }
   }
 
   /* ================= menukaart: bestellen aan tafel ================= */
@@ -793,7 +826,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     c.seat.who = null;
     const ti = c.seat.ti;
     // tafel wordt vies, met een fooitje erop
-    const tip = Math.max(1, Math.round(eco.priceOf(state, c.flavor) * CONFIG.customers.tableTip));
+    // schaduw = blijere gast (bij hitte nog meer); sfeer verhoogt fooien
+    const fxT = decorEffects(state);
+    const shadeK = fxT.shaded.has(ti) ? (hooks.weather() === 'heat' ? 2 : 1.4) : 1;
+    const tip = Math.max(1, Math.round(eco.priceOf(state, c.flavor) * CONFIG.customers.tableTip * shadeK * fxT.tips));
     state.tableTips[ti] += tip;
     if (!state.dirty[ti]) {
       state.dirty[ti] = true;
@@ -883,7 +919,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (spawnTimer <= 0 && !hooks.externalSpawn) {
       spawn();
       const n = eco.unlockedFlavors(state).length;
-      const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * eco.ratingCrowd(state) * hooks.spawnMult();
+      const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * eco.ratingCrowd(state) * decorEffects(state).customers * hooks.spawnMult();
       const empty = inQueue().length === 0 && spots.some((s) => !s);
       spawnTimer = warmup > 0 ? 0.9 : (rand(CONFIG.customers.spawnMin, CONFIG.customers.spawnMax) / pop) * (empty ? 0.5 : 1);
       warmup--;
@@ -896,7 +932,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       if (c.bubble) {
         let shake = 0;
         if (c.state === 'waiting' && !c.claimedBy) {
-          const k = (time - c.waitStart) / ((c.patience ?? CONFIG.customers.patience) * (c.need > 1 ? 2.5 : 1));
+          const k = (time - c.waitStart) / (((c.patience ?? CONFIG.customers.patience) + decorEffects(state).patience) * (c.need > 1 ? 2.5 : 1));
           // wit → oranje → rood naarmate het geduld opraakt
           c.bubble.material.color.setRGB(1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.1, k < 0.5 ? 1 : 1 - (k - 0.5) * 1.6);
           if (k > 0.75) shake = Math.sin(time * 40) * 0.05;

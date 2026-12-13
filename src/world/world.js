@@ -22,6 +22,7 @@ import { buildHall, buildLot, buildIndoorTable } from './hall.js';
 import { createOddities } from './oddities.js';
 import { createConstruction } from './construction.js';
 import { rankOf } from '../game/meta.js';
+import { createEditor } from './editor.js';
 
 function starGeo() {
   const shape = new THREE.Shape();
@@ -553,7 +554,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     renderer.autoClear = true;
   }
 
-  return { V3: THREE.Vector3, specials, street, rig, oddities, builds, vitrines, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  // inrichtmodus (decor, tafels verplaatsen)
+  const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, audio, toast: (m) => hud.toast(m), t });
+  return { V3: THREE.Vector3, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

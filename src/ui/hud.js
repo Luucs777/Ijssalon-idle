@@ -4,6 +4,7 @@ import { CONFIG } from "../config.js";
 import * as eco from "../game/economy.js";
 import * as goals from "../game/goals.js";
 import * as store from "../game/store.js";
+import { decorEffects } from "../game/decor.js";
 import * as platform from "../platform/index.js";
 import { bus } from "../bus.js";
 import { t, money, short } from "../i18n.js";
@@ -652,9 +653,10 @@ export function createHud(state, audio) {
   }
   $("rating").addEventListener("click", () => openSheet({ kind: "rating" }));
   function renderRatingChip() {
-    $("rating-v").textContent = (state.rating ?? CONFIG.rating.start)
-      .toFixed(1)
-      .replace(".", ",");
+    $("rating-v").textContent =
+      (state.rating ?? CONFIG.rating.start).toFixed(1).replace(".", ",") +
+      "  ✿ " +
+      decorEffects(state).sfeer;
     $("weather-ic").textContent =
       WEATHER_IC[world?.specials?.weather ?? "none"] || "";
   }

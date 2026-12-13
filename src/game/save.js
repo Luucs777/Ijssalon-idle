@@ -55,12 +55,15 @@ function migrate(d) {
     const G = { ...createGlobal(), muted: !!d.muted, tutorial: num(d.tutorial) };
     d = { v: 3, current: 'dorpsplein', G, locs: { dorpsplein: { ...d, buildPaid: bp } }, savedAt: num(d.savedAt) || Date.now() };
   }
+  if (d.v === 3) d.v = 4; // v4: inrichting (velden krijgen standaardwaarden bij het opschonen)
   // opschonen
   const root = { v: CONFIG.saveVersion, current: typeof d.current === 'string' ? d.current : 'dorpsplein', locs: {}, savedAt: num(d.savedAt) || Date.now() };
   root.G = { ...createGlobal(), ...obj(d.G) };
   root.G.unlocked = Array.isArray(root.G.unlocked) && root.G.unlocked.length ? root.G.unlocked : ['dorpsplein'];
   for (const k of ['starsFrom', 'starShop', 'completed', 'ingredients', 'recipes', 'events']) root.G[k] = obj(root.G[k]);
   root.G.cosmetics = { owned: obj(d.G?.cosmetics?.owned), equipped: obj(d.G?.cosmetics?.equipped) };
+  // v4: inrichting. Bestaande spelers krijgen hetzelfde startdecor als nieuwe spelers.
+  root.G.inventory = d.G?.inventory ? obj(d.G.inventory) : { ...createGlobal().inventory };
   for (const [id, loc] of Object.entries(obj(d.locs))) root.locs[id] = loc && loc.replayOf !== undefined ? { replayOf: num(loc.replayOf) } : cleanLoc(loc);
   // bedragen werden realistischer (dec 2026): oude saves omrekenen naar de nieuwe schaal
   if (!root.G.moneyV) {
@@ -118,6 +121,13 @@ export function cleanLoc(d) {
   for (const [k, v] of Object.entries(obj(d.menu))) s.menu[k] = clamp(Math.floor(num(v)), 0, CONFIG.menu.maxLevel);
   s.rating = clamp(num(d.rating) || CONFIG.rating.start, 1, 5);
   s.ratingParts = { speed: clamp(num(d.ratingParts?.speed) || 0.7, 0, 1), clean: clamp(d.ratingParts?.clean == null ? 1 : num(d.ratingParts.clean), 0, 1) };
+  // inrichting
+  s.layout = Array.isArray(d.layout) ? d.layout.filter((p) => p && typeof p.item === 'string').map((p, i) => ({ uid: num(p.uid) || i + 1, item: p.item, x: num(p.x), z: num(p.z), rot: num(p.rot) })) : [];
+  s.tablePos = {};
+  for (const [k, v] of Object.entries(obj(d.tablePos))) if (Array.isArray(v)) s.tablePos[k] = [num(v[0]), num(v[1])];
+  s.slots = Array.isArray(d.slots) ? d.slots.slice(0, 3) : [];
+  s.expansion = Array.isArray(d.expansion) ? d.expansion.map(Boolean) : [];
+  s.long = obj(d.long);
   s.roles = Array.isArray(d.roles) ? d.roles.slice(0, CONFIG.staff.maxWorkers).map((r) => (typeof r === 'string' ? r : 'all')) : [];
   return s;
 }

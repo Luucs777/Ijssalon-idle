@@ -82,13 +82,17 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
   let pointerId = null;
   const STICK_R = 56; // px: zo ver moet je duim voor volle snelheid
 
+  // inrichtmodus neemt de aanraking over (selecteren en slepen)
+  let override = null;
   dom.addEventListener('pointerdown', (e) => {
+    if (override) return override.down(e);
     if (pointerId != null) return; // tweede vinger negeren
     pointerId = e.pointerId;
     dom.setPointerCapture?.(e.pointerId);
     down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, stick: false };
   });
   dom.addEventListener('pointermove', (e) => {
+    if (override) return override.move(e);
     if (e.pointerId !== pointerId || !down) return;
     const dx = e.clientX - down.x,
       dy = e.clientY - down.y;
@@ -109,8 +113,8 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     }
     down = null;
   }
-  dom.addEventListener('pointerup', (e) => end(e, false));
-  dom.addEventListener('pointercancel', (e) => end(e, true));
+  dom.addEventListener('pointerup', (e) => (override ? override.up(e) : end(e, false)));
+  dom.addEventListener('pointercancel', (e) => (override ? override.up(e, true) : end(e, true)));
 
   // vloeiend naar het gekozen standpunt
   function update(dt) {
@@ -123,5 +127,17 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     place(cur.target, cur.dist, cur.elev);
   }
 
-  return { fit, update, setView, get view() { return current; } };
+  return {
+    fit,
+    update,
+    setView,
+    setOverride(h) {
+      override = h;
+      pointerId = null;
+      down = null;
+    },
+    get view() {
+      return current;
+    },
+  };
 }

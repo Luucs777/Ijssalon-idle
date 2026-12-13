@@ -7,6 +7,7 @@ import * as eco from '../game/economy.js';
 // vanaf welk doel (index) iets zichtbaar wordt
 const FEATURES = {
   combo: { goal: 2 },
+  edit: { goal: 2 },
   shop: { goal: 3 },
   daily: { goal: 5 },
   rating: { goal: 6 },
@@ -72,6 +73,7 @@ export function createFeatures({ state, hud, audio, menus }) {
   // zichtbaarheid van knoppen en chips
   const els = () => ({
     shop: menus.buttons.shop,
+    edit: menus.buttons.edit,
     daily: menus.buttons.daily,
     wardrobe: menus.buttons.wardrobe,
     lab: menus.buttons.lab,

@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   moneyScale: 0.4, // schaal van alle bedragen (prijzen, kosten, beloningen)
-  saveVersion: 3,
+  saveVersion: 4,
   save: { key: (typeof window !== 'undefined' && window.__SAVE_KEY__) || 'ijssalon-idle-save', intervalSec: 5 },
 
   startMoney: 0,

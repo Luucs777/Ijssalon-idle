@@ -3,6 +3,7 @@
 import { CONFIG, PHASES } from '../config.js';
 import { bus } from '../bus.js';
 import { STAR_SHOP, RECIPES } from './metadata.js';
+import { decorEffects } from './decor.js';
 
 /* ================= staat ================= */
 
@@ -19,6 +20,11 @@ export function createLocState() {
     workers: 0,
     roles: [], // taak per medewerker (zie ROLE_IDS)
     construction: {}, // id -> klaar-tijdstip (ms)
+    layout: [], // geplaatst decor: { uid, item, x, z, rot }
+    tablePos: {}, // verplaatste tafels: index -> [x, z]
+    slots: [], // opgeslagen inrichtingen
+    expansion: [], // gekochte terrasvakken (tuinterras)
+    long: {}, // lange klussen: id -> { lvl, until }
     staffUpg: { speed: 0, capacity: 0 },
     managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
@@ -44,6 +50,7 @@ export function createGlobal() {
   return {
     muted: false,
     moneyV: 1, // versie van de geldschaal (zie save.js)
+    inventory: { pot: 2, parasol: 1, bankje: 1 }, // startdecor om mee te beginnen
     tutorial: 0,
     stars: 0,
     starsFrom: {}, // per locatie: al uitgekeerde sterren
@@ -439,7 +446,9 @@ export function attraction(s, weather = 'none') {
   if (weather === 'heat') a += 0.25;
   // regen: zonder binnenzaal blijven mensen weg, met binnenzaal juist gezellig
   if (weather === 'rain') a += isBuilt(s, 'hall') ? 0.05 : -0.12;
-  a *= ratingCrowd(s);
+  const dfx = decorEffects(s);
+  a += dfx.attract;
+  a *= ratingCrowd(s) * Math.sqrt(dfx.customers);
   return Math.max(0.05, Math.min(CONFIG.street.maxAttraction * 1.2, a));
 }
 
