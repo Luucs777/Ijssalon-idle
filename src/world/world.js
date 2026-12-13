@@ -16,7 +16,7 @@ import { createCounterLine } from './counterline.js';
 import { buildCanal, nightness, applyNight, buildShopRow, buildStreetGround } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
-import { upArrowTexture, spriteFrom } from './sprites.js';
+import { upArrowTexture, spriteFrom, pillTexture } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
 import { equipped, brandColor } from '../game/cosmetics.js';
@@ -648,6 +648,43 @@ export function createWorld(canvas, state, { audio, hud }) {
     }
     return null;
   }
+
+  // bordjes in de straat: zie je volgende grote stap (opslag vergroten, het pand naast je huren)
+  const GOAL_SIGNS = [
+    { id: 'verbouw', pos: new THREE.Vector3(-0.6, 4.1, -1.2) },
+    { id: 'hall', pos: new THREE.Vector3(9.4, 4.4, 1.0) },
+  ];
+  const signKey = {};
+  for (const s of GOAL_SIGNS) {
+    s.sp = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+    s.sp.renderOrder = 5;
+    s.sp.position.copy(s.pos);
+    s.sp.userData.tap = { type: 'storage' };
+    s.sp.visible = false;
+    overlay.add(s.sp);
+  }
+  function refreshGoalSigns() {
+    for (const s of GOAL_SIGNS) {
+      const b = eco.buildDef(s.id);
+      const show = b && !eco.isBuilt(state, s.id) && !eco.underConstruction(state, s.id) && !editor?.active;
+      s.sp.visible = !!show;
+      if (!show) continue;
+      const avail = eco.buildAvailable(state, b);
+      const left = b.cost - eco.buildPaid(state, s.id);
+      const can = avail && state.money >= left;
+      const text = avail ? `${t('bs.bld.' + s.id)} · ${money(left)}` : t('bs.bld.' + s.id);
+      const key = text + can;
+      if (signKey[s.id] === key) continue;
+      signKey[s.id] = key;
+      const tx = pillTexture(text, { bg: can ? '#FFC857' : '#F5EEE3', icon: avail ? null : 'lock' });
+      s.sp.material.map?.dispose();
+      s.sp.material.map = tx;
+      s.sp.material.needsUpdate = true;
+      const h = 0.5;
+      s.sp.scale.set(h * tx.userData.aspect, h, 1);
+    }
+  }
+  setInterval(refreshGoalSigns, 800);
 
   // groene pijlen "hier kun je iets verbeteren"
   const arrowTex = upArrowTexture();
