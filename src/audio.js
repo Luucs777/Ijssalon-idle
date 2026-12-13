@@ -57,6 +57,16 @@ const SOUNDS = {
       const lt = t - k * 0.11;
       return k < 5 ? sin(760 + k * 40 + Math.sin(lt * 90) * 60, t) * env(lt, 0.01, 30) * 0.4 : 0;
     }),
+  // zacht applausje: losse handklapjes (ruis-tikjes)
+  clap: () =>
+    render(1.1, (t) => {
+      let a = 0;
+      for (let k = 0; k < 14; k++) {
+        const st = (k * 0.071 + ((k * 37) % 11) * 0.006) % 0.95;
+        if (t >= st) a += (Math.random() * 2 - 1) * env(t - st, 0.001, 70) * 0.22;
+      }
+      return a * env(t, 0.05, 1.6);
+    }),
   tick: () => render(0.06, (t) => tri(1500 + Math.random() * 300, t) * env(t, 0.002, 70) * 0.18),
   nope: () => render(0.22, (t) => tri(220 - t * 200, t) * env(t, 0.005, 14) * 0.3),
 };
@@ -114,14 +124,14 @@ export function createAudio(state) {
 
   const last = {};
   return {
-    play(name) {
+    play(name, rate) {
       const h = howls[name];
       if (!h) return;
       const now = performance.now();
       if (last[name] && now - last[name] < 45) return; // niet stapelen
       last[name] = now;
       const id = h.play();
-      h.rate(0.94 + Math.random() * 0.12, id);
+      h.rate(rate ?? 0.94 + Math.random() * 0.12, id);
     },
     setMuted(m) {
       state.muted = m;

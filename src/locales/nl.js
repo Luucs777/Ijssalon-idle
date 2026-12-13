@@ -141,6 +141,7 @@ export default {
   'welcome.claim': 'Ophalen',
   'toast.ingredients': 'Nieuwe ingrediënten voor het smakenlab!',
   'fx.clean': 'Schoon!',
+  'fx.combo': 'Combo ×{n}!',
   'fx.haste': 'Haast!',
   'fx.tooLong': 'Te lang!',
   'fx.more': 'nog {n}!',

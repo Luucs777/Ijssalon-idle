@@ -441,8 +441,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       bus.emit('cashierCollect', spot, price);
     }
     const mat = LAYOUT.spots[spot].mat;
-    fx.coins(mat.clone().setY(1.15), tip ? 8 : 5);
-    fx.floatText(mat.clone().setY(1.75), '+' + money(base), '#FFC857');
+    // munt-pop: hoe langer je combo, hoe hoger het muntje klinkt en hoe groter het bedrag
+    const cb = Math.min(combo, 12);
+    fx.coins(mat.clone().setY(1.15), (tip ? 8 : 5) + Math.min(6, cb - 1));
+    fx.floatText(mat.clone().setY(1.75), '+' + money(base), '#FFC857', 0.55 + Math.min(0.3, (cb - 1) * 0.03));
+    if (cb >= 2) setTimeout(() => audio.play('coin', 1 + (cb - 1) * 0.07), 90);
+    if (cb >= 3) fx.floatText(mat.clone().setY(2.9), t('fx.combo', { n: cb }), cb >= 8 ? '#FF8FB1' : '#FFFFFF', 0.36 + Math.min(0.2, cb * 0.015));
     if (tip) fx.floatText(mat.clone().setY(2.35), '+' + money(tip) + ' ' + t('fx.tip'), '#8EE3D0', 0.42);
     fx.heart(c.p.root.position.clone().setY(2.1));
     audio.play('cash');

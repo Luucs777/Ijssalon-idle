@@ -297,10 +297,28 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   }
 
   // neerzetten: kort indeuken en een stofwolkje
+  let lastClap = 0;
   function plop(x, z) {
     fx?.dust(new THREE.Vector3(x, 0, z));
     const g = sel.kind === 'decor' ? meshes.get(sel.p.uid) : sel.kind === 'cnt' ? counters[sel.i] : sel.kind === 'vit' ? vitrines[sel.i].group : tables[sel.i];
-    if (g) gsap.fromTo(g.scale, { x: 1.12, y: 0.82, z: 1.12 }, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
+    if (g) {
+      // stuiteren: even omhoog, dan neerploffen en nadeinen
+      gsap.killTweensOf(g.position);
+      gsap.fromTo(g.position, { y: 0.35 }, { y: 0, duration: 0.42, ease: 'bounce.out' });
+      gsap.fromTo(g.scale, { x: 0.9, y: 1.15, z: 0.9 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1,0.4)', delay: 0.12 });
+    }
+    fx?.sprinkles?.(new THREE.Vector3(x, 0.6, z), 6);
+    // een klein applausje van wie er in de buurt staat (niet bij elk schuifje)
+    const now = performance.now();
+    if (now - lastClap > 6000) {
+      lastClap = now;
+      setTimeout(() => {
+        audio.play('clap');
+        const near = sim.customers.filter((c) => c.p.root.position.distanceTo(new THREE.Vector3(x, 0, z)) < 7).slice(0, 3);
+        for (const c of near) fx?.floatText(c.p.root.position.clone().setY(2.3), '👏', '#FFFFFF', 0.32);
+        if (!near.length) fx?.floatText(new THREE.Vector3(x, 1.8, z), '👏', '#FFFFFF', 0.36);
+      }, 380);
+    }
   }
 
   /* ---- publieke acties ---- */
