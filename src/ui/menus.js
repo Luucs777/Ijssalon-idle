@@ -17,6 +17,7 @@ import * as eco from '../game/economy.js';
 import { money } from '../i18n.js';
 import * as store from '../game/store.js';
 import * as platform from '../platform/index.js';
+import * as D from '../game/decor.js';
 
 const CHEST_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="16" width="28" height="18" rx="3" fill="#B08A5C" stroke="#2F2A26" stroke-width="2.5"/><path d="M6 18a14 8 0 0 1 28 0" fill="#C99A42" stroke="#2F2A26" stroke-width="2.5"/><rect x="17" y="20" width="6" height="7" rx="1" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2"/></svg>`;
 const NOADS_ICON = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20" rx="4" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2.5"/><path d="M17 15v10l8-5z" fill="#2F2A26"/><path d="M8 32 32 8" stroke="#CF7A62" stroke-width="3.5" stroke-linecap="round"/></svg>`;
@@ -330,7 +331,8 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       .join('');
     body.innerHTML = `<div class="calendar">${cal}</div>
       <button class="buy ${cs.canClaim ? 'can' : ''}" data-cal ${cs.canClaim ? '' : 'disabled'}><span>${cs.canClaim ? t('daily.claim') : t('daily.tomorrow')}</span></button>
-      <h3 class="sub-h">${t('daily.tasks')}</h3><div class="rows">${tasks}</div>`;
+      <h3 class="sub-h">${t('daily.tasks')}</h3><div class="rows">${tasks}</div>
+      <div class="chest-row ${daily.chestReady(state) ? 'ready' : ''} ${d.chestDay === d.day ? 'open' : ''}"><span class="chest-ic">${CHEST_ICON}</span><span><b>${t('chest.title')}</b><small>${d.chestDay === d.day ? t('chest.opened') : t('chest.sub', { n: d.tasks.filter((x) => x.claimed).length })}</small></span>${daily.chestReady(state) ? `<button class="row-buy can" data-chest>${t('chest.open')}</button>` : ''}</div>`;
     body.querySelector('[data-cal]')?.addEventListener('click', () => {
       const r = daily.claimCalendar(state);
       if (!r) return;
@@ -338,6 +340,18 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       hud.toast(t('daily.got', { what: rewardText(r) }));
       hud.refresh();
       renderDaily(body, api);
+      refreshDots();
+    });
+    body.querySelector('[data-chest]')?.addEventListener('click', () => {
+      const ids = D.DECOR.filter((x) => x.c && !x.hidden && !x.limited && x.c <= 60).map((x) => x.id);
+      const r = daily.openChest(state, ids);
+      if (!r) return;
+      audio.play('upgrade');
+      const ic = body.querySelector('.chest-ic');
+      if (ic) gsap.fromTo(ic, { rotate: -12, scale: 1.3 }, { rotate: 0, scale: 1, duration: 0.7, ease: 'elastic.out(1,0.35)' });
+      hud.toast(t('chest.got', { what: rewardText(r) + (r.decor ? ', ' + t('decor.' + r.decor) : '') }));
+      hud.refresh();
+      setTimeout(() => renderDaily(body, api), 700);
       refreshDots();
     });
     body.querySelectorAll('[data-task]').forEach((b) =>

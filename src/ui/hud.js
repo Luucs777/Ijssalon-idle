@@ -904,22 +904,28 @@ export function createHud(state, audio) {
     const away = hours
       ? t("welcome.hm", { h: hours, m: mins })
       : t("welcome.m", { m: Math.max(1, mins) });
+    // De Grachtkrant: wat er gebeurde terwijl je weg was
+    const flavs = Object.keys(state.flavors || {}).filter((id) => state.flavors[id]?.unlocked);
+    const best = flavs.sort((a, b) => (state.servedBy?.[b] || 0) - (state.servedBy?.[a] || 0))[0];
+    const avg = flavs.length ? flavs.reduce((a, id) => a + eco.priceOf(state, id), 0) / flavs.length : 1;
+    const guests = Math.max(1, Math.round(res.amount / Math.max(0.5, avg)));
+    const shopName = state.G.brand?.name || "Zoet";
+    const day = new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
     const m = openModal(`
-      <div class="modal-card welcome">
-        <div class="bag"><svg viewBox="0 0 80 80" aria-hidden="true"><path d="M28 18h24l-6 10H34z" fill="#C98535" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/><path d="M34 28h12c14 6 22 18 22 30 0 10-8 14-28 14S12 68 12 58c0-12 8-24 22-30z" fill="#E9A955" stroke="#2F2A26" stroke-width="4" stroke-linejoin="round"/><text x="40" y="62" text-anchor="middle" font-family="Outfit, sans-serif" font-weight="700" font-size="24" fill="#2F2A26">€</text></svg></div>
-        <h2>${t("welcome.title")}</h2>
-        <p>${t("welcome.text", { away })}${res.capped ? " " + t("welcome.capped") : ""}</p>
-        <div class="welcome-amount">${money(res.amount)}</div>
+      <div class="modal-card welcome paper">
+        <div class="np-head"><span>${day}</span><b>${t("np.name")}</b><span>${t("np.price")}</span></div>
+        <h2 class="np-title">${t("np.headline", { shop: shopName, n: guests })}</h2>
+        <div class="np-cols">
+          <p>${t("np.body", { away, shop: shopName })}${res.capped ? " " + t("welcome.capped") : ""}</p>
+          <p>${best ? t("np.best", { f: t("flavor." + best) }) : ""} ${t("np.rating", { r: (state.rating ?? 4).toFixed(1).replace(".", ",") })}</p>
+        </div>
+        <div class="np-earn"><small>${t("np.earned")}</small><div class="welcome-amount">${money(res.amount)}</div></div>
         ${res.done?.length ? `<div class="wb-done"><small>${t("job.whileAway")}</small>${res.done.map((id) => `<span>✓ ${t("job." + id)}</span>`).join("")}</div>` : ""}
         <button class="buy can" id="wb-double"><span>${t("welcome.double")}</span><b>${money(res.amount * 2)}</b></button>
         <small class="later">${t("welcome.videoLater")}</small>
         <button class="buy" id="wb-claim" data-default><span>${t("welcome.claim")}</span><b>${money(res.amount)}</b></button>
       </div>`);
-    gsap.fromTo(
-      ".bag",
-      { y: -30, rotate: -10 },
-      { y: 0, rotate: 0, duration: 0.8, ease: "bounce.out" },
-    );
+    gsap.fromTo(".paper", { rotate: -6, scale: 0.8 }, { rotate: 0, scale: 1, duration: 0.6, ease: "back.out(1.8)" });
     const claim = (mult) => {
       const r = $("wb-claim").getBoundingClientRect();
       onClaim(res.amount * mult);

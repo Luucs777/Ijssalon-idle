@@ -103,7 +103,26 @@ export function giveReward(s, r) {
   return out;
 }
 
+/** Kistje: als alle drie de dagopdrachten opgehaald zijn. */
+export const chestReady = (s) => {
+  const d = ensureDaily(s);
+  return d.tasks.length > 0 && d.tasks.every((t) => t.claimed) && d.chestDay !== d.day;
+};
+export function openChest(s, decorIds = []) {
+  const d = ensureDaily(s);
+  if (!chestReady(s)) return null;
+  d.chestDay = d.day;
+  const out = giveReward(s, { money: 40, ing: 2, sprinkles: 5 });
+  if (decorIds.length) {
+    const id = decorIds[Math.floor(Math.random() * decorIds.length)];
+    s.G.inventory = s.G.inventory || {};
+    s.G.inventory[id] = (s.G.inventory[id] || 0) + 1;
+    out.decor = id;
+  }
+  return out;
+}
+
 export const dailyHasSomething = (s) => {
   const d = ensureDaily(s);
-  return calendarState(s).canClaim || d.tasks.some((t) => !t.claimed && taskProgress(s, t) >= t.n);
+  return calendarState(s).canClaim || chestReady(s) || d.tasks.some((t) => !t.claimed && taskProgress(s, t) >= t.n);
 };
