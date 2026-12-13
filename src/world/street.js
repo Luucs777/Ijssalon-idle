@@ -11,6 +11,7 @@ import { prop } from './assets.js';
 import { toonify, toon, PAL } from './materials.js';
 import { M, rbox, hitbox } from './builders.js';
 import { signTexture } from './sprites.js';
+import { route } from './layout.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -72,7 +73,8 @@ export function buildStreet(theme) {
   return g;
 }
 
-export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather }) {
+export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, pets, getWeather }) {
+  const benchBusy = new Set();
   const theme = CONFIG.loc?.theme;
   const walkers = [];
   const cars = [];
@@ -150,8 +152,8 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
 
   // wat doet een voorbijganger die niet bij jou binnenkomt? (buren bezoeken, etalage kijken, kletsen)
   const NEIGHBOUR_X = [[-20, -8], [19.5, 28]];
-  function activity(w) {
-    const r = Math.random();
+  function activity(w, force) {
+    const r = force ?? Math.random();
     const [x1, x2] = pick(NEIGHBOUR_X);
     const x = rand(x1, x2);
     const back = new THREE.Vector3(22 * w.dir, 0, w.p.root.position.z);
@@ -167,7 +169,45 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
         w.p.lookAt = new THREE.Vector3(x, 0, -5);
         w.wait = { t: rand(2, 4), fn: () => ((w.p.lookAt = null), w.p.setPath([back])) };
       });
-    } else if (r < 0.7) {
+    } else if (r < 0.62) {
+      // op een bankje op jouw terras uitrusten
+      const benches = (state.layout || []).filter((q) => ['bankje', 'rozebank', 'ligstoel'].includes(q.item) && q.z > 2.3 && !benchBusy.has(q.uid));
+      const bp = benches.length ? pick(benches) : null;
+      if (!bp) return;
+      benchBusy.add(bp.uid);
+      const fwd = new THREE.Vector3(Math.sin(bp.rot || 0), 0, Math.cos(bp.rot || 0));
+      const seat = new THREE.Vector3(bp.x, 0, bp.z).addScaledVector(fwd, 0.08);
+      const front = seat.clone().addScaledVector(fwd, 0.75);
+      w.p.setPath([...route(w.p.root.position, front), seat], () => {
+        w.p.pose = 'sit';
+        w.p.lookAt = seat.clone().addScaledVector(fwd, 4);
+        if (Math.random() < 0.6) setTimeout(() => fx.floatText(seat.clone().setY(2.1), pick(['😌', '☀️', '🍦', '📖']), '#FFFFFF', 0.35), 1200);
+        w.wait = {
+          t: rand(6, 12),
+          fn: () => {
+            w.p.pose = 'idle';
+            w.p.lookAt = null;
+            benchBusy.delete(bp.uid);
+            w.p.setPath([front, ...route(front, back)]);
+          },
+        };
+      });
+    } else if (r < 0.7 && pets) {
+      // de hond (of kat) aaien als die in de buurt is
+      const i = pets.find(Math.random() < 0.7 ? 'shiba' : 'cat');
+      const pp = i >= 0 ? pets.pos(i) : null;
+      if (!pp || pp.distanceTo(w.p.root.position) > 9) return;
+      const spot = pp.clone().add(new THREE.Vector3(0.55, 0, 0.35));
+      pets.hold(i, 6, spot);
+      w.p.setPath([spot], () => {
+        w.p.lookAt = pp.clone();
+        w.p.pose = 'hand';
+        pets.hold(i, 3, w.p.root.position);
+        fx.floatText(pp.clone().setY(1.1), '♥', '#FF8FB1', 0.45);
+        setTimeout(() => fx.floatText(pp.clone().setY(1.3), '♥', '#FF8FB1', 0.45), 500);
+        w.wait = { t: 2.8, fn: () => ((w.p.pose = 'idle'), (w.p.lookAt = null), w.p.setPath([back])) };
+      });
+    } else if (r < 0.78) {
       // kletsen met iemand in de buurt
       const o = walkers.find((q) => q !== w && !q.wait && Math.abs(q.p.root.position.x - w.p.root.position.x) < 4);
       if (!o) return;
@@ -324,6 +364,16 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
 
   return {
     update,
+    /** testhaak: een voorbijganger iets laten doen (r kiest de activiteit) */
+    _act: (r) => {
+      const w = walkers.find((q) => !q.wait && q.p.root.visible && Math.abs(q.p.root.position.x) < 14);
+      if (w) {
+        w.decided = true;
+        activity(w, r);
+      }
+      return !!w;
+    },
+    _walkers: () => walkers.map((w) => ({ pose: w.p.pose, x: w.p.root.position.x, z: w.p.root.position.z, wait: !!w.wait })),
     boardHit: () => (board.visible ? [board.userData.hit] : []),
     attraction: () => Math.min(0.95, eco.attraction(state, getWeather()) * (sim.hooks.attractMult?.() ?? 1)),
   };

@@ -493,7 +493,7 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   };
 
   for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.kitchenZ - 0.05));
-  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront };
+  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning };
 }
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */

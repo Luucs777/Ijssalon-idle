@@ -160,8 +160,13 @@ export function createPets(scene, theme) {
       model.position.y -= box2.min.y;
       const pos = new THREE.Vector3(rnd(-7, 7), 0, rnd(5, 10));
       wrap.position.copy(pos);
-      return { o: wrap, mixer, walk, idle, moving: false, target: pos.clone(), wait: rnd(1, 4) };
+      // onzichtbare tikbol: aaien!
+      const hit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
+      hit.position.y = 0.35;
+      wrap.add(hit);
+      return { id: p.id, o: wrap, mixer, walk, idle, moving: false, target: pos.clone(), wait: rnd(1, 4), hit, hold: 0, face: null };
     });
+  pets.forEach((p, i) => (p.hit.userData.tap = { type: 'pet', index: i }));
   const setMoving = (p, m) => {
     if (p.moving === m || !p.walk || !p.idle) return;
     p.moving = m;
@@ -170,9 +175,32 @@ export function createPets(scene, theme) {
     from.crossFadeTo(to, 0.25, false);
   };
   return {
+    hits: () => pets.map((p) => p.hit),
+    /** Even stilstaan en naar iemand kijken (geaaid worden). */
+    hold(i, t, face) {
+      const p = pets[i];
+      if (!p) return;
+      p.hold = t;
+      p.face = face ? face.clone() : null;
+      p.target.copy(p.o.position);
+    },
+    pos: (i) => pets[i]?.o.position,
+    find: (id) => pets.findIndex((p) => p.id === id),
     update(dt) {
       for (const p of pets) {
         p.mixer.update(dt);
+        if (p.hold > 0) {
+          p.hold -= dt;
+          setMoving(p, false);
+          if (p.face) {
+            const ang = Math.atan2(p.face.x - p.o.position.x, p.face.z - p.o.position.z);
+            p.o.rotation.y += Math.atan2(Math.sin(ang - p.o.rotation.y), Math.cos(ang - p.o.rotation.y)) * Math.min(1, dt * 6);
+          }
+          // kwispelen / blij huppeltje
+          p.o.position.y = Math.abs(Math.sin(p.hold * 9)) * 0.05;
+          continue;
+        }
+        p.o.position.y = 0;
         const d = p.target.clone().sub(p.o.position);
         d.y = 0;
         const len = d.length();

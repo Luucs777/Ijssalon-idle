@@ -37,6 +37,7 @@ export function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {})
     for (let k = 0; k < stripes; k++) {
       const seg = M(new THREE.BoxGeometry(aww / stripes + 0.01, 0.05, 0.75), toon(k % 2 ? 0xf5eee3 : shop.color), -aww / 2 + (aww / stripes) * (k + 0.5), 2.3, d / 2 + 0.36);
       seg.rotation.x = 0.38;
+      seg.userData.awnSway = { base: 0.38, ph: Math.random() * 6 + k * 0.4 };
       g.add(seg);
     }
     if (shop.tex) {

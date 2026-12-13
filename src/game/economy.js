@@ -23,7 +23,7 @@ export function createLocState() {
     construction: {}, // id -> klaar-tijdstip (ms)
     // startinrichting: een buurt-ijssalon die meteen af en gezellig is
     layout: [
-      { uid: 1, item: 'bankje', x: -3.4, z: 2.8, rot: 0 },
+      { uid: 1, item: 'bankje', x: 1.0, z: 2.8, rot: 0 },
       { uid: 2, item: 'pot', x: 1.6, z: 1.5, rot: 0 },
       { uid: 3, item: 'bloembak', x: 3.6, z: 2.95, rot: 0 },
       { uid: 4, item: 'krijtbord', x: -1.4, z: 2.85, rot: 0 },

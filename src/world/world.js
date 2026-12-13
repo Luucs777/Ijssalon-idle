@@ -309,7 +309,10 @@ export function createWorld(canvas, state, { audio, hud }) {
   sim.hooks.weather = () => specials.weather;
   const construction = createConstruction({ scene, overlay, state, fx, audio });
   const oddities = createOddities({ scene, overlay, state, sim, fx, audio, hud, toScreen: (p) => toScreen(p) });
-  const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, getWeather: () => specials.weather });
+  const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, pets, getWeather: () => specials.weather });
+  // luifels in de wind (eigen zaak en buren)
+  const swayers = [];
+  scene.traverse((o) => o.userData.awnSway && swayers.push(o));
 
   bus.on('built', (id) => {
     const b = eco.buildDef(id);
@@ -469,6 +472,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...specials.hits(),
       ...street.boardHit(),
       ...oddities.hits(),
+      ...pets.hits(),
       ...construction.hits(),
       ...(hall.visible ? [barHit] : []),
       ...(shop.storage.visible ? [shop.storage.userData.hit] : []),
@@ -484,7 +488,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   }
   const shopMenuHit = [];
   shop.group.traverse((o) => o.userData.tap?.type === 'menu' && shopMenuHit.push(o));
-  const PRIORITY = { storage: 5, construction: 1, odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const PRIORITY = { pet: 2, storage: 5, construction: 1, odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function pick(x, y) {
@@ -564,6 +568,13 @@ export function createWorld(canvas, state, { audio, hud }) {
     } else if (tap.type === 'menu') {
       audio.play('tap');
       hud.openMenu();
+    } else if (tap.type === 'pet') {
+      // aaien: even stilstaan, blij huppeltje, hartjes
+      const pp = pets.pos(tap.index);
+      pets.hold(tap.index, 2.6, camera.position);
+      audio.play('giggle');
+      for (let k = 0; k < 3; k++) setTimeout(() => fx.floatText(pp.clone().setY(1.1 + k * 0.15), '♥', '#FF8FB1', 0.45), k * 220);
+      eco.stat(state, 'petted');
     } else if (tap.type === 'storage') {
       audio.play('tap');
       bus.emit('openBuildShop', 'bld');
@@ -740,6 +751,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     shop.setFrontAlpha(rig.view === 'inside' ? 1 : THREE.MathUtils.clamp((rig.zoom - 1.12) / 0.3, 0, 1) * 0.66 + 0.34);
     pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
+    const wind = specials.weather === 'rain' ? 2.2 : 1;
+    shop.awning.rotation.x = 0.45 + Math.sin(time * 1.3) * 0.02 * wind + Math.sin(time * 3.1) * 0.006 * wind;
+    for (const o of swayers) o.rotation.x = o.userData.awnSway.base + Math.sin(time * 1.6 + o.userData.awnSway.ph) * 0.03 * wind;
     canal?.userData.update(dt);
     seasonParticles?.update(dt);
     updateArrows(time);
