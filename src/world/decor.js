@@ -1,5 +1,6 @@
 // Aankleding rond de zaak met echte CC0-modellen (Kenney Nature/Food, KayKit City Builder).
 // Per thema (locatie) een andere set: dorp, strand, stad, pretpark, sneeuw, fabriek, maan.
+import { buildCanalTown } from './canal.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { prop, ASSETS } from './assets.js';
@@ -116,8 +117,8 @@ export function buildDecor(theme) {
       ring(g, ['tree_oak', 'tree_fat'], 3.6, TREE_SPOTS);
       ring(g, ['kaykit/bush.gltf'], 1.1, BUSH_SPOTS);
       break;
-    default: // dorp
-      town(g, city);
+    default: // dorp: grachtenpanden
+      g.add(buildCanalTown());
       ring(g, ['tree_oak', 'tree_autumn'], 3.6, TREE_SPOTS);
       ring(g, ['bush', 'bush_large', 'flower_red'], 0.85, BUSH_SPOTS);
   }

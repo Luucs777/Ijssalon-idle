@@ -51,6 +51,8 @@ export function buildStreet(theme) {
     o.rotation.y = ry;
     g.add(o);
   };
+  // dorp: aan de overkant ligt de gracht (canal.js) in plaats van een parkje
+  if (!theme || theme === 'village') return g;
   const lawn = M(new THREE.PlaneGeometry(80, 10), toon(theme === 'beach' ? 0xf3dfae : theme === 'snow' ? 0xf4f7fa : 0x9ed88b, { outline: false }), 0, 0.008, ROAD.z2 + 6.2, { cast: false });
   lawn.rotation.x = -Math.PI / 2;
   g.add(lawn);

@@ -148,6 +148,7 @@ export function buildIndoorTable(t) {
   const g = new THREE.Group();
   g.position.copy(t.pos);
   g.add(M(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 18), toon(PAL.vanille), 0, 0.78, 0));
+  g.children[g.children.length - 1].userData.tabletop = true;
   g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.75, 8), toon(PAL.choc), 0, 0.4, 0));
   g.add(M(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 14), toon(PAL.choc), 0, 0.03, 0));
   g.add(M(new THREE.CylinderGeometry(0.06, 0.08, 0.18, 8), toon(PAL.sky2), 0, 0.91, 0));
@@ -158,6 +159,7 @@ export function buildIndoorTable(t) {
     const side = Math.sign(ch.position.x);
     ch.add(M(rbox(0.5, 0.1, 0.5, 0.04), toon(PAL.aardbei), 0, 0.48, 0));
     ch.add(M(rbox(0.08, 0.6, 0.5, 0.04), toon(PAL.aardbei), side * 0.24, 0.8, 0));
+    ch.children[0].userData.chair = ch.children[1].userData.chair = true;
     for (const [lx, lz] of [
       [-0.2, -0.2],
       [0.2, -0.2],

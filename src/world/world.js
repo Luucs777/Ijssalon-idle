@@ -7,8 +7,9 @@ import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { money, t } from '../i18n.js';
 import { PAL, OUTLINE_RGB, toon as toonMat } from './materials.js';
-import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox, buildCounterPiece } from './builders.js';
+import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox, buildCounterPiece, setTableTier } from './builders.js';
 import * as F from '../game/floor.js';
+import { buildCanal, nightness, applyNight } from './canal.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
@@ -61,7 +62,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 250);
 
   // licht
-  scene.add(new THREE.HemisphereLight(0xe6f6ff, 0xf3d6b4, 1.45));
+  const hemi = new THREE.HemisphereLight(0xe6f6ff, 0xf3d6b4, 1.45);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff0d6, 2.15);
   sun.position.set(6, 15, 8);
   sun.castShadow = true;
@@ -84,6 +86,21 @@ export function createWorld(canvas, state, { audio, hud }) {
   const decor = buildDecor(CONFIG.loc?.theme ?? 'village');
   scene.add(decor);
   scene.add(buildStreet(CONFIG.loc?.theme));
+  // Hollandse gracht aan de overkant van de straat (dorp)
+  const isVillage = !CONFIG.loc?.theme || CONFIG.loc.theme === 'village';
+  const canal = isVillage ? buildCanal() : null;
+  if (canal) scene.add(canal);
+  // dag en nacht volgens de klok (ramen en lantaarns gaan 's avonds aan)
+  const daySky = scene.background;
+  const nightSky = new THREE.Color(0x2b3352);
+  function updateNight() {
+    const k = nightness();
+    applyNight(k, { hemi, sun });
+    scene.background = k > 0.55 ? nightSky : daySky;
+    scene.fog.color.setHex(th0.fog).lerp(new THREE.Color(0x2b3352), k);
+  }
+  updateNight();
+  setInterval(updateNight, 30000);
   const pets = createPets(scene, CONFIG.loc?.theme);
   const shop = buildShop(equipped(state.G, 'awning')?.color, state.G.brand?.name || 'Zoet');
   scene.add(shop.group);
@@ -104,8 +121,17 @@ export function createWorld(canvas, state, { audio, hud }) {
     g.position.set(x, 0, z);
     g.rotation.y = rot;
     g.visible = i < F.counterCount(state);
+    g.userData.setLevel(eco.cntLvl(state, i));
     scene.add(g);
     return g;
+  });
+  bus.on('objLvl', (kind, i) => {
+    const g = kind === 'cnt' ? counters[i] : tables[i];
+    if (!g) return;
+    if (kind === 'cnt') g.userData.setLevel(eco.cntLvl(state, i));
+    else setTableTier(g, eco.tableTier(state, i));
+    gsap.fromTo(g.scale, { x: 1.15, y: 0.8, z: 1.15 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' });
+    fx.confetti(g.position.clone().setY(1.8), 30);
   });
   const bolle = buildBolle();
   bolle.group.position.copy(shop.signTop);
@@ -149,6 +175,10 @@ export function createWorld(canvas, state, { audio, hud }) {
   const tableBuilder = (t) => (t.inside ? buildIndoorTable(t) : buildTerraceTable(t));
   const tables = LAYOUT.tables.map((t, i) => {
     const g = tableBuilder(t);
+    const th = hitbox(1.3, 1.0, 1.3, { type: 'tableObj', index: i });
+    th.position.y = 0.6;
+    g.add(th);
+    setTableTier(g, eco.tableTier(state, i));
     g.visible = eco.tableBuilt(state, i);
     scene.add(g);
     return g;
@@ -372,6 +402,8 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...construction.hits(),
       ...(hall.visible ? [barHit] : []),
       ...vitrines.map((v) => v.hit),
+      ...counters.filter((g) => g.visible).map((g) => g.children.find((c) => c.userData.tap?.type === 'counter')),
+      ...tables.filter((g) => g.visible).map((g) => g.children.find((c) => c.userData.tap?.type === 'tableObj')),
       ...Object.values(huts)
         .filter((h) => h.visible)
         .map((h) => h.children.find((c) => c.userData.tap)),
@@ -432,6 +464,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'counter' || tap.type === 'tableObj') {
+      audio.play('tap');
+      bus.emit('openObj', tap.type === 'counter' ? 'cnt' : 'table', tap.index);
     } else if (tap.type === 'owner') {
       audio.play('tap');
       bus.emit('openYou');
@@ -612,6 +647,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     rig.update(dt);
     pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
+    canal?.userData.update(dt);
     updateArrows(time);
 
     // zonder dikke cartoonlijnen: rustiger, volwassener beeld

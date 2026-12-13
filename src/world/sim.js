@@ -404,7 +404,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const comboMult = 1 + (combo - 1) * CONFIG.combo.step;
     bus.emit('combo', combo, comboMult);
     if (combo === 5) eco.stat(state, 'combo5');
-    const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult;
+    const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult * (c.spot >= 0 ? eco.cntMult(state, c.spot) : 1);
     const tipBonus = (1 + eco.bonus(state, 'tip')) * decorEffects(state).tips * (c.perfect ? 2 : 1);
     const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor * tipBonus)) : 0;
     const cashier = eco.hasCashier(state) ? workers.find((w) => roleOf(w) === 'cash' && w.state === 'cashier') : null;
@@ -698,7 +698,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         c.p.lookAt = seat.table.clone();
         const fxD = decorEffects(state);
         const shaded = fxD.shaded.has(seat.ti);
-        c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax) * (shaded ? 1.4 : 1);
+        c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax) * (shaded ? 1.4 : 1) * (1 + eco.tableTier(state, seat.ti) * eco.OBJ.table.sit);
         checkWish(c, seat, fxD);
         maybeOrderMenu(c);
       });
@@ -851,7 +851,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     // schaduw = blijere gast (bij hitte nog meer); sfeer verhoogt fooien
     const fxT = decorEffects(state);
     const shadeK = fxT.shaded.has(ti) ? (hooks.weather() === 'heat' ? 2 : 1.4) : 1;
-    const tip = Math.max(1, Math.round(eco.priceOf(state, c.flavor) * CONFIG.customers.tableTip * shadeK * fxT.tips));
+    const tip = Math.max(1, Math.round(eco.priceOf(state, c.flavor) * CONFIG.customers.tableTip * shadeK * fxT.tips * (1 + eco.tableTier(state, ti) * eco.OBJ.table.tip)));
     state.tableTips[ti] += tip;
     if (!state.dirty[ti]) {
       state.dirty[ti] = true;
@@ -939,7 +939,30 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   }
 
   let cleanT = 0;
+  // niet door elkaar heen lopen: wie loopt, schuift zachtjes opzij voor wie er staat of ook loopt
+  const SEP = 0.52;
+  function separate(dt) {
+    const ppl = [owner.p, ...workers.map((w) => w.p)];
+    for (const c of customers) if (c.state !== 'sitting' && c.p.pose !== 'sit') ppl.push(c.p);
+    for (let i = 0; i < ppl.length; i++)
+      for (let j = i + 1; j < ppl.length; j++) {
+        const a = ppl[i].root.position,
+          b = ppl[j].root.position;
+        const dx = b.x - a.x,
+          dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        if (d >= SEP || d < 1e-4) continue;
+        const wa = ppl[i].walking ? 1 : 0.15,
+          wb = ppl[j].walking ? 1 : 0.15;
+        const push = Math.min((SEP - d) * 0.5, dt * 2.2) / d;
+        a.x -= dx * push * (wa / (wa + wb)) * 2;
+        a.z -= dz * push * (wa / (wa + wb)) * 2;
+        b.x += dx * push * (wb / (wa + wb)) * 2;
+        b.z += dz * push * (wb / (wa + wb)) * 2;
+      }
+  }
   function update(dt) {
+    separate(dt);
     time += dt;
     cleanT -= dt;
     if (cleanT <= 0) {

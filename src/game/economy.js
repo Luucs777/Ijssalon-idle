@@ -486,3 +486,38 @@ export function buyOwnerUpg(s, id) {
   return true;
 }
 export const ownerMult = (s, id) => 1 + ownerLvl(s, id) * OWNER_UPG[id].per;
+
+/* ================= upgrades per object (toonbank en tafel) ================= */
+export const OBJ = {
+  cnt: { max: 5, base: 18, grow: 2.3, per: 0.06 }, // + omzet aan deze toonbank
+  table: { costs: [40, 160], sit: 0.2, tip: 0.18 }, // plastic → hout → luxe
+};
+export const cntLvl = (s, i) => s.objLvl?.cnt?.[i] || 1;
+export const cntCost = (s, i) => {
+  const l = cntLvl(s, i);
+  return l < OBJ.cnt.max ? Math.round(OBJ.cnt.base * CONFIG.mult * Math.pow(OBJ.cnt.grow, l - 1) * 100) / 100 : null;
+};
+export const cntMult = (s, i) => 1 + (cntLvl(s, i) - 1) * OBJ.cnt.per;
+export function upgradeCounter(s, i) {
+  const c = cntCost(s, i);
+  if (c == null || !spend(s, c)) return false;
+  s.objLvl = s.objLvl || {};
+  s.objLvl.cnt = s.objLvl.cnt || [];
+  s.objLvl.cnt[i] = cntLvl(s, i) + 1;
+  bus.emit('objLvl', 'cnt', i);
+  return true;
+}
+export const tableTier = (s, i) => s.objLvl?.table?.[i] || 0;
+export const tableTierCost = (s, i) => {
+  const l = tableTier(s, i);
+  return l < OBJ.table.costs.length ? Math.round(OBJ.table.costs[l] * CONFIG.mult * 100) / 100 : null;
+};
+export function upgradeTable(s, i) {
+  const c = tableTierCost(s, i);
+  if (c == null || !spend(s, c)) return false;
+  s.objLvl = s.objLvl || {};
+  s.objLvl.table = s.objLvl.table || {};
+  s.objLvl.table[i] = tableTier(s, i) + 1;
+  bus.emit('objLvl', 'table', i);
+  return true;
+}

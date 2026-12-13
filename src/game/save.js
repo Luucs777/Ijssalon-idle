@@ -132,6 +132,8 @@ export function cleanLoc(d) {
   s.slots = Array.isArray(d.slots) ? d.slots.slice(0, 3) : [];
   s.expansion = Array.isArray(d.expansion) ? d.expansion.map(Boolean) : [];
   s.long = obj(d.long);
+  s.objLvl = { cnt: Array.isArray(d.objLvl?.cnt) ? d.objLvl.cnt.map((v) => clamp(Math.floor(num(v)) || 1, 1, 5)) : [], table: {} };
+  for (const [k, v] of Object.entries(obj(d.objLvl?.table))) s.objLvl.table[k] = clamp(Math.floor(num(v)), 0, 2);
   s.ownerUpg = {};
   for (const [k, v] of Object.entries(obj(d.ownerUpg))) s.ownerUpg[k] = clamp(Math.floor(num(v)), 0, 20);
   s.got = obj(d.got);

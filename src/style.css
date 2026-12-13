@@ -2817,3 +2817,6 @@ body.mode-photo #hud { display: none; }
 .av-chip.nope { animation: shake 0.35s; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 @media (max-width: 400px) { .av-wrap { flex-direction: column; } .av-prev { width: 100%; flex-basis: auto; height: 220px; } .av-opts { max-height: none; } }
+.obj-next { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 14px; background: #f5eee3; margin-bottom: 10px; }
+.obj-next small { opacity: 0.6; font-weight: 700; font-size: 12px; }
+.obj-move { width: 100%; margin-top: 8px; padding: 10px; border-radius: 14px; border: 2px solid #e1d6c6; background: #fff; font-weight: 700; }

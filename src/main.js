@@ -16,6 +16,7 @@ import { createJobs } from './ui/jobs.js';
 import { createBuildShop } from './ui/buildshop.js';
 import { startScreen } from './ui/startscreen.js';
 import { createYou } from './ui/you.js';
+import { createObjects } from './ui/objects.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
@@ -110,6 +111,7 @@ async function boot() {
   createBuildShop({ state, world, hud, audio, menus });
   bus.on('placed', () => eco.stat(state, 'placed'));
   createYou({ state, hud, audio });
+  createObjects({ state, hud, audio, world });
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
@@ -140,7 +142,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco };
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus };
 
   let last = performance.now();
   function frame(now) {

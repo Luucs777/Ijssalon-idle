@@ -163,18 +163,19 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       if (!pt) return;
       const hit = pickAt(pt);
       if (!hit) {
+        // niets gepakt: deselecteren en de camera laten rondkijken
         sel = null;
         showSel();
         changed();
-        return;
+        return false;
       }
       if (hit.kind === 'table' && sim.seats.some((s) => s.ti === hit.i && s.who)) {
         toast(t('edit.tableBusy'));
-        return;
+        return true;
       }
       if (hit.kind === 'cnt' && sim.customerAt(hit.i)) {
         toast(t('edit.counterBusy'));
-        return;
+        return true;
       }
       sel = hit;
       const p = selPos();

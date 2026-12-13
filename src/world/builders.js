@@ -178,6 +178,7 @@ export function buildTerraceTable(t) {
   const g = new THREE.Group();
   g.position.copy(t.pos);
   g.add(M(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 18), toon(PAL.white), 0, 0.78, 0));
+  g.children[0].userData.tabletop = true;
   g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.75, 8), toon(PAL.choc), 0, 0.4, 0));
   g.add(M(new THREE.CylinderGeometry(0.3, 0.32, 0.05, 14), toon(PAL.choc), 0, 0.03, 0));
   // parasol
@@ -190,6 +191,7 @@ export function buildTerraceTable(t) {
     const side = Math.sign(ch.position.x);
     ch.add(M(rbox(0.5, 0.08, 0.5, 0.04), toon(PAL.mint), 0, 0.48, 0));
     ch.add(M(rbox(0.08, 0.55, 0.5, 0.04), toon(PAL.mint), side * 0.24, 0.78, 0));
+    ch.children[0].userData.chair = ch.children[1].userData.chair = true;
     for (const [lx, lz] of [
       [-0.2, -0.2],
       [0.2, -0.2],
@@ -326,6 +328,25 @@ export function buildCounterPiece(i) {
   scr.rotation.x = -0.35;
   reg.add(scr);
   g.add(reg);
+  // niveaus: gouden rand (2), menubordje (3), lichtjes (4), marmeren blad (5)
+  const topMesh = g.children[1];
+  const trimL = M(rbox(W + 0.12, 0.06, 1.02, 0.03), toon(0xd6a548), 0, 0.96, 0);
+  const stand = new THREE.Group();
+  stand.position.set(0.05, 1.1, -0.15);
+  stand.add(M(rbox(0.36, 0.42, 0.04, 0.02), toon(0x2f2a26), 0, 0.25, 0));
+  stand.add(M(rbox(0.3, 0.06, 0.18, 0.02), toon(0x8a6f5a), 0, 0.02, 0.05));
+  const lights = new THREE.Group();
+  for (let k = 0; k < 8; k++) lights.add(M(new THREE.SphereGeometry(0.045, 8, 6), toon([0xffd36e, 0xf5eee3, 0xe9a6a0][k % 3], { outline: false, params: { emissive: 0xffc26b, emissiveIntensity: 0.4 } }), -1.3 + k * 0.37, 0.75, 0.42, { cast: false }));
+  const marble = toon(0xf3f0ea);
+  const topOrig = topMesh.material;
+  g.add(trimL, stand, lights);
+  g.userData.setLevel = (lvl) => {
+    trimL.visible = lvl >= 2;
+    stand.visible = lvl >= 3;
+    lights.visible = lvl >= 4;
+    topMesh.material = lvl >= 5 ? marble : topOrig;
+  };
+  g.userData.setLevel(1);
   const hit = hitbox(W, 1.4, 1.0, { type: 'counter', index: i });
   hit.position.y = 0.7;
   g.add(hit);
@@ -698,4 +719,25 @@ export function buildTableMess() {
   for (let i = 0; i < 3; i++) coins.add(M(new THREE.CylinderGeometry(0.08, 0.08, 0.03, 12), toon(PAL.mango, { thick: 0.002 }), 0.25, 0.84 + i * 0.032, 0.18));
   g.add(coins);
   return g;
+}
+
+/** Kwaliteit van een tafel: 0 plastic (standaard), 1 hout, 2 luxe. Kleurt blad en stoelen. */
+const TIER_LOOK = [null, { top: 0xb08a5c, chair: 0x8a5f3c }, { top: 0xf3f0ea, chair: 0x2f3e55, trim: 0xd6a548 }];
+export function setTableTier(g, tier) {
+  const look = TIER_LOOK[tier];
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    if (o.userData.chair || o.userData.tabletop) {
+      o.userData.orig ??= o.material;
+      o.material = look ? toon(o.userData.chair ? look.chair : look.top) : o.userData.orig;
+    }
+  });
+  let rim = g.userData.rim;
+  if (tier >= 2 && !rim) {
+    rim = M(new THREE.TorusGeometry(0.55, 0.025, 6, 24), toon(0xd6a548), 0, 0.82, 0);
+    rim.rotation.x = Math.PI / 2;
+    g.add(rim);
+    g.userData.rim = rim;
+  }
+  if (rim) rim.visible = tier >= 2;
 }

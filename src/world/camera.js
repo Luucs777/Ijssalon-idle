@@ -1,5 +1,4 @@
-// Vaste camera-standpunten ("schermen"): de zaak met terras, en de straat. Geen volgen of zoomen.
-// Duim slepen = joystick, korte tik = tik. Wisselen tussen schermen gaat met een vloeiende overgang.
+// Camera-standpunten ("schermen") als startpunt; slepen = rondkijken, knijpen/scrollen = zoomen, tik = tik.
 import * as THREE from 'three';
 
 export function createCameraRig(camera, dom, views, { onTap, onStick }) {
@@ -74,55 +73,100 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
   function setView(name, instant = false) {
     if (!views[name]) return;
     current = name;
+    pan.set(0, 0, 0);
+    zoom = 1;
     if (instant) snap();
   }
 
-  // ---- invoer ----
+  // ---- invoer: tikken, slepen = rondkijken (pannen), knijpen of scrollen = zoomen ----
+  const pan = new THREE.Vector3();
+  let zoom = 1;
+  const ptrs = new Map();
   let down = null;
-  let pointerId = null;
-  const STICK_R = 56; // px: zo ver moet je duim voor volle snelheid
-
-  // inrichtmodus neemt de aanraking over (selecteren en slepen)
+  let pinch = null;
+  // inrichtmodus neemt de aanraking over als je een object pakt; anders kijk je rond
   let override = null;
+  let overrideActive = false;
+  const BOUNDS = { x1: -10, x2: 21, z1: -6, z2: 12 };
+  function clampPan() {
+    const p = poses[current];
+    if (!p) return;
+    pan.x = THREE.MathUtils.clamp(p.target.x + pan.x, BOUNDS.x1, BOUNDS.x2) - p.target.x;
+    pan.z = THREE.MathUtils.clamp(p.target.z + pan.z, BOUNDS.z1, BOUNDS.z2) - p.target.z;
+  }
+  const worldPerPx = () => (2 * cur.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / (dom.clientHeight || innerHeight);
   dom.addEventListener('pointerdown', (e) => {
-    if (override) return override.down(e);
-    if (pointerId != null) return; // tweede vinger negeren
-    pointerId = e.pointerId;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     dom.setPointerCapture?.(e.pointerId);
-    down = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, stick: false };
+    if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+      if (overrideActive) override.up(e, true);
+      overrideActive = false;
+      down = null;
+      return;
+    }
+    if (ptrs.size > 2) return;
+    if (override && override.down(e) !== false) {
+      overrideActive = true;
+      return;
+    }
+    down = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, t: performance.now(), moved: 0 };
   });
   dom.addEventListener('pointermove', (e) => {
-    if (override) return override.move(e);
-    if (e.pointerId !== pointerId || !down) return;
-    const dx = e.clientX - down.x,
-      dy = e.clientY - down.y;
-    down.moved = Math.max(down.moved, Math.hypot(dx, dy));
-    if (down.moved > 10) down.stick = true;
-    if (down.stick) {
-      const len = Math.hypot(dx, dy);
-      const k = Math.min(1, len / STICK_R) / Math.max(len, 1e-6);
-      onStick({ x: dx * k, y: dy * k }, { x: down.x, y: down.y }, { x: e.clientX, y: e.clientY });
+    if (!ptrs.has(e.pointerId)) return;
+    ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && ptrs.size >= 2) {
+      const [a, b] = [...ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      zoom = THREE.MathUtils.clamp((pinch.zoom * pinch.d) / Math.max(20, d), 0.45, 1.6);
+      return;
     }
+    if (overrideActive) return override.move(e);
+    if (!down) return;
+    down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
+    if (down.moved > 8) {
+      const k = worldPerPx();
+      pan.x -= (e.clientX - down.lx) * k;
+      pan.z -= ((e.clientY - down.ly) * k) / Math.max(0.3, Math.sin(cur.elev));
+      clampPan();
+      cur.target.copy(poses[current].target).add(pan);
+    }
+    down.lx = e.clientX;
+    down.ly = e.clientY;
   });
   function end(e, cancel) {
-    if (e.pointerId !== pointerId) return;
-    pointerId = null;
-    if (down) {
-      if (down.stick) onStick(null);
-      else if (!cancel && performance.now() - down.t < 600) onTap(e.clientX, e.clientY);
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (overrideActive) {
+      overrideActive = false;
+      return override.up(e, cancel);
     }
+    if (down && !cancel && down.moved <= 8 && performance.now() - down.t < 600) onTap(e.clientX, e.clientY);
     down = null;
   }
-  dom.addEventListener('pointerup', (e) => (override ? override.up(e) : end(e, false)));
-  dom.addEventListener('pointercancel', (e) => (override ? override.up(e, true) : end(e, true)));
+  dom.addEventListener('pointerup', (e) => end(e, false));
+  dom.addEventListener('pointercancel', (e) => end(e, true));
+  dom.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.0012), 0.45, 1.6);
+    },
+    { passive: false },
+  );
 
-  // vloeiend naar het gekozen standpunt
+  // vloeiend naar het gekozen standpunt (plus rondkijken en zoom)
   function update(dt) {
     const p = poses[current];
     if (!p) return;
     const a = 1 - Math.exp(-dt * 5);
-    cur.target.lerp(p.target, a);
-    cur.dist += (p.dist - cur.dist) * a;
+    const tx = p.target.x + pan.x,
+      tz = p.target.z + pan.z;
+    cur.target.x += (tx - cur.target.x) * a;
+    cur.target.y += (p.target.y - cur.target.y) * a;
+    cur.target.z += (tz - cur.target.z) * a;
+    cur.dist += (p.dist * zoom - cur.dist) * a;
     cur.elev += (p.elev - cur.elev) * a;
     place(cur.target, cur.dist, cur.elev);
   }
@@ -133,8 +177,13 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     setView,
     setOverride(h) {
       override = h;
-      pointerId = null;
+      overrideActive = false;
       down = null;
+    },
+    /** Camera terug naar het standaardbeeld van dit scherm. */
+    recenter() {
+      pan.set(0, 0, 0);
+      zoom = 1;
     },
     get view() {
       return current;
