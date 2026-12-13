@@ -56,7 +56,7 @@ export function createHud(state, audio) {
     </button>
     <div class="hint" id="hint" hidden></div>
     <button class="attract" id="attract" hidden>${ICON.megaphone}<b id="attract-p"></b></button>
-    <button class="rating" id="rating">${ICON.star(true)}<b id="rating-v"></b><span id="weather-ic"></span></button>
+    <button class="rating" id="rating"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#E07A6E" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/></svg><b id="rating-v"></b><span id="weather-ic"></span></button>
     <div class="turbo" id="turbo" hidden>${ICON.boot}<b id="turbo-t"></b></div>
     <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t("hud.combo")}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
@@ -327,6 +327,7 @@ export function createHud(state, audio) {
   }
 
   function celebrateStars(n) {
+    if (!CONFIG.showStars) return; // sterren/prestige staan uit (uitbreiden komt ervoor in de plaats)
     openModal(`
       <div class="modal-card stars-card">
         <div class="big-stars">${[1, 2, 3].map((i) => `<span class="${i <= n ? "on" : ""}">${ICON.star(i <= n)}</span>`).join("")}</div>
@@ -495,7 +496,7 @@ export function createHud(state, audio) {
       ca = eco.upgLevel(state, "capacity");
     $("sheet-body").innerHTML = `<div class="rows">
       ${row({ icon: ICON.person, title: t("staff.hire"), sub: t("staff.hireSub", { n: state.workers, max: eco.maxWorkers() }), cost: hc, action: "hire", done: hc == null, doneText: t("staff.full") })}
-      ${row({ icon: ICON.boot, title: t("staff.speed", { n: sp }), sub: t("staff.speedSub", { p: Math.round(CONFIG.staff.upgrades.speed.perLevel * 100) }), cost: eco.upgCost(state, "speed"), action: "speed", done: eco.upgCost(state, "speed") == null, doneText: t("staff.max") })}
+      ${row({ icon: ICON.boot, title: t("staff.speed", { n: sp }), sub: t("staff.speedSub", { p: Math.round(CONFIG.staff.upgrades.speed.scoopPerLevel * 100) }), cost: eco.upgCost(state, "speed"), action: "speed", done: eco.upgCost(state, "speed") == null, doneText: t("staff.max") })}
       ${row({ icon: ICON.stack, title: t("staff.capacity", { n: eco.playerCapacity(state) }), sub: t("staff.capacitySub", { w: eco.workerCapacity(state) }), cost: eco.upgCost(state, "capacity"), action: "capacity", done: eco.upgCost(state, "capacity") == null, doneText: t("staff.max") })}
     </div>${renderRoles()}`;
     bindRows();

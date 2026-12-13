@@ -97,7 +97,11 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
   const worldPerPx = () => (2 * cur.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / (dom.clientHeight || innerHeight);
   dom.addEventListener('pointerdown', (e) => {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    dom.setPointerCapture?.(e.pointerId);
+    try {
+      dom.setPointerCapture?.(e.pointerId);
+    } catch {
+      /* geen actieve aanwijzer */
+    }
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom };

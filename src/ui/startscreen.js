@@ -11,6 +11,10 @@ export const COMBOS = [
   { id: 'mango', awning: 'awning.mango', sign: 'sign.goud', staff: 'staff.mango', sw: ['#c99a42', '#c9973b'] },
   { id: 'choco', awning: 'awning.choco', sign: 'sign.aardbei', staff: 'staff.aardbei', sw: ['#6b4a36', '#c4705a'] },
   { id: 'salie', awning: 'awning.mint', sign: 'sign.navy', staff: 'staff.mint', sw: ['#7f9f8c', '#2f3e55'] },
+  { id: 'nacht', awning: 'awning.bosbes', sign: 'sign.goud', staff: 'staff.bosbes', sw: ['#2f3e55', '#c9973b'] },
+  { id: 'kers', awning: 'awning.aardbei', sign: 'sign.groen', staff: 'staff.aardbei', sw: ['#b8433a', '#4f6b5a'] },
+  { id: 'citroen', awning: 'awning.mango', sign: 'sign.navy', staff: 'staff.mango', sw: ['#e0c35a', '#2f3e55'] },
+  { id: 'karamel', awning: 'awning.choco', sign: 'sign.goud', staff: 'staff.mango', sw: ['#a5714a', '#c9973b'] },
 ];
 
 // keuzes; met een prijs = te koop met sprinkels (gratis wordt direct van jou)
@@ -41,9 +45,30 @@ const EXTRAS = [
   ['scarf', 8],
 ];
 const FIGURES = ['recht', 'getailleerd', 'stevig'];
+// hoofddeksels: gratis basis, een paar extra's voor sprinkels
+const HATS = [
+  ['none', 0],
+  ['chef', 0],
+  ['cap', 0],
+  ['sunhat', 0],
+  ['beanie', 0],
+  ['bandana', 0],
+  ['beret', 0],
+  ['bucket', 0],
+  ['waffle', 6],
+  ['tophat', 10],
+];
+// ruimere kleurkeuze
+const SKINS = [0xf6dcc6, 0xf2d3b9, 0xe6b997, 0xd9a882, 0xcf9a74, 0xb88160, 0xa8714e, 0x8d5c3e, 0x7a4f35, 0x5c3a27];
+const HAIRS = [0x1e1816, 0x2b2220, 0x4a3325, 0x6e4a30, 0x9a6a3e, 0xb8864e, 0xc9a46c, 0xd9c7a3, 0x8c8a86, 0xe9e2d6, 0x5a2f22, 0xb8433a, 0x7d6b8f, 0x6f8fa6];
+const TOPCOLS = [0xf4efe6, 0x7f9f8c, 0x4f6b5a, 0xc4705a, 0xb8433a, 0xe9a6a0, 0x46566e, 0x2f3e55, 0x6f8fa6, 0xd8c7a8, 0xc99a42, 0xe0c35a, 0x9b8aa8, 0x7d6b8f, 0x8a6f5a, 0x5c4a3e, 0x2e2e33, 0xe9e2d6];
+const BOTTOMCOLS = [0x2e2e33, 0x3d4452, 0x2f3e55, 0x6c7a8c, 0x5c4a3e, 0x8a6f5a, 0xb9ac93, 0x4f5a48, 0x7f9f8c, 0xb8433a];
+const HATCOLS = [0xc4705a, 0xb8433a, 0x7f9f8c, 0x2f3e55, 0xc99a42, 0xe9e2d6, 0x2e2e33, 0x9b8aa8];
 const hex = (n) => '#' + n.toString(16).padStart(6, '0');
 
 export const defaultAvatar = () => ({
+  hat: 'chef',
+  hatColor: 0xc4705a,
   skin: AVATAR_OPTIONS.SKIN[1],
   hair: AVATAR_OPTIONS.HAIR[1],
   hairStyle: 'short',
@@ -93,7 +118,8 @@ function preview(canvas) {
   return {
     set(av, hat) {
       if (person) scene.remove(person.root);
-      person = new Person({ ...avatarOpts(av), hat: hat ?? 'chef', apron: 0x3a2e28, scale: 1.2 });
+      const h = av.hat ? (av.hat === 'none' ? undefined : av.hat) : (hat ?? 'chef');
+      person = new Person({ ...avatarOpts(av), hat: h, hatColor: av.hatColor, apron: 0x3a2e28, scale: 1.2 });
       person.pose = 'idle';
       scene.add(person.root);
     },
@@ -118,13 +144,15 @@ export function avatarEditor(host, G, { onChange } = {}) {
     `<button class="av-chip ${on ? 'on' : ''} ${own(key + ':' + val, price) ? '' : 'paid'}" data-k="${key}" data-v="${val}" data-p="${price}">${label}${own(key + ':' + val, price) ? '' : ` <em>${price}✦</em>`}</button>`;
   function render() {
     opts.innerHTML =
-      row(t('av.skin'), AVATAR_OPTIONS.SKIN.map((c) => sw('skin', c, hex(c), av.skin === c)).join('')) +
+      row(t('av.hat'), HATS.map(([h, p]) => chip('hat', h, t('av.hat.' + h), p, av.hat === h)).join('')) +
+      (['cap', 'beanie', 'bandana', 'bucket', 'beret'].includes(av.hat) ? row(t('av.hatColor'), HATCOLS.map((c) => sw('hatColor', c, hex(c), av.hatColor === c)).join('')) : '') +
+      row(t('av.skin'), SKINS.map((c) => sw('skin', c, hex(c), av.skin === c)).join('')) +
       row(t('av.figure'), FIGURES.map((f) => chip('figure', f, t('av.fig.' + f), 0, av.figure === f)).join('')) +
       row(t('av.hair'), HAIRSTYLES.map(([h, p]) => chip('hairStyle', h, t('av.hs.' + h), p, av.hairStyle === h)).join('')) +
-      row(t('av.hairColor'), AVATAR_OPTIONS.HAIR.map((c) => sw('hair', c, hex(c), av.hair === c)).join('')) +
-      row(t('av.top'), [0xf4efe6, ...AVATAR_OPTIONS.TOPS].map((c) => sw('top', c, hex(c), av.top === c)).join('')) +
+      row(t('av.hairColor'), HAIRS.map((c) => sw('hair', c, hex(c), av.hair === c)).join('')) +
+      row(t('av.top'), TOPCOLS.map((c) => sw('top', c, hex(c), av.top === c)).join('')) +
       row(t('av.print'), PATTERNS.map(([pt, p]) => chip('pattern', pt, t('av.pt.' + (pt || 'none')), p, av.pattern === pt)).join('')) +
-      row(t('av.bottom'), [chip('skirt', '0', t('av.trousers'), 0, !av.skirt), chip('skirt', '1', t('av.skirt'), 0, av.skirt)].join('') + AVATAR_OPTIONS.BOTTOMS.map((c) => sw('bottom', c, hex(c), av.bottom === c)).join('')) +
+      row(t('av.bottom'), [chip('skirt', '0', t('av.trousers'), 0, !av.skirt), chip('skirt', '1', t('av.skirt'), 0, av.skirt)].join('') + BOTTOMCOLS.map((c) => sw('bottom', c, hex(c), av.bottom === c)).join('')) +
       row(t('av.extra'), EXTRAS.map(([e, p]) => chip('extra', e, t('av.ex.' + (e || 'none')), p, av.extra === e)).join(''));
     opts.querySelectorAll('[data-k]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -142,7 +170,7 @@ export function avatarEditor(host, G, { onChange } = {}) {
           G.avatarOwned[k + ':' + v] = true;
         }
         if (k === 'skirt') v = v === '1';
-        else if (['skin', 'hair', 'top', 'bottom'].includes(k)) v = +v;
+        else if (['skin', 'hair', 'top', 'bottom', 'hatColor'].includes(k)) v = +v;
         av[k] = v;
         G.avatar = { ...av };
         pv.set(av);

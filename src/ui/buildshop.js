@@ -184,6 +184,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
       state.tablePos = state.tablePos || {};
       state.tablePos[i] = at;
       LAYOUT.tables[i].inside = F.zoneFor(state, at[0], at[1]) === 'in';
+      bus.emit('objLvl', 'tableInside', i);
       F.markDirty();
       world.tables[i].position.set(at[0], 0, at[1]);
       world.messes[i].position.set(at[0], 0, at[1]);

@@ -600,6 +600,11 @@ export function makeKid() {
 
 export function makeOwner(hat = 'chef', hatColor, avatar = null) {
   const look = avatar ? avatarOpts(avatar) : { top: 0xf4efe6, sleeveLong: true, bottom: 0x2e2e33, skirt: false, hairStyle: 'short' };
+  // eigen hoofddeksel uit het startscherm gaat voor
+  if (avatar?.hat) {
+    hat = avatar.hat === 'none' ? undefined : avatar.hat;
+    hatColor = avatar.hatColor ?? hatColor;
+  }
   return new Person({ hat, hatColor, apron: 0x3a2e28, ...look, scale: 1.2 });
 }
 /** Eigen poppetje (uit het startscherm/Stijl) omzetten naar Person-opties. */

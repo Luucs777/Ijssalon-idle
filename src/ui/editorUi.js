@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { bus } from '../bus.js';
 import { t, money } from '../i18n.js';
 import * as D from '../game/decor.js';
+import { GROUNDS, groundCost } from '../game/ground.js';
 import { ICON } from './hud.js';
 import { CONFIG } from '../config.js';
 
@@ -13,6 +14,7 @@ const CAT_ICON = {
   zit: `<svg viewBox="0 0 40 40"><rect x="7" y="18" width="26" height="5" rx="2" fill="#B08A5C"/><rect x="7" y="11" width="26" height="5" rx="2" fill="#B08A5C"/><path d="M10 23v9M30 23v9" stroke="#3A2E28" stroke-width="2.5"/></svg>`,
   deco: `<svg viewBox="0 0 40 40"><ellipse cx="20" cy="30" rx="14" ry="5" fill="#E9E2D6"/><path d="M20 8v18" stroke="#8FBFCF" stroke-width="5" stroke-linecap="round"/></svg>`,
   muziek: `<svg viewBox="0 0 40 40"><path d="M16 28V10l14-3v18" stroke="#3A2E28" stroke-width="2.5" fill="none"/><circle cx="13" cy="28" r="4" fill="#3A2E28"/><circle cx="27" cy="25" r="4" fill="#3A2E28"/></svg>`,
+  grond: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="14" height="14" rx="2" fill="#8FC27A"/><rect x="21" y="5" width="14" height="14" rx="2" fill="#B08A5C"/><rect x="5" y="21" width="14" height="14" rx="2" fill="#D9D4CC"/><rect x="21" y="21" width="14" height="14" rx="2" fill="#CFC3AD"/></svg>`,
   ruimte: `<svg viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="20" rx="2" fill="#C99D6E"/><path d="M13 10v20M20 10v20M27 10v20" stroke="#A87D52" stroke-width="1.5"/><path d="M30 4v10M25 9h10" stroke="#2F9E7C" stroke-width="3" stroke-linecap="round"/></svg>`,
   sets: `<svg viewBox="0 0 40 40"><rect x="6" y="6" width="12" height="12" rx="2" fill="#C4705A"/><rect x="22" y="6" width="12" height="12" rx="2" fill="#7F9F8C"/><rect x="6" y="22" width="12" height="12" rx="2" fill="#D6A548"/><rect x="22" y="22" width="12" height="12" rx="2" fill="#9B8AA8"/></svg>`,
 };
@@ -62,7 +64,8 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       <span class="ec-price">${label}</span></button>`;
   }
   function renderTray() {
-    const cats = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'sets', 'ruimte'];
+    const cats = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'grond', 'sets', 'ruimte'];
+    if (ed.paint) cat = 'grond';
     const chips = cats.map((c) => `<button class="ecat ${c === cat ? 'on' : ''}" data-cat="${c}">${CAT_ICON[c]}<span>${t('cat.' + c)}</span></button>`).join('');
     let body;
     if (cat === 'sets') {
@@ -73,6 +76,10 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
           return `<div class="eset"><b>${t('set.' + k)}</b><small>${have}/${list.length} · ${t('set.bonus')}</small><span class="eset-bar"><i style="width:${(have / list.length) * 100}%"></i></span></div>`;
         })
         .join('');
+    } else if (cat === 'grond') {
+      body = GROUNDS.map(
+        (g) => `<button class="ec ${ed.paint === g.id ? 'have' : ''}" data-paint="${g.id}"><span class="ec-ic"><i class="gsw" style="background:${g.color ? '#' + g.color.toString(16).padStart(6, '0') : '#e8dcc4'}"></i></span><b>${t('ground.' + g.id)}</b><small>${g.sfeer ? '✿ +' + g.sfeer + ' ' + t('ground.perTile') : t('ground.erase')}</small><span class="ec-price">${g.cost ? money(groundCost(g.id)) + ' / m²' : t('obj.tmFree')}</span></button>`,
+      ).join('');
     } else if (cat === 'ruimte') {
       const n = D.expansionCount(state);
       const c = D.expansionCost(state);
@@ -80,6 +87,14 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
         ${D.canExpand(state) && c != null ? `<button class="row-buy ${state.money >= c ? 'can' : ''}" data-exp>${money(c)}</button>` : ''}</div>`;
     } else body = D.DECOR.filter((d) => d.cat === cat && (!d.limited || (state.G.inventory?.[d.id] || 0) > 0 || isSeason(d))).map(card).join('');
     tray.innerHTML = `<div class="ecats">${chips}</div><div class="eitems">${body}</div><p class="ehint">${t('edit.hint')}</p>`;
+    tray.querySelectorAll('[data-paint]').forEach((b) =>
+      b.addEventListener('click', () => {
+        ed.setPaint(ed.paint === b.dataset.paint ? null : b.dataset.paint);
+        audio.play('tap');
+        if (ed.paint) hud.toast(t('ground.hint'));
+        renderTray();
+      }),
+    );
     tray.querySelector('[data-exp]')?.addEventListener('click', () => {
       if (D.buyExpansion(state)) {
         audio.play('upgrade');
@@ -91,7 +106,15 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       }
       renderTray();
     });
-    tray.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => ((cat = b.dataset.cat), audio.play('tap'), renderTray())));
+    tray.querySelectorAll('[data-cat]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          cat = b.dataset.cat;
+          if (cat !== 'grond' && ed.paint) ed.setPaint(null);
+          audio.play('tap');
+          renderTray();
+        }),
+    );
     tray.querySelectorAll('[data-item]').forEach(
       (b) =>
         (b.onclick = () => {

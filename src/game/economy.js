@@ -99,8 +99,8 @@ export function rankBonus(G) {
 }
 export const turboOn = (s) => (s.G?.turboUntil || 0) > Date.now();
 export const priceMult = (s) => (1 + bonus(s, 'price')) * (turboOn(s) ? 2 : 1);
-export const walkMult = (s) => (1 + bonus(s, 'walk') + upgLevel(s, 'speed') * CONFIG.staff.upgrades.speed.perLevel) * (turboOn(s) ? 1.25 : 1);
-export const scoopMult = (s) => 1 + bonus(s, 'scoop');
+export const walkMult = (s) => Math.min(1.25, (1 + bonus(s, 'walk') * 0.3 + upgLevel(s, 'speed') * CONFIG.staff.upgrades.speed.perLevel) * (turboOn(s) ? 1.05 : 1));
+export const scoopMult = (s) => 1 + bonus(s, 'scoop') + upgLevel(s, 'speed') * (CONFIG.staff.upgrades.speed.scoopPerLevel || 0);
 export const customerMult = (s) => 1 + bonus(s, 'customers');
 
 /* ================= smaken & vitrines (A4) ================= */
@@ -466,8 +466,8 @@ export function setTutorial(s, step) {
 
 /* ================= jij: kleine upgrades voor je eigen poppetje ================= */
 export const OWNER_UPG = {
-  walk: { per: 0.08, max: 12, base: 6 },
-  scoop: { per: 0.08, max: 12, base: 8 },
+  walk: { per: 0.02, max: 5, base: 6 }, // heel subtiel: maximaal +10%
+  scoop: { per: 0.12, max: 12, base: 8 }, // merkbaar sneller scheppen en afrekenen
   tip: { per: 0.06, max: 12, base: 10 },
   streak: { per: 1, max: 4, base: 25 }, // langere tikreeks
 };
@@ -507,17 +507,24 @@ export function upgradeCounter(s, i) {
   bus.emit('objLvl', 'cnt', i);
   return true;
 }
-export const tableTier = (s, i) => s.objLvl?.table?.[i] || 0;
-export const tableTierCost = (s, i) => {
-  const l = tableTier(s, i);
-  return l < OBJ.table.costs.length ? Math.round(OBJ.table.costs[l] * CONFIG.mult * 100) / 100 : null;
-};
-export function upgradeTable(s, i) {
-  const c = tableTierCost(s, i);
-  if (c == null || !spend(s, c)) return false;
+// tafelmodel per tafel (index in TABLE_MODELS van world/tables.js; prijzen hier om kringen te vermijden)
+export const TABLE_MODEL_STATS = [
+  { cost: 0, sit: 0, tip: 0 },
+  { cost: 40, sit: 0.2, tip: 0.15 },
+  { cost: 70, sit: 0.35, tip: 0.1 },
+  { cost: 160, sit: 0.4, tip: 0.35 },
+];
+export const tableModel = (s, i) => Math.min(TABLE_MODEL_STATS.length - 1, s.objLvl?.table?.[i] || 0);
+export const tableStats = (s, i) => TABLE_MODEL_STATS[tableModel(s, i)];
+export const tableModelCost = (m) => Math.round(TABLE_MODEL_STATS[m].cost * CONFIG.mult * 100) / 100;
+export function setTableModel(s, i, m) {
+  if (m === tableModel(s, i)) return true;
+  if (!spend(s, tableModelCost(m))) return false;
   s.objLvl = s.objLvl || {};
   s.objLvl.table = s.objLvl.table || {};
-  s.objLvl.table[i] = tableTier(s, i) + 1;
+  s.objLvl.table[i] = m;
   bus.emit('objLvl', 'table', i);
   return true;
 }
+// oude namen (niveau = model)
+export const tableTier = tableModel;

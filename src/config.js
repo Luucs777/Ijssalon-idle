@@ -45,7 +45,7 @@ export const CONFIG = {
       cash: { upsell: 0.12 }, // achter de kassa: geld gaat meteen in je kas, +12% per verkoop
     },
     upgrades: {
-      speed: { costs: [80, 300, 1100, 4000, 15000], perLevel: 0.15 }, // +15% loopsnelheid personeel én jij
+      speed: { costs: [80, 300, 1100, 4000, 15000], perLevel: 0.03, scoopPerLevel: 0.18 }, // vlotter werken: +18% scheppen/afrekenen, lopen maar heel licht sneller
       capacity: { costs: [150, 700, 3500, 18000], perLevel: 1 }, // +1 hoorntje dragen (jij en personeel)
     },
     workerCapacity: 1, // medewerkers dragen standaard 1 hoorntje
@@ -66,7 +66,7 @@ export const CONFIG = {
   /* ---------------- zelf tikken ---------------- */
   tap: {
     boostSeconds: 4,
-    boostWalk: 1.7,
+    boostWalk: 1.12, // lopen gaat bij tikken maar een klein beetje sneller; scheppen wel flink
     boostScoop: 2.2,
     tip: 0.5,
   },

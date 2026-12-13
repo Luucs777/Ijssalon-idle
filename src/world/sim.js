@@ -107,7 +107,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   function setStaffSpeed(s) {
     const base = s.kind === 'owner' ? CONFIG.staff.ownerWalkSpeed : CONFIG.staff.walkSpeed;
     const roleWalk = CONFIG.staff.roles[roleOf(s)]?.walkMult || 1;
-    const own = s.kind === 'owner' ? eco.ownerMult(state, 'walk') * (boosted(s) ? streakMult() : 1) : 1;
+    const own = s.kind === 'owner' ? eco.ownerMult(state, 'walk') : 1;
     s.p.speed = base * eco.walkMult(state) * roleWalk * own * (boosted(s) ? CONFIG.tap.boostWalk : 1);
   }
 
@@ -698,7 +698,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         c.p.lookAt = seat.table.clone();
         const fxD = decorEffects(state);
         const shaded = fxD.shaded.has(seat.ti);
-        c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax) * (shaded ? 1.4 : 1) * (1 + eco.tableTier(state, seat.ti) * eco.OBJ.table.sit);
+        c.sitT = c.sitMax = rand(CONFIG.customers.sitTimeMin, CONFIG.customers.sitTimeMax) * (shaded ? 1.4 : 1) * (1 + eco.tableStats(state, seat.ti).sit);
         checkWish(c, seat, fxD);
         maybeOrderMenu(c);
       });
@@ -851,7 +851,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     // schaduw = blijere gast (bij hitte nog meer); sfeer verhoogt fooien
     const fxT = decorEffects(state);
     const shadeK = fxT.shaded.has(ti) ? (hooks.weather() === 'heat' ? 2 : 1.4) : 1;
-    const tip = Math.max(1, Math.round(eco.priceOf(state, c.flavor) * CONFIG.customers.tableTip * shadeK * fxT.tips * (1 + eco.tableTier(state, ti) * eco.OBJ.table.tip)));
+    const tip = Math.max(1, Math.round(eco.priceOf(state, c.flavor) * CONFIG.customers.tableTip * shadeK * fxT.tips * (1 + eco.tableStats(state, ti).tip)));
     state.tableTips[ti] += tip;
     if (!state.dirty[ti]) {
       state.dirty[ti] = true;

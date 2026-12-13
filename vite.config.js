@@ -12,11 +12,11 @@ export default defineConfig({
       manifest: {
         name: 'IJssalon Idle',
         short_name: 'IJssalon',
-        description: 'Run je eigen ijssalon op het dorpsplein. Een origineel spel van Zoet!',
+        description: 'Bouw en richt je eigen ijssalon in aan de gracht.',
         lang: 'nl',
         start_url: './',
         scope: './',
-        display: 'fullscreen',
+        display: 'standalone',
         orientation: 'portrait',
         background_color: '#cdeee9',
         theme_color: '#cdeee9',
@@ -28,7 +28,9 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webmanifest,glb,gltf,bin,json,jpg}'],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
             urlPattern: ({ url }) => url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com',

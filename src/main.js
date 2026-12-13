@@ -17,6 +17,7 @@ import { createBuildShop } from './ui/buildshop.js';
 import { startScreen } from './ui/startscreen.js';
 import { createYou } from './ui/you.js';
 import { createObjects } from './ui/objects.js';
+import * as F from './game/floor.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
@@ -35,6 +36,10 @@ async function fontsReady() {
     /* val terug op systeemlettertype */
   }
 }
+
+// geen pagina-zoom of -scroll op telefoons (het spel heeft zelf knijpen-zoomen)
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('dblclick', (e) => e.preventDefault(), { passive: false });
 
 async function boot() {
   await fontsReady();
@@ -142,7 +147,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus };
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F };
 
   let last = performance.now();
   function frame(now) {

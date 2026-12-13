@@ -8,6 +8,8 @@ import { LAYOUT } from './layout.js';
 import { buildDecor3D } from './decorModels.js';
 import * as F from '../game/floor.js';
 import { CONFIG } from '../config.js';
+import { paintCell } from '../game/ground.js';
+import * as eco from '../game/economy.js';
 
 const SNAP = 0.25;
 const snap = (v) => Math.round(v / SNAP) * SNAP;
@@ -156,11 +158,32 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     }
     return best;
   }
+  // grond leggen: tik of sleep over het terras
+  let paint = null;
+  let painting = false;
+  function paintAt(pt) {
+    if (D.zoneAt(state, Math.floor(pt.x) + 0.5, Math.floor(pt.z) + 0.5) !== 'out') return;
+    const r = paintCell(state, pt.x, pt.z, paint, eco.spend);
+    if (r) audio.play('tick');
+    else if (r === null) {
+      painting = false;
+      toast(t('toast.notEnough'));
+    }
+  }
   const handler = {
     down(e) {
-      canvas.setPointerCapture?.(e.pointerId);
+      try {
+        canvas.setPointerCapture?.(e.pointerId);
+      } catch {
+        /* geen actieve aanwijzer */
+      }
       const pt = groundAt(e);
       if (!pt) return;
+      if (paint) {
+        painting = true;
+        paintAt(pt);
+        return true;
+      }
       const hit = pickAt(pt);
       if (!hit) {
         // niets gepakt: deselecteren en de camera laten rondkijken
@@ -185,6 +208,11 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       changed();
     },
     move(e) {
+      if (paint && painting) {
+        const pt = groundAt(e);
+        if (pt) paintAt(pt);
+        return;
+      }
       if (!drag || !sel) return;
       const pt = groundAt(e);
       if (!pt) return;
@@ -200,6 +228,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       showSel(x, z, drag.ok);
     },
     up() {
+      painting = false;
       if (!drag || !sel) return (drag = null);
       if (drag.moved) {
         if (drag.ok) {
@@ -244,6 +273,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     } else {
       D.moveTable(sel.i, x, z);
       LAYOUT.tables[sel.i].inside = F.zoneFor(state, x, z) === 'in';
+      bus.emit('objLvl', 'tableInside', sel.i);
       state.tablePos = state.tablePos || {};
       state.tablePos[sel.i] = [x, z];
       setObjPos(x, z);
@@ -284,6 +314,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     exit() {
       if (!active) return;
       active = false;
+      paint = null;
       sel = null;
       drag = null;
       showSel();
@@ -387,6 +418,18 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     },
     rebuild,
     redrawGrid: () => active && drawGrid(),
+    /** Grond-penseel aan (type) of uit (null). */
+    setPaint(id) {
+      paint = id;
+      if (id) {
+        sel = null;
+        showSel();
+      }
+      changed();
+    },
+    get paint() {
+      return paint;
+    },
     /** Een (net gekocht) object selecteren, zodat je het meteen kunt slepen. */
     select(kind, i) {
       if (!active) api.enter();

@@ -25,7 +25,7 @@ const { chromium, devices } = require('playwright');
   const info = () => p.evaluate(() => { const g = window.__game; return { layout: g.state.layout.map((q) => q.item + '@' + q.x + ',' + q.z), inv: g.root.G.inventory, chip: document.getElementById('rating-v').textContent, money: Math.round(g.state.money) }; });
   console.log('placed', JSON.stringify(await info()));
   // parasol naar tafel 1 slepen
-  const pts = await p.evaluate(() => { const g = window.__game, w = g.world; const par = g.state.layout.find((q) => q.item === 'parasol'); const a = w.toScreen(new w.V3(par.x, 0, par.z)); const t = w.toScreen(new w.V3(-5.2 + 1.0, 0, 4.3 + 0.6)); return { a, t }; });
+  const pts = await p.evaluate(() => { const g = window.__game, w = g.world; const par = g.state.layout.find((q) => q.item === 'parasol'); const a = w.toScreen(new w.V3(par.x, 0, par.z)); const t = w.toScreen(new w.V3(-1.0, 0, 3.4)); return { a, t }; });
   await p.mouse.move(pts.a.x, pts.a.y);
   await p.mouse.down();
   for (let i = 1; i <= 10; i++) await p.mouse.move(pts.a.x + ((pts.t.x - pts.a.x) * i) / 10, pts.a.y + ((pts.t.y - pts.a.y) * i) / 10);

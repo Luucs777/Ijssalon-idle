@@ -3,6 +3,7 @@
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
 import { LAYOUT } from '../world/layout.js';
+import { groundSfeer } from './ground.js';
 
 // r = straal van het vloeroppervlak (m), sfeer = Sfeer-punten, c = prijs in munten (× locatie), s = prijs in sprinkels
 // zone: 'out' = alleen terras, 'both' = terras en binnenzaal. aura: plant (ingang), shade (parasol), music
@@ -79,7 +80,7 @@ export function decorEffects(state) {
   const rev = state.layoutRev || 0;
   if (cache.rev === rev && cache.state === state) return cache.v;
   const items = (state.layout || []).map((p) => ({ ...p, d: decor(p.item) })).filter((p) => p.d);
-  let sfeer = items.reduce((a, p) => a + p.d.sfeer, 0);
+  let sfeer = items.reduce((a, p) => a + p.d.sfeer, 0) + groundSfeer(state);
   // sets: 3 stuks +10, alle stuks +25
   const sets = {};
   for (const [k, list] of Object.entries(SETS)) {

@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
   await p.evaluate(() => window.__game.hud.closeSheet()); await p.waitForTimeout(300);
   // tafel naar luxe
   await p.evaluate(() => window.__game.bus.emit('openObj', 'table', 0)); await p.waitForTimeout(500);
-  for (let k = 0; k < 2; k++) { await p.evaluate(() => document.getElementById('obj-up').click()); await p.waitForTimeout(250); }
+  await p.evaluate(() => document.querySelector('[data-m="3"]').click()); await p.waitForTimeout(250);
   await p.evaluate(() => window.__game.hud.closeSheet()); await p.waitForTimeout(900);
   console.log(await p.evaluate(() => JSON.stringify(window.__game.state.objLvl)));
   await p.screenshot({ path: 'shots/obj-world.png' });

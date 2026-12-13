@@ -7,8 +7,10 @@ import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { money, t } from '../i18n.js';
 import { PAL, OUTLINE_RGB, toon as toonMat } from './materials.js';
-import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox, buildCounterPiece, setTableTier } from './builders.js';
+import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox, buildCounterPiece } from './builders.js';
 import * as F from '../game/floor.js';
+import { buildTableModel, TABLE_MODELS } from './tables.js';
+import { createGroundView } from './groundView.js';
 import { buildCanal, nightness, applyNight, buildShopRow } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
@@ -24,6 +26,7 @@ import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
 import { buildHall, buildLot, buildIndoorTable, buildTuin } from './hall.js';
 import { ZONES } from '../game/decor.js';
+import * as D from '../game/decor.js';
 import { createOddities } from './oddities.js';
 import { createConstruction } from './construction.js';
 import { rankOf } from '../game/meta.js';
@@ -132,11 +135,19 @@ export function createWorld(canvas, state, { audio, hud }) {
     scene.add(g);
     return g;
   });
+  bus.on('obstacleRemoved', (id) => {
+    const g = groundView.obstacles[id];
+    if (!g) return;
+    fx.dust(g.position.clone());
+    fx.confetti(g.position.clone().setY(1.5), 20);
+    gsap.to(g.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.35, ease: 'back.in(2)', onComplete: () => (g.visible = false) });
+  });
   bus.on('objLvl', (kind, i) => {
     const g = kind === 'cnt' ? counters[i] : tables[i];
     if (!g) return;
     if (kind === 'cnt') g.userData.setLevel(eco.cntLvl(state, i));
-    else setTableTier(g, eco.tableTier(state, i));
+    else if (kind === 'tableInside') return setModel(i);
+    else setModel(i);
     gsap.fromTo(g.scale, { x: 1.15, y: 0.8, z: 1.15 }, { x: 1, y: 1, z: 1, duration: 0.6, ease: 'elastic.out(1,0.4)' });
     fx.confetti(g.position.clone().setY(1.8), 30);
   });
@@ -181,17 +192,31 @@ export function createWorld(canvas, state, { audio, hud }) {
   barHit.position.set(LAYOUT.hall.bar.x, 0.9, LAYOUT.hall.bar.z);
   scene.add(barHit);
   const tableBuilder = (t) => (t.inside ? buildIndoorTable(t) : buildTerraceTable(t));
+  // tafel = houder op de tafelplek, met het gekozen model erin (te wisselen)
+  const relSeats = (t) => t.seats.map((q) => q.clone().sub(t.pos));
+  function setModel(i) {
+    const g = tables[i];
+    if (g.userData.model) g.remove(g.userData.model);
+    const t = LAYOUT.tables[i];
+    const m = buildTableModel(TABLE_MODELS[eco.tableModel(state, i)].id, relSeats(t), t.inside);
+    g.add(m);
+    g.userData.model = m;
+  }
   const tables = LAYOUT.tables.map((t, i) => {
-    const g = tableBuilder(t);
+    const g = new THREE.Group();
+    g.position.copy(t.pos);
     const th = hitbox(1.3, 1.0, 1.3, { type: 'tableObj', index: i });
     th.position.y = 0.6;
     g.add(th);
-    setTableTier(g, eco.tableTier(state, i));
     g.visible = eco.tableBuilt(state, i);
     scene.add(g);
     return g;
   });
 
+  tables.forEach((_, i) => setModel(i));
+  // grond en obstakels (bomen, struiken, kratten)
+  const groundView = createGroundView(scene, state);
+  bus.on('ground', () => groundView.rebuild());
   // vieze tafels (kopje + fooi)
   const messes = LAYOUT.tables.map((tb, i) => {
     const m = buildTableMess();
@@ -411,6 +436,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...construction.hits(),
       ...(hall.visible ? [barHit] : []),
       ...vitrines.map((v) => v.hit),
+      ...groundView.hits(),
       ...counters.filter((g) => g.visible).map((g) => g.children.find((c) => c.userData.tap?.type === 'counter')),
       ...tables.filter((g) => g.visible).map((g) => g.children.find((c) => c.userData.tap?.type === 'tableObj')),
       ...Object.values(huts)
@@ -473,6 +499,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'obstacle') {
+      audio.play('tap');
+      bus.emit('openObstacle', tap.id);
     } else if (tap.type === 'counter' || tap.type === 'tableObj') {
       audio.play('tap');
       bus.emit('openObj', tap.type === 'counter' ? 'cnt' : 'table', tap.index);
@@ -669,6 +698,16 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   // inrichtmodus (decor, tafels verplaatsen)
   const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t });
+  // tafels die verplaatst zijn: binnen/buiten opnieuw bepalen; decor dat niet meer past gaat naar de opslag
+  LAYOUT.tables.forEach((tb, i) => {
+    const inside = F.zoneFor(state, tb.pos.x, tb.pos.z) === 'in';
+    if (inside !== !!tb.inside) {
+      tb.inside = inside;
+      setModel(i);
+    }
+  });
+  for (const p of [...(state.layout || [])]) if (!F.checkPlace(state, { key: 'decor' + p.uid, kind: 'decor', item: p.item }, p.x, p.z, p.rot || 0).ok) D.storeDecor(state, p);
+  editor.rebuild();
   // schermpositie van een knop in de zijbalk (voor de wijzer van de gids)
   function navTarget(label) {
     const btn = [...document.querySelectorAll('#nav button')].find((b) => b.getAttribute('aria-label') === label);

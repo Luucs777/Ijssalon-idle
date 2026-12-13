@@ -5,6 +5,7 @@ import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
 import { LAYOUT, VITRINE_X, VITRINE_Z, COUNTER_Z, CNT_X, SHOP as SHOPDEF } from '../world/layout.js';
 import { DECOR, decor, zoneAt } from './decor.js';
+import { activeObstacles } from './ground.js';
 
 /* ---------------- maten van de objecten ---------------- */
 // Elk object is een paar cirkels (voor botsen en het rooster). Lokale x/z, vóór draaien.
@@ -96,10 +97,12 @@ export function placedObjects(s) {
   }
   LAYOUT.tables.forEach((tb, i) => tableOn(s, i) && out.push({ key: 'table' + i, kind: 'table', i, x: tb.pos.x, z: tb.pos.z, rot: 0 }));
   for (const p of s.layout || []) out.push({ key: 'decor' + p.uid, kind: 'decor', p, x: p.x, z: p.z, rot: p.rot || 0, item: p.item });
+  for (const o of activeObstacles(s)) out.push({ key: 'obst' + o.id, kind: 'obst', x: o.x, z: o.z, r: o.r, rot: 0 });
   return out;
 }
 /** Cirkels van een object op een (andere) plek. */
 export function circlesOf(o, x = o.x, z = o.z, rot = o.rot || 0) {
+  if (o.kind === 'obst') return [[x, z, o.r]];
   if (o.kind === 'decor' || o.item) {
     const d = decor(o.item);
     return [[x, z, (d?.r ?? 0.4) * 0.85]];
@@ -136,6 +139,7 @@ export const markDirty = () => (dirty = true);
 bus.on('layout', markDirty);
 bus.on('built', markDirty);
 bus.on('expansion', markDirty);
+bus.on('obstacleRemoved', markDirty);
 
 // vaste muren: jouw pand (voorgevel met deur, zijmuren, keukenmuurtje), het buurpand/binnenzaal en de buren
 function staticBlocked(s, x, z) {
