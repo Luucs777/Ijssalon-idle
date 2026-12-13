@@ -128,6 +128,7 @@ export function cleanLoc(d) {
   s.slots = Array.isArray(d.slots) ? d.slots.slice(0, 3) : [];
   s.expansion = Array.isArray(d.expansion) ? d.expansion.map(Boolean) : [];
   s.long = obj(d.long);
+  s.got = obj(d.got);
   s.roles = Array.isArray(d.roles) ? d.roles.slice(0, CONFIG.staff.maxWorkers).map((r) => (typeof r === 'string' ? r : 'all')) : [];
   return s;
 }

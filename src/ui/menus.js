@@ -364,7 +364,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     api.$('sheet-swatch').style.background = '#FFE4F0';
     api.$('sheet-swatch').innerHTML = NAV_ICON.wardrobe;
     api.$('sheet-buy').hidden = true;
-    const slots = ['hat', 'staff', 'awning'].map((slot) => {
+    const slots = ['hat', 'staff', 'awning', 'sign', 'wall', 'floor'].map((slot) => {
       const items = COSMETICS.filter((c) => c.slot === slot)
         .map((c) => {
           const own = owns(G, c.id);

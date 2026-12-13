@@ -14,6 +14,7 @@ import { createNextStep } from './ui/nextstep.js';
 import { createSkill } from './ui/skill.js';
 import { createJobs } from './ui/jobs.js';
 import { tickLong } from './game/longjobs.js';
+import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
 import * as store from './game/store.js';
 import * as meta from './game/meta.js';
@@ -96,6 +97,7 @@ async function boot() {
   createEditorUi({ state, world, hud, audio, menus });
   createSkill({ state, hud, audio, world });
   createJobs({ state, hud, audio, menus });
+  createSources({ state, hud, audio });
 
   // offline-opbrengst via de manager (A5)
   // terug na een reis: tellen vanaf het moment dat je wegging

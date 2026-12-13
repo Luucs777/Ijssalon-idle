@@ -15,11 +15,14 @@ export function buildHall() {
     cx = (h.x1 + h.x2) / 2,
     cz = (h.z1 + h.z2) / 2;
   // vloer: houten planken
-  g.add(M(new THREE.BoxGeometry(w, 0.1, d), toon(0xe7c193, { outline: false }), cx, 0.03, cz, { cast: false }));
-  for (let x = h.x1 + 0.7; x < h.x2; x += 0.7) g.add(M(new THREE.BoxGeometry(0.03, 0.02, d - 0.1), toon(0xcf9f6c, { outline: false }), x, 0.09, cz, { cast: false }));
+  const floorMat = toon(0xe7c193, { outline: false, unique: true });
+  const plankMat = toon(0xcf9f6c, { outline: false, unique: true });
+  g.add(M(new THREE.BoxGeometry(w, 0.1, d), floorMat, cx, 0.03, cz, { cast: false }));
+  for (let x = h.x1 + 0.7; x < h.x2; x += 0.7) g.add(M(new THREE.BoxGeometry(0.03, 0.02, d - 0.1), plankMat, x, 0.09, cz, { cast: false }));
   // loper naar de bar
   g.add(M(new THREE.BoxGeometry(1.4, 0.02, d - 2), toon(0xb56a55, { outline: false }), cx, 0.1, cz + 0.5, { cast: false }));
-  const wallMat = toon(0xbfe8dc);
+  const wallMat = toon(0xbfe8dc, { unique: true });
+  g.userData.paint = { wall: wallMat, floor: floorMat, plank: plankMat };
   const trim = toon(PAL.white);
   // achterwand met ramen
   g.add(M(new THREE.BoxGeometry(w + 0.3, 3.4, 0.3), wallMat, cx, 1.7, h.z1));

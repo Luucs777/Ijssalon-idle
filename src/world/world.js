@@ -219,6 +219,21 @@ export function createWorld(canvas, state, { audio, hud }) {
     builds.refresh();
   });
   bus.on('gotoBuild', (id) => builds.tapPay(id, sim.owner.p.root.position.clone().setY(1.4)));
+  // verf: muren, vloer en uithangbord
+  function applyPaint() {
+    const hp = hall.userData.paint, sp = shop.group.userData.paint;
+    const col = (slot) => equipped(state.G, slot)?.color;
+    if (hp) {
+      hp.wall.color.setHex(col('wall'));
+      hp.floor.color.setHex(col('floor'));
+      hp.plank.color.setHex(col('floor')).multiplyScalar(0.86);
+    }
+    if (sp) {
+      sp.sign.color.setHex(col('sign'));
+      sp.signInner.color.setHex(col('sign')).multiplyScalar(0.8);
+    }
+  }
+  applyPaint();
   // cosmetica direct toepassen
   bus.on('cosmetics', () => {
     const hat = equipped(state.G, 'hat');
@@ -227,6 +242,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     sim.workers.forEach((w) => w.p.addHat('cap', staffC));
     const aw = equipped(state.G, 'awning')?.color;
     shop.group.traverse((o) => o.userData.awning && (o.material = toonMat(aw)));
+    applyPaint();
     fx.confetti(sim.owner.p.root.position.clone().setY(2.2), 30);
   });
 

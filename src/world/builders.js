@@ -286,8 +286,11 @@ export function buildShop(awningColor = PAL.aardbei) {
   // uithangbord
   const sign = new THREE.Group();
   sign.position.set(0, 4.55, -3.9);
-  sign.add(M(rbox(4.6, 1.3, 0.3, 0.3), toon(PAL.aardbei), 0, 0, 0));
-  sign.add(M(rbox(4.2, 0.95, 0.06, 0.25), toon(PAL.aardbeiDark), 0, 0, 0.14));
+  const signMat = toon(PAL.aardbei, { unique: true });
+  const signInner = toon(PAL.aardbeiDark, { unique: true });
+  sign.add(M(rbox(4.6, 1.3, 0.3, 0.3), signMat, 0, 0, 0));
+  sign.add(M(rbox(4.2, 0.95, 0.06, 0.25), signInner, 0, 0, 0.14));
+  g.userData.paint = { sign: signMat, signInner };
   const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture('Zoet', 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
     cast: false,
     receive: false,
