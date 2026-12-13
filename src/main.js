@@ -14,6 +14,8 @@ import { createNextStep } from './ui/nextstep.js';
 import { createSkill } from './ui/skill.js';
 import { createJobs } from './ui/jobs.js';
 import { createBuildShop } from './ui/buildshop.js';
+import { startScreen } from './ui/startscreen.js';
+import { createYou } from './ui/you.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
@@ -46,6 +48,13 @@ async function boot() {
   const bar = document.getElementById('loader-bar');
   await loadAssets((k) => bar && (bar.style.width = Math.round(k * 100) + '%'));
 
+  // nieuwe spelers: naam, kleuren en eigen poppetje kiezen (bestaande zaken slaan dit over)
+  if (!root.G.onboarded && ((state.stats?.served || 0) > 0 || state.served > 0)) root.G.onboarded = true;
+  if (!root.G.onboarded && (!params.has('debug') || params.has('start'))) {
+    document.getElementById('loader').style.opacity = '0';
+    await startScreen(root.G);
+    writeSave(root);
+  }
   const audio = createAudio(state);
   const hud = createHud(state, audio);
   let world;
@@ -99,6 +108,10 @@ async function boot() {
   createSkill({ state, hud, audio, world });
   createJobs({ state, hud, audio, menus });
   createBuildShop({ state, world, hud, audio, menus });
+  bus.on('placed', () => eco.stat(state, 'placed'));
+  createYou({ state, hud, audio });
+  // bouwen en inrichten bovenaan de zijbalk
+  for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
 
   // offline-opbrengst via de manager (A5)

@@ -1,6 +1,5 @@
 // Perfecte bol: korte vaardigheidstik wanneer je zelf een klant helpt,
 // en de wekelijkse recensent die je zaak beoordeelt op sterren en Sfeer.
-import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
 import { t, money } from '../i18n.js';
@@ -19,68 +18,6 @@ export function reviewScore(state) {
 }
 
 export function createSkill({ state, hud, audio, world }) {
-  const el = document.createElement('div');
-  el.id = 'skilltap';
-  el.hidden = true;
-  el.innerHTML = `<small>${t('skill.hint')}</small><div class="sk-bar"><i class="sk-zone"></i><i class="sk-mark"></i></div>`;
-  document.getElementById('hud').appendChild(el);
-  const mark = el.querySelector('.sk-mark');
-  const zone = el.querySelector('.sk-zone');
-  let cur = null;
-  let streak = 0;
-
-  function finish(result) {
-    if (!cur) return;
-    const c = cur.c;
-    cur.tw.kill();
-    clearTimeout(cur.timer);
-    cur = null;
-    if (result === 'perfect') {
-      c.perfect = true;
-      streak++;
-      eco.stat(state, 'perfect');
-      audio.play('pop');
-      world.fxText?.(c, t('skill.perfect') + (streak > 1 ? ' ×' + streak : ''), '#F2C14E');
-      if (streak % SK().streakForSprinkle === 0) {
-        state.G.sprinkles = (state.G.sprinkles || 0) + 1;
-        hud.toast(t('skill.streak', { n: streak }));
-      }
-    } else if (result === 'good') {
-      world.fxText?.(c, t('skill.good'), '#FFFFFF');
-    } else streak = 0;
-    gsap.to(el, { opacity: 0, y: 10, duration: 0.2, onComplete: () => (el.hidden = true) });
-  }
-
-  bus.on('skillTap', (c) => {
-    if (cur) return;
-    if (!eco.isBuilt(state, 'office') && state.stats?.selfServed < 2) return; // eerst rustig leren tikken
-    const w = SK().zone;
-    const z0 = 0.5 - w / 2 + (Math.random() - 0.5) * 0.4;
-    zone.style.left = z0 * 100 + '%';
-    zone.style.width = w * 100 + '%';
-    el.hidden = false;
-    gsap.fromTo(el, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.2 });
-    const pos = { x: 0 };
-    const tw = gsap.to(pos, {
-      x: 1,
-      duration: SK().speed,
-      ease: 'sine.inOut',
-      yoyo: true,
-      repeat: -1,
-      onUpdate: () => (mark.style.left = pos.x * 100 + '%'),
-    });
-    cur = { c, tw, pos, z0, w, timer: setTimeout(() => finish('miss'), SK().timeout * 1000) };
-  });
-
-  el.addEventListener('pointerdown', (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    if (!cur) return;
-    const x = cur.pos.x;
-    const d = Math.abs(x - (cur.z0 + cur.w / 2));
-    finish(d <= cur.w / 2 ? 'perfect' : d <= cur.w ? 'good' : 'miss');
-  });
-
   /* -------- wekelijkse recensent -------- */
   const G = state.G;
   const wk = weekIndex();
@@ -112,5 +49,5 @@ export function createSkill({ state, hud, audio, world }) {
     }, 2200);
   }
 
-  return { finish };
+  return {};
 }

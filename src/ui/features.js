@@ -16,7 +16,7 @@ const FEATURES = {
   lab: { goal: 11 },
   inside: { goal: 13, orBuilt: 'tafel3' },
   empire: { goal: 13 },
-  stars: { goal: 16 },
+  stars: { goal: 9999 }, // prestige/sterren uit: uitbreiden komt ervoor in de plaats
 };
 
 export function featureOn(state, id) {
@@ -24,7 +24,7 @@ export function featureOn(state, id) {
   if (!f) return true;
   if (new URLSearchParams(location.search).has('all')) return true;
   if (state.G.features?.[id]) return true;
-  return state.goal >= f.goal || (f.orBuilt && eco.isBuilt(state, f.orBuilt)) || (id === 'stars' && state.G.stars > 0);
+  return state.goal >= f.goal || (f.orBuilt && eco.isBuilt(state, f.orBuilt));
 }
 
 const AVATAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#8FB5A6"/><circle cx="20" cy="17" r="8" fill="#E6B997"/><path d="M11 15c1-7 17-8 18 0-3-2-6-3-9-3s-6 1-9 3z" fill="#4A3325"/><circle cx="17" cy="17" r="1" fill="#2A2422"/><circle cx="23" cy="17" r="1" fill="#2A2422"/><path d="M8 37c2-7 7-10 12-10s10 3 12 10" fill="#F3ECE0"/><path d="M16 28h8l-1 9h-6z" fill="#C4705A"/></svg>`;

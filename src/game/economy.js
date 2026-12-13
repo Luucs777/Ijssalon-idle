@@ -463,3 +463,26 @@ export function setTutorial(s, step) {
   s.G.tutorial = step;
   bus.emit('tutorial', step);
 }
+
+/* ================= jij: kleine upgrades voor je eigen poppetje ================= */
+export const OWNER_UPG = {
+  walk: { per: 0.08, max: 12, base: 6 },
+  scoop: { per: 0.08, max: 12, base: 8 },
+  tip: { per: 0.06, max: 12, base: 10 },
+  streak: { per: 1, max: 4, base: 25 }, // langere tikreeks
+};
+export const ownerLvl = (s, id) => s.ownerUpg?.[id] || 0;
+export const ownerUpgCost = (s, id) => {
+  const u = OWNER_UPG[id];
+  const l = ownerLvl(s, id);
+  return l < u.max ? Math.round(u.base * CONFIG.mult * Math.pow(1.55, l) * 100) / 100 : null;
+};
+export function buyOwnerUpg(s, id) {
+  const c = ownerUpgCost(s, id);
+  if (c == null || !spend(s, c)) return false;
+  s.ownerUpg = s.ownerUpg || {};
+  s.ownerUpg[id] = ownerLvl(s, id) + 1;
+  bus.emit('ownerUpg', id, s.ownerUpg[id]);
+  return true;
+}
+export const ownerMult = (s, id) => 1 + ownerLvl(s, id) * OWNER_UPG[id].per;

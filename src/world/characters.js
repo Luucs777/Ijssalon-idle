@@ -86,6 +86,7 @@ export class Person {
       bottom: pick(BOTTOMS),
       shoes: pick(SHOES),
       skirt: Math.random() < 0.25,
+      figure: pick(['recht', 'recht', 'getailleerd', 'getailleerd', 'stevig']),
       scale: 1.12 + Math.random() * 0.1,
       ...opts,
     };
@@ -129,7 +130,9 @@ export class Person {
     fig.add(torso);
     this.torso = torso;
     const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(0.175, 0.06, 4, 10), toon(o.bottom));
-    pelvis.scale.set(1.05, 1, 0.78);
+    // figuur: recht (standaard), getailleerd (smallere schouders, bredere heupen) of stevig
+    const FIG = { recht: [1.08, 1.05, 0.25], getailleerd: [0.98, 1.16, 0.23], stevig: [1.25, 1.18, 0.28] }[o.figure] ?? [1.08, 1.05, 0.25];
+    pelvis.scale.set(FIG[1], 1, 0.78);
     pelvis.position.y = 0.04;
     pelvis.castShadow = true;
     torso.add(pelvis);
@@ -141,7 +144,7 @@ export class Person {
       torso.add(sk);
     }
     const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.24, 4, 12), o.pattern ? patternMat(o.pattern, o.top, o.pattern2 ?? 0xffffff) : toon(o.top));
-    chest.scale.set(1.08, 1, 0.78);
+    chest.scale.set(FIG[0], 1, o.figure === 'stevig' ? 0.9 : 0.78);
     chest.position.y = 0.3;
     chest.castShadow = true;
     torso.add(chest);
@@ -182,7 +185,7 @@ export class Person {
     // armen: schouder + elleboog
     const arm = (side) => {
       const sh = new THREE.Group();
-      sh.position.set(side * 0.25, 0.48, 0);
+      sh.position.set(side * FIG[2], 0.48, 0);
       torso.add(sh);
       const upper = capsule(0.068, 0.18, o.sleeve ?? o.top);
       upper.position.y = -0.14;
@@ -591,9 +594,28 @@ export function makeKid() {
   return new Person({ scale: 0.8 });
 }
 
-export function makeOwner(hat = 'chef', hatColor) {
-  return new Person({ hat, hatColor, top: 0xf4efe6, sleeveLong: true, bottom: 0x2e2e33, apron: 0x3a2e28, skirt: false, hairStyle: 'short', scale: 1.2 });
+export function makeOwner(hat = 'chef', hatColor, avatar = null) {
+  const look = avatar ? avatarOpts(avatar) : { top: 0xf4efe6, sleeveLong: true, bottom: 0x2e2e33, skirt: false, hairStyle: 'short' };
+  return new Person({ hat, hatColor, apron: 0x3a2e28, ...look, scale: 1.2 });
 }
+/** Eigen poppetje (uit het startscherm/Stijl) omzetten naar Person-opties. */
+export function avatarOpts(a) {
+  return {
+    skin: a.skin,
+    hair: a.hair,
+    hairStyle: a.hairStyle,
+    figure: a.figure,
+    top: a.top,
+    bottom: a.bottom,
+    skirt: !!a.skirt,
+    sleeveLong: !!a.sleeveLong,
+    pattern: a.pattern || undefined,
+    pattern2: a.pattern ? 0xf3ece0 : undefined,
+    extras: a.extra ? [a.extra] : [],
+    shoes: 0x2e2a28,
+  };
+}
+export const AVATAR_OPTIONS = { SKIN, HAIR, TOPS, BOTTOMS };
 
 const WORKER_LOOKS = [
   { hairStyle: 'bun', skirt: false },

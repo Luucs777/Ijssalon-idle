@@ -197,6 +197,8 @@ export function createHud(state, audio) {
         return t("goal.earn", { amount: money(g.n * CONFIG.mult) });
       case "stat":
         return t("goal.stat." + g.key, { n: g.n });
+      case "counters":
+        return t("goal.counters", { n: g.n });
       case "mkt":
         return t("goal.mkt", { what: t("mkt." + g.id).toLowerCase() });
       case "menu":

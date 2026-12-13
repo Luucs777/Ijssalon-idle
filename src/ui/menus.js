@@ -382,7 +382,8 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
         .join('');
       return `<h3 class="sub-h">${t('wardrobe.' + slot)}</h3><div class="rows">${items}</div>`;
     });
-    body.innerHTML = `<p class="sheet-text">${t('wardrobe.text')}</p>${slots.join('')}`;
+    body.innerHTML = `<button class="buy can" data-you><span>${t('wardrobe.you')}</span><b>${t('wardrobe.youSub')}</b></button><p class="sheet-text">${t('wardrobe.text')}</p>${slots.join('')}`;
+    body.querySelector('[data-you]').addEventListener('click', () => bus.emit('openYou'));
     const after = () => {
       audio.play('upgrade');
       hud.toast(t('wardrobe.applied'));
@@ -593,5 +594,5 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
   bus.on('goal', refreshDots);
   setInterval(refreshDots, 2000);
 
-  return { addNav, dot, buttons, openMap, openStars };
+  return { addNav, dot, buttons, nav, openMap, openStars };
 }

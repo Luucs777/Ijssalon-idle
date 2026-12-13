@@ -230,7 +230,7 @@ export function buildParasol(radius, colA, colB, x, y, z) {
 
 /* ---------------- De zaak ---------------- */
 
-export function buildShop(awningColor = PAL.aardbei) {
+export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   const g = new THREE.Group();
 
   // vloer
@@ -291,7 +291,7 @@ export function buildShop(awningColor = PAL.aardbei) {
   sign.add(M(rbox(4.6, 1.3, 0.3, 0.3), signMat, 0, 0, 0));
   sign.add(M(rbox(4.2, 0.95, 0.06, 0.25), signInner, 0, 0, 0.14));
   g.userData.paint = { sign: signMat, signInner };
-  const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture('Zoet', 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
+  const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture(shopName, 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
     cast: false,
     receive: false,
   });

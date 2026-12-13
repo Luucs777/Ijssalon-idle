@@ -85,7 +85,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   scene.add(decor);
   scene.add(buildStreet(CONFIG.loc?.theme));
   const pets = createPets(scene, CONFIG.loc?.theme);
-  const shop = buildShop(equipped(state.G, 'awning')?.color);
+  const shop = buildShop(equipped(state.G, 'awning')?.color, state.G.brand?.name || 'Zoet');
   scene.add(shop.group);
   // vrije plattegrond: posities toepassen en looproutes via het rooster
   F.applyFloor(state);
@@ -364,6 +364,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     return [
       ...cash.piles.map((p) => p.hit),
       ...sim.customerHits(),
+      sim.owner.p.hit,
       ...builds.hits(),
       ...specials.hits(),
       ...street.boardHit(),
@@ -431,6 +432,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         audio.play('coin');
         hud.flyCoins(from, Math.min(10, 3 + Math.floor(Math.sqrt(amount))));
       }
+    } else if (tap.type === 'owner') {
+      audio.play('tap');
+      bus.emit('openYou');
     } else if (tap.type === 'construction') {
       audio.play('tap');
       hud.openConstruction(tap.id);
@@ -556,13 +560,18 @@ export function createWorld(canvas, state, { audio, hud }) {
         const c = sim.customers.find((q) => q.state === 'waiting' && player.stackHas(q.flavor));
         return c ? toScreen(c.p.root.position.clone().setY(2.9)) : null;
       }
+      case 'counters':
+        return state.money >= (CONFIG.floor.counterCost[(state.counters ?? 3) - 1] ?? Infinity) * CONFIG.mult ? navTarget('Bouwen') : null;
       case 'mkt':
       case 'stat':
+        if (g.t === 'stat' && g.key === 'placed') return navTarget(t('edit.title'));
         if (g.t === 'stat' && g.key !== 'campaigns') return null;
         return eco.isBuilt(state, 'board') ? toScreen(new THREE.Vector3(2.2, 2.4, 11.0)) : null;
       case 'build': {
         const b = eco.buildDef(g.id);
         if (!b || !eco.buildAvailable(state, b)) return null;
+        // tafels en vitrines: wijs naar de bouwknop
+        if (b.kind === 'table' || b.kind === 'flavor') return state.money >= b.cost - eco.buildPaid(state, b.id) ? navTarget('Bouwen') : null;
         const v = toScreen(new THREE.Vector3(b.pos[0], b.kind === 'flavor' ? 2.7 : 1.5, b.kind === 'flavor' ? -2.75 : b.pos[1]));
         return v.x > 0 && v.x < innerWidth && v.y > 0 && v.y < innerHeight ? v : null;
       }
@@ -615,6 +624,13 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   // inrichtmodus (decor, tafels verplaatsen)
   const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t });
+  // schermpositie van een knop in de zijbalk (voor de wijzer van de gids)
+  function navTarget(label) {
+    const btn = [...document.querySelectorAll('#nav button')].find((b) => b.getAttribute('aria-label') === label);
+    if (!btn || btn.classList.contains('feature-off')) return null;
+    const r = btn.getBoundingClientRect();
+    return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null;
+  }
   /** Foto: één beeld renderen en als PNG teruggeven. */
   function snapshot() {
     renderer.render(scene, camera);

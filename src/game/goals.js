@@ -9,7 +9,9 @@ const TEMPLATE = [
   { t: 'selfServe', n: 3, r: { money: 15 } },
   { t: 'build', id: 'board', r: { money: 15 } },
   { t: 'build', id: 'tafel1', r: { money: 20 } },
+  { t: 'stat', key: 'placed', n: 1, r: { money: 15, sprinkles: 2 } },
   { t: 'level', f: 0, n: 3, r: { money: 25 } },
+  { t: 'counters', n: 2, r: { money: 30 } },
   { t: 'build', id: 'staff', r: { money: 30 } },
   { t: 'hire', n: 1, r: { money: 40, ing: { kers: 1 } } },
   { t: 'stat', key: 'campaigns', n: 1, r: { money: 50 } },
@@ -106,6 +108,8 @@ export function goalProgress(s, g) {
       return { cur: eco.mktLevel(s, g.id), target: g.n };
     case 'menu':
       return { cur: eco.menuLevel(s, g.id), target: g.n };
+    case 'counters':
+      return { cur: s.counters ?? 3, target: g.n };
     case 'rating':
       return { cur: Math.floor((s.rating ?? 0) * 10) / 10, target: g.n };
   }

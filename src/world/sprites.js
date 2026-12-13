@@ -278,7 +278,9 @@ export function signTexture(text, sub) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineJoin = 'round';
-  ctx.font = `400 190px ${SERIF}`;
+  let size = 190;
+  ctx.font = `400 ${size}px ${SERIF}`;
+  while (ctx.measureText(text).width > 960 && size > 70) ctx.font = `400 ${(size -= 10)}px ${SERIF}`;
   ctx.fillStyle = '#F5EEE3';
   ctx.fillText(text, 512, sub ? 128 : 160);
   if (sub) {

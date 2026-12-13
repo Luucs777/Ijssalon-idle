@@ -45,9 +45,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   }
   const hatC = equipped(state.G, 'hat');
   const staffColor = equipped(state.G, 'staff')?.color;
-  const owner = makeStaff(makeOwner(hatC?.hat ?? 'chef', hatC?.color), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
+  const owner = makeStaff(makeOwner(hatC?.hat ?? 'chef', hatC?.color, state.G.avatar), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
   owner.boostUntil = 0;
   owner.mode = 'auto';
+  owner.p.hit.userData.tap = { type: 'owner' };
   let stack = null; // stapel van het eigen poppetje (player.js)
   const boosted = (s) => s.kind === 'owner' && time < s.boostUntil;
   const workers = [];
@@ -77,6 +78,23 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     workers.push(s);
   });
 
+  // eigen poppetje opnieuw aankleden (Stijl → Jij)
+  bus.on('avatar', () => {
+    const hc = equipped(state.G, 'hat');
+    const np = makeOwner(hc?.hat ?? 'chef', hc?.color, state.G.avatar);
+    np.root.position.copy(owner.p.root.position);
+    np.speed = owner.p.speed;
+    np.lookAt = owner.p.lookAt;
+    np.path = owner.p.path;
+    np.onArrive = owner.p.onArrive;
+    scene.remove(owner.p.root);
+    scene.add(np.root);
+    np.body.add(owner.stackRoot);
+    np.hit.userData.tap = { type: 'owner' };
+    owner.p = np;
+    fx.confetti(np.root.position.clone().setY(2.2), 30);
+  });
+
   bus.on('roles', (i) => {
     const w = workers.find((x) => x.index === i);
     if (w && (w.state === 'cashier' || w.state === 'toCashier') && roleOf(w) !== 'cash') {
@@ -89,7 +107,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   function setStaffSpeed(s) {
     const base = s.kind === 'owner' ? CONFIG.staff.ownerWalkSpeed : CONFIG.staff.walkSpeed;
     const roleWalk = CONFIG.staff.roles[roleOf(s)]?.walkMult || 1;
-    s.p.speed = base * eco.walkMult(state) * roleWalk * (boosted(s) ? CONFIG.tap.boostWalk : 1);
+    const own = s.kind === 'owner' ? eco.ownerMult(state, 'walk') * (boosted(s) ? streakMult() : 1) : 1;
+    s.p.speed = base * eco.walkMult(state) * roleWalk * own * (boosted(s) ? CONFIG.tap.boostWalk : 1);
   }
 
   function goHome(s) {
@@ -353,7 +372,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     s.tasks.shift();
     if (c.state === 'waiting') {
       const cone = takeCone(s);
-      serve(c, cone, c.tapped ? CONFIG.tap.tip : 0);
+      serve(c, cone, c.tapped ? CONFIG.tap.tip * eco.ownerMult(state, 'tip') * streakMult() : 0);
       if (c.tapped) {
         eco.stat(state, 'selfServed');
         bus.emit('playerServed');
@@ -755,7 +774,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       s.state = 'preparing';
       s.p.pose = 'scoop';
       s.p.lookAt = new THREE.Vector3(prep.x, 0, prep.z - 3);
-      const speed = (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (boosted(s) ? CONFIG.tap.boostScoop : 1);
+      const speed = (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (boosted(s) ? CONFIG.tap.boostScoop * streakMult() : 1) * (s.kind === 'owner' ? eco.ownerMult(state, 'scoop') : 1);
       s.wait = {
         t: CONFIG.menu.items[id].prep / speed,
         fn: () => {
@@ -854,6 +873,17 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   for (let k = 0; k < 3; k++) spawn(true);
 
   /* ================= tikken ================= */
+  // tikreeks: snel achter elkaar zelf klanten helpen = sneller lopen en scheppen en meer fooi
+  let streak = 0,
+    lastTap = -99;
+  const streakMax = () => 3 + eco.ownerLvl(state, 'streak');
+  const streakMult = () => 1 + Math.min(streak, streakMax()) * 0.12;
+  function bumpStreak() {
+    streak = time - lastTap < 7 ? Math.min(streak + 1, streakMax()) : 1;
+    lastTap = time;
+    if (streak > 1) fx.floatText(owner.p.root.position.clone().setY(2.9), t('fx.streak', { n: streak }), '#F2C14E', 0.45);
+    bus.emit('streak', streak);
+  }
   function tapCustomer(c) {
     if (c.state === 'sitting' && c.order) {
       if (c.order.by && c.order.by !== owner) return 'busy';
@@ -879,13 +909,13 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (c.ready && !owner.task) {
       owner.queue = owner.queue.filter((q) => q !== c);
       c.tapped = true;
-      bus.emit('skillTap', c);
+      bumpStreak();
       owner.boostUntil = time + CONFIG.tap.boostSeconds;
       startDeliverReady(owner, c);
       return 'ok';
     }
     c.tapped = true;
-    bus.emit('skillTap', c);
+    bumpStreak();
     owner.boostUntil = time + CONFIG.tap.boostSeconds;
     fx.floatText(owner.p.root.position.clone().setY(2.4), t('fx.haste'), '#FF8FB1', 0.4);
     if (!owner.task) nextTask(owner);
@@ -973,7 +1003,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       s.p.update(dt);
       if (boosted(s) && s.p.walking && Math.random() < dt * 12) fx.sprinkles(s.p.root.position.clone().setY(0.4), 1);
       if (s.state === 'scooping') {
-        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop : 1) * (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1);
+        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop * streakMult() : 1) * (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (s.kind === 'owner' ? eco.ownerMult(state, 'scoop') : 1);
         s.sprT -= dt;
         if (s.sprT <= 0) {
           fx.sprinkles(vitrines[eco.flavorIndex(s.task.flavor)].scoopTop, 3);

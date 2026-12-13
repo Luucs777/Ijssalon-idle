@@ -207,6 +207,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
           commitPos(drag.x, drag.z);
           audio.play('pop');
           plop(drag.x, drag.z);
+          bus.emit('placed');
         } else {
           setObjPos(drag.sx, drag.sz, drag.rot);
           showSel(drag.sx, drag.sz);
@@ -341,6 +342,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
           sel = { kind: 'decor', p };
           showSel(x, z);
           audio.play('pop');
+          bus.emit('placed');
           changed();
           return true;
         }
