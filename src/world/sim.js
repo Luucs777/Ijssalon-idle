@@ -4,10 +4,13 @@ import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import { LAYOUT, route } from './layout.js';
 import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
-import { orderBubbleTexture, menuBubbleTexture, spriteFrom } from './sprites.js';
+import { orderBubbleTexture, menuBubbleTexture, spriteFrom, creationBubbleTexture } from './sprites.js';
 import { makeMenuItem } from './hall.js';
 import { decorEffects } from '../game/decor.js';
 import { counterCount } from '../game/floor.js';
+import * as ST from '../game/staff.js';
+import * as CR from '../game/creations.js';
+import * as SEA from '../game/seasons.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { equipped, brandColor } from '../game/cosmetics.js';
@@ -30,6 +33,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     lastServe = -99;
   const hooks = { spawnMult: () => 1, onServe: null, decorate: null, weather: () => 'none' }; // voor weer/events/specials (B4)
   const menuTex = {};
+  const crTex = {};
+  bus.on('creation', (k) => delete crTex[k]);
   const menuBubble = (id) => (menuTex[id] ??= menuBubbleTexture(id));
 
   /* ================= personeel ================= */
@@ -95,6 +100,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     fx.confetti(np.root.position.clone().setY(2.2), 30);
   });
 
+  bus.on('staffLevel', (i, lvl) => {
+    const w = workers.find((x) => x.index === i);
+    if (!w) return;
+    fx.floatText(w.p.root.position.clone().setY(2.8), t('staff.lvlUp', { n: lvl }), '#F2C14E', 0.5);
+    fx.confetti(w.p.root.position.clone().setY(2.2), 25);
+  });
   bus.on('roles', (i) => {
     const w = workers.find((x) => x.index === i);
     if (w && (w.state === 'cashier' || w.state === 'toCashier') && roleOf(w) !== 'cash') {
@@ -276,7 +287,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   }
 
   function startTask(s, c) {
-    const cap = s.kind === 'worker' ? eco.workerCapacity(state) : 1;
+    const cap = s.kind === 'worker' ? eco.workerCapacity(state) + Math.round(ST.traitPower(state, s.index, 'carry')) : 1;
     s.tasks = [c];
     s.task = c;
     if (cap > 1)
@@ -372,7 +383,9 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     s.tasks.shift();
     if (c.state === 'waiting') {
       const cone = takeCone(s);
-      serve(c, cone, c.tapped ? CONFIG.tap.tip * eco.ownerMult(state, 'tip') * streakMult() : 0);
+      const friendly = s.kind === 'worker' ? ST.traitPower(state, s.index, 'tip') : 0;
+      serve(c, cone, c.tapped ? CONFIG.tap.tip * eco.ownerMult(state, 'tip') * streakMult() : friendly);
+      if (s.kind === 'worker') ST.gainXp(state, s.index, 1);
       if (c.tapped) {
         eco.stat(state, 'selfServed');
         bus.emit('playerServed');
@@ -404,7 +417,15 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const comboMult = 1 + (combo - 1) * CONFIG.combo.step;
     bus.emit('combo', combo, comboMult);
     if (combo === 5) eco.stat(state, 'combo5');
-    const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult * (c.spot >= 0 ? eco.cntMult(state, c.spot) : 1);
+    const crD = c.creation && state.G.creations?.[c.creation];
+    const isFav = c.flavor === SEA.favFlavor(state);
+    if (isFav && SEA.countFav(state.G)) bus.emit('toastSeason');
+    const base = eco.priceOf(state, c.flavor) * (c.payMult || 1) * comboMult * (c.spot >= 0 ? eco.cntMult(state, c.spot) : 1) * (crD ? CR.priceMult(crD.stars) : 1) * (isFav ? 1 + SEA.FAV_PRICE : 1);
+    if (crD) {
+      crD.sold = (crD.sold || 0) + 1;
+      eco.stat(state, 'creationsSold');
+      fx.floatText(c.p.root.position.clone().setY(3.2), CR.nameOf(crD.base, crD.mix, crD.top, t), '#F2C14E', 0.4);
+    }
     const tipBonus = (1 + eco.bonus(state, 'tip')) * decorEffects(state).tips * (c.perfect ? 2 : 1);
     const tip = tipFactor ? Math.max(1, Math.round(base * tipFactor * tipBonus)) : 0;
     const cashier = eco.hasCashier(state) ? workers.find((w) => roleOf(w) === 'cash' && w.state === 'cashier') : null;
@@ -470,8 +491,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       s.p.lookAt = tp.clone();
       s.p.pose = 'scoop';
       s.wait = {
-        t: 0.8,
+        t: 0.8 / (1 + (s.kind === 'worker' ? ST.traitPower(state, s.index, 'clean') : 0)),
         fn: () => {
+          if (s.kind === 'worker') {
+            ST.gainXp(state, s.index, 1);
+            if (ST.traitPower(state, s.index, 'clean')) eco.rateSample(state, 'clean', 1, 0.05);
+          }
           cleanTable(ti, s.kind === 'owner' ? null : s);
           s.p.pose = 'idle';
           s.state = 'idle';
@@ -611,7 +636,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
   function pickFlavor() {
     const ids = eco.unlockedFlavors(state);
-    const weights = ids.map((_, i) => 1 + i * 0.35);
+    const fav = SEA.favFlavor(state);
+    const weights = ids.map((id, i) => (1 + i * 0.35) * (id === fav && ids.length > 1 ? 2.2 : 1));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ids.length; i++) {
       r -= weights[i];
@@ -625,7 +651,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     c.waitStart = time;
     c.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, -6);
     c.flavor = c.flavor ?? pickFlavor();
-    const b = spriteFrom(bubbleFor(c.flavor, c.need || 1), 1.05);
+    // soms bestelt iemand een eigen creatie van de kaart
+    if (!c.need && !c.creation && Math.random() < CR.creationChance(state)) {
+      const list = CR.onMenu(state);
+      const key = list[Math.floor(Math.random() * list.length)];
+      const cr = state.G.creations[key];
+      c.flavor = cr.base;
+      c.creation = key;
+    }
+    const cr = c.creation && state.G.creations?.[c.creation];
+    const b = spriteFrom(
+      cr ? (crTex[c.creation] ??= creationBubbleTexture(eco.flavorDef(cr.base).color, CR.MIXINS.find((m) => m.id === cr.mix)?.color || '#fff', CR.TOPPINGS.find((m) => m.id === cr.top)?.color || '#fff', cr.stars)) : bubbleFor(c.flavor, c.need || 1),
+      1.05,
+    );
     c.bubbleBase = b.scale.x;
     b.userData.tap = { type: 'customer', c };
     b.position.copy(c.p.root.position).setY(BUBBLE_Y);
@@ -774,7 +812,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       s.state = 'preparing';
       s.p.pose = 'scoop';
       s.p.lookAt = new THREE.Vector3(prep.x, 0, prep.z - 3);
-      const speed = (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (boosted(s) ? CONFIG.tap.boostScoop * streakMult() : 1) * (s.kind === 'owner' ? eco.ownerMult(state, 'scoop') : 1);
+      const speed = (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (boosted(s) ? CONFIG.tap.boostScoop * streakMult() : 1) * (s.kind === 'owner' ? eco.ownerMult(state, 'scoop') : 1 + ST.traitPower(state, s.index, 'scoop'));
       s.wait = {
         t: CONFIG.menu.items[id].prep / speed,
         fn: () => {
@@ -1026,7 +1064,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       s.p.update(dt);
       if (boosted(s) && s.p.walking && Math.random() < dt * 12) fx.sprinkles(s.p.root.position.clone().setY(0.4), 1);
       if (s.state === 'scooping') {
-        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop * streakMult() : 1) * (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (s.kind === 'owner' ? eco.ownerMult(state, 'scoop') : 1);
+        s.scoopT -= dt * (boosted(s) ? CONFIG.tap.boostScoop * streakMult() : 1) * (CONFIG.staff.roles[roleOf(s)]?.scoopMult || 1) * (s.kind === 'owner' ? eco.ownerMult(state, 'scoop') : 1 + ST.traitPower(state, s.index, 'scoop'));
         s.sprT -= dt;
         if (s.sprT <= 0) {
           fx.sprinkles(vitrines[eco.flavorIndex(s.task.flavor)].scoopTop, 3);

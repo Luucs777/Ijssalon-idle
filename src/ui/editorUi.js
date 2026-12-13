@@ -4,6 +4,7 @@ import { bus } from '../bus.js';
 import { t, money } from '../i18n.js';
 import * as D from '../game/decor.js';
 import { GROUNDS, groundCost } from '../game/ground.js';
+import { seasonId } from '../game/seasons.js';
 import { ICON } from './hud.js';
 import { CONFIG } from '../config.js';
 
@@ -132,7 +133,7 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
         }),
     );
   }
-  const isSeason = (d) => d.set === 'winter' && [11, 0].includes(new Date().getMonth());
+  const isSeason = (d) => d.season === seasonId();
   function renderSel() {
     const s = ed.selection;
     selBar.hidden = !ed.active || !s;

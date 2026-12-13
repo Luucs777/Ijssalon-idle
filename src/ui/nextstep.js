@@ -176,7 +176,9 @@ export function createNextStep({ state, hud, audio, world }) {
       case 'up':
         return eco.upgradeFlavor(state, c.id, 1);
       case 'hire':
-        return eco.hireWorker(state);
+        // kandidaten kiezen in het personeelspaneel
+        hud.openStaff();
+        return false;
       case 'menu':
         return eco.buyMenu(state, c.id);
       case 'staff':

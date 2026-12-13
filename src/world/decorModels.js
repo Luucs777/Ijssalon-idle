@@ -168,6 +168,23 @@ const B = {
     g.add(ball(0.07, C.gold, 0, 1.75, 0));
     for (let i = 0; i < 6; i++) g.add(ball(0.04, i % 2 ? C.terra : C.gold, Math.cos(i) * 0.3, 0.6 + i * 0.15, Math.sin(i) * 0.3));
   },
+  tulpenbak: (g) => {
+    g.add(M(rbox(0.9, 0.32, 0.4, 0.05), toon(C.terra), 0, 0.16, 0));
+    const cols = [0xe8465f, 0xf2c14e, 0xe9a6a0, 0xb39ddb, 0xffffff];
+    for (let i = 0; i < 7; i++) {
+      const x = -0.36 + i * 0.12;
+      g.add(cyl(0.012, 0.012, 0.28, 0x5e8a5c, 0.46, x, (i % 2) * 0.08 - 0.04, 5));
+      g.add(ball(0.055, cols[i % cols.length], x, 0.62, (i % 2) * 0.08 - 0.04));
+    }
+  },
+  pompoenen: (g) => {
+    for (const [x, z, r] of [[0, 0, 0.26], [0.36, 0.1, 0.18], [-0.3, 0.14, 0.15]]) {
+      const p = ball(r, 0xe8862f, x, r * 0.85, z);
+      p.scale.y = 0.8;
+      g.add(p);
+      g.add(cyl(0.025, 0.03, 0.08, 0x5e4a30, r * 1.6, x, z, 6));
+    }
+  },
   sneeuwpop: (g) => {
     g.add(ball(0.32, 0xf7f4ee, 0, 0.3, 0));
     g.add(ball(0.22, 0xf7f4ee, 0, 0.75, 0));

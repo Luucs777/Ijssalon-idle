@@ -148,6 +148,9 @@ export function cleanLoc(d) {
   for (const [k, v] of Object.entries(obj(d.ground))) if (/^-?\d+,-?\d+$/.test(k) && typeof v === 'string') s.ground[k] = v;
   s.removed = {};
   for (const [k, v] of Object.entries(obj(d.removed))) if (v) s.removed[k] = true;
+  s.staff = Array.isArray(d.staff) ? d.staff.map((x) => (x && typeof x === 'object' ? { name: String(x.name || '').slice(0, 16), trait: String(x.trait || 'snel'), lvl: clamp(Math.floor(num(x.lvl)) || 1, 1, 5), xp: Math.max(0, num(x.xp)) } : null)) : [];
+  s.candidates = null;
+  s.creationMenu = Array.isArray(d.creationMenu) ? d.creationMenu.filter((k) => typeof k === 'string').slice(0, 3) : [];
   s.ownerUpg = {};
   for (const [k, v] of Object.entries(obj(d.ownerUpg))) s.ownerUpg[k] = clamp(Math.floor(num(v)), 0, 20);
   s.got = obj(d.got);

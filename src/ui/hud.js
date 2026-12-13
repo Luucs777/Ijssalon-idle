@@ -9,6 +9,7 @@ import * as platform from "../platform/index.js";
 import { bus } from "../bus.js";
 import { t, money, short } from "../i18n.js";
 import { INGREDIENTS } from "../game/metadata.js";
+import * as ST from "../game/staff.js";
 
 export const ICON = {
   coin: `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#D6A548" stroke="#2F2A26" stroke-width="3.5"/><circle cx="20" cy="20" r="10" fill="none" stroke="#E9A13B" stroke-width="3"/><path d="M14 13a9 9 0 0 1 6-3" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".8"/></svg>`,
@@ -494,12 +495,57 @@ export function createHud(state, audio) {
     const hc = eco.hireCost(state);
     const sp = eco.upgLevel(state, "speed"),
       ca = eco.upgLevel(state, "capacity");
-    $("sheet-body").innerHTML = `<div class="rows">
-      ${row({ icon: ICON.person, title: t("staff.hire"), sub: t("staff.hireSub", { n: state.workers, max: eco.maxWorkers() }), cost: hc, action: "hire", done: hc == null, doneText: t("staff.full") })}
+    // je team: naam, talent, niveau en ervaring; trainen maakt ze beter
+    const team = Array.from({ length: state.workers }, (_, i) => {
+      const st = ST.staffOf(state, i);
+      const tc = ST.trainCost(state, i);
+      const pct = st.lvl >= ST.MAX_LVL ? 100 : Math.round(((st.xp || 0) / ST.xpNeed(st.lvl)) * 100);
+      return `<div class="sf-card"><span class="sf-ic">${ST.TRAITS[st.trait]?.icon || "🙂"}</span><span class="sf-txt"><b>${st.name} <small>${t("staff.lvl", { n: st.lvl })}</small></b><small>${t("trait." + st.trait)}: ${t("trait." + st.trait + ".sub", { p: Math.round(ST.traitPower(state, i, Object.keys(ST.TRAITS[st.trait]).find((k) => k !== "icon")) * (st.trait === "sterk" ? 1 : 100)) })}</small><i class="sf-xp"><b style="width:${pct}%"></b></i></span>${
+        tc == null ? `<span class="row-done">${t("staff.max")}</span>` : `<button class="row-buy ${state.money >= tc ? "can" : ""}" data-train="${i}"><small>${t("staff.train")}</small>${money(tc)}</button>`
+      }</div>`;
+    }).join("");
+    const cands =
+      hc == null
+        ? `<p class="sheet-text small">${t("staff.full")}</p>`
+        : !eco.canHire(state)
+          ? `<p class="sheet-text small">${t("staff.needRoom")}</p>`
+          : `<div class="sf-cands">${ST.candidates(state)
+              .map(
+                (c, k) =>
+                  `<div class="sf-cand"><span class="sf-ic big">${ST.TRAITS[c.trait].icon}</span><b>${c.name}</b><small>${t("trait." + c.trait)}${c.lvl > 1 ? " · " + t("staff.lvl", { n: c.lvl }) : ""}</small><em>${t("trait." + c.trait + ".short")}</em><button class="row-buy ${state.money >= hc ? "can" : ""}" data-cand="${k}">${money(hc)}</button></div>`,
+              )
+              .join("")}</div>`;
+    $("sheet-body").innerHTML = `${state.workers ? `<h3 class="sub-h">${t("staff.team")}</h3><div class="sf-team">${team}</div>` : ""}
+      <h3 class="sub-h">${t("staff.hire")} <small>(${state.workers}/${eco.maxWorkers()})</small></h3>${cands}
+      <div class="rows">
       ${row({ icon: ICON.boot, title: t("staff.speed", { n: sp }), sub: t("staff.speedSub", { p: Math.round(CONFIG.staff.upgrades.speed.scoopPerLevel * 100) }), cost: eco.upgCost(state, "speed"), action: "speed", done: eco.upgCost(state, "speed") == null, doneText: t("staff.max") })}
       ${row({ icon: ICON.stack, title: t("staff.capacity", { n: eco.playerCapacity(state) }), sub: t("staff.capacitySub", { w: eco.workerCapacity(state) }), cost: eco.upgCost(state, "capacity"), action: "capacity", done: eco.upgCost(state, "capacity") == null, doneText: t("staff.max") })}
     </div>${renderRoles()}`;
     bindRows();
+    const body = $("sheet-body");
+    body.querySelectorAll("[data-cand]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (ST.hireCandidate(state, +b.dataset.cand)) {
+          audio.play("hire");
+          toast(t("toast.hired"));
+          renderStaff();
+        } else {
+          audio.play("nope");
+          toast(t("toast.notEnough"));
+        }
+      }),
+    );
+    body.querySelectorAll("[data-train]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (ST.train(state, +b.dataset.train)) {
+          audio.play("upgrade");
+          renderStaff();
+        } else {
+          audio.play("nope");
+          toast(t("toast.notEnough"));
+        }
+      }),
+    );
     $("sheet-body")
       .querySelectorAll("[data-role]")
       .forEach((b) =>
@@ -515,10 +561,9 @@ export function createHud(state, audio) {
 
   function renderRoles() {
     if (!state.workers) return "";
-    const names = ["Sam", "Noor", "Daan", "Lieke"];
     const rows = Array.from({ length: state.workers }, (_, i) => {
       const cur = eco.roleOf(state, i);
-      return `<div class="role-row"><b>${names[i] ?? "#" + (i + 1)}</b><span class="role-chips">${eco.ROLE_IDS.map((r) => `<button class="chip ${r === cur ? "on" : ""}" data-role="${i}:${r}">${t("role." + r)}</button>`).join("")}</span></div>`;
+      return `<div class="role-row"><b>${ST.staffOf(state, i).name}</b><span class="role-chips">${eco.ROLE_IDS.map((r) => `<button class="chip ${r === cur ? "on" : ""}" data-role="${i}:${r}">${t("role." + r)}</button>`).join("")}</span></div>`;
     }).join("");
     const cur = Array.from({ length: state.workers }, (_, i) =>
       eco.roleOf(state, i),

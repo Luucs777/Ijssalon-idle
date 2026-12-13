@@ -1,6 +1,7 @@
 // Speciale momenten (B4) en de eigen mechaniek per locatie (B1).
 // Weer, voedselcriticus, toeristenbus, kind dat zijn ijsje laat vallen, ijscokar,
 // VIP-gasten, bezorgfietsen, gondelgroepen, lopende band en raketten.
+import { season, seasonId } from '../game/seasons.js';
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
@@ -30,7 +31,8 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   sim.hooks.spawnMult = () => (weather.kind === 'heat' ? (mech === 'heatwave' ? 3 : 2.2) : weather.kind === 'rain' ? 0.6 : 1);
 
   function startWeather() {
-    const heatChance = mech === 'heatwave' ? 0.75 : 0.45;
+    const sea = season();
+    const heatChance = mech === 'heatwave' ? 0.75 : sea.heat;
     const r = Math.random();
     if (theme === 'moon') return;
     if (r < heatChance) {
@@ -38,10 +40,10 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
       weather.until = time + (mech === 'heatwave' ? 50 : 40);
       hud.toast(t('weather.heat'));
       audio.play('upgrade');
-    } else if (r < heatChance + 0.3 && theme !== 'factory') {
+    } else if (r < heatChance + sea.rain && theme !== 'factory') {
       weather.kind = 'rain';
       weather.until = time + 35;
-      hud.toast(t('weather.rain'));
+      hud.toast(t(seasonId() === 'winter' ? 'weather.snow' : 'weather.rain'));
     }
     bus.emit('weather', weather.kind);
   }

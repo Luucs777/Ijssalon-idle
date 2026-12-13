@@ -594,5 +594,5 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
   bus.on('goal', refreshDots);
   setInterval(refreshDots, 2000);
 
-  return { addNav, dot, buttons, nav, openMap, openStars };
+  return { addNav, dot, buttons, nav, openMap, openStars, openLab };
 }

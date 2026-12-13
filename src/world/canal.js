@@ -180,6 +180,7 @@ export function buildCanal({ zQuay = 16.6, zWater1 = 17.3, zWater2 = 23.5 } = {}
     t.add(M(new THREE.CylinderGeometry(0.12 * s, 0.16 * s, 2.2 * s, 7), toon(0x6b4a36), 0, 1.1 * s, 0));
     t.add(M(new THREE.SphereGeometry(1.0 * s, 10, 8), toon(pick(leaf)), 0, 2.6 * s, 0));
     t.add(M(new THREE.SphereGeometry(0.7 * s, 10, 8), toon(pick(leaf)), 0.5 * s, 2.3 * s, 0.3 * s));
+    t.children[1].userData.leaf = t.children[2].userData.leaf = true;
     t.position.set(x, 0, z);
     t.userData.sway = Math.random() * 6;
     g.add(t);

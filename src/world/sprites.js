@@ -114,6 +114,35 @@ export function orderBubbleTexture(scoopColor, count = 1) {
   return tex(c);
 }
 
+/** Ballonnetje voor een eigen creatie: bolletje met mix-in-stipjes, topping en een sterretje. */
+export function creationBubbleTexture(scoopColor, mixColor, topColor, stars = 1) {
+  const t = orderBubbleTexture(scoopColor, 1);
+  const c = t.image;
+  const ctx = c.getContext('2d');
+  // mix-in stipjes op het bolletje
+  ctx.fillStyle = mixColor;
+  for (const [x, y] of [[112, 78], [138, 70], [126, 92], [146, 88], [104, 96]]) {
+    ctx.beginPath();
+    ctx.arc(x, y, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // topping
+  ctx.fillStyle = topColor;
+  ctx.strokeStyle = CHOC;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(128, 50, 30, 16, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  // sterretjes
+  ctx.font = `700 40px ${FONT}`;
+  ctx.fillStyle = '#E0A93B';
+  ctx.textAlign = 'center';
+  ctx.fillText('★'.repeat(stars), 200, 70);
+  t.needsUpdate = true;
+  return t;
+}
+
 /** Pil met tekst (prijskaartje, niveau-badge). */
 export function pillTexture(text, { bg = '#F5EEE3', fg = CHOC, icon = null } = {}) {
   const [m, mctx] = canvas(8, 8);

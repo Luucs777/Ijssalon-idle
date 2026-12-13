@@ -30,8 +30,10 @@ export const DECOR = [
   { id: 'macarons', cat: 'deco', r: 0.3, sfeer: 4, s: 12, zone: 'both', set: 'pastel' },
   { id: 'speaker', cat: 'muziek', r: 0.25, sfeer: 2, c: 60, aura: 'music', zone: 'both' },
   { id: 'jukebox', cat: 'muziek', r: 0.4, sfeer: 5, c: 250, aura: 'music', zone: 'both' },
-  { id: 'kerstboom', cat: 'deco', r: 0.5, sfeer: 7, s: 30, zone: 'both', set: 'winter', limited: true },
-  { id: 'sneeuwpop', cat: 'deco', r: 0.4, sfeer: 4, s: 15, zone: 'out', set: 'winter', limited: true },
+  { id: 'tulpenbak', cat: 'plant', r: 0.5, sfeer: 6, s: 15, aura: 'plant', zone: 'both', season: 'lente', limited: true },
+  { id: 'pompoenen', cat: 'deco', r: 0.45, sfeer: 5, s: 15, zone: 'both', season: 'herfst', limited: true },
+  { id: 'kerstboom', cat: 'deco', r: 0.5, sfeer: 7, s: 30, zone: 'both', set: 'winter', season: 'winter', limited: true },
+  { id: 'sneeuwpop', cat: 'deco', r: 0.4, sfeer: 4, s: 15, zone: 'out', set: 'winter', season: 'winter', limited: true },
 ];
 export const CATS = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'tafel'];
 export const SETS = {

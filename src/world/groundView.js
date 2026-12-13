@@ -55,6 +55,7 @@ export function createGroundView(scene, state) {
       g.add(M(new THREE.CylinderGeometry(0.13, 0.18, 1.8, 7), toon(0x6b4a36), 0, 0.9, 0));
       g.add(M(new THREE.SphereGeometry(0.9, 10, 8), toon(leaf[0]), 0, 2.2, 0));
       g.add(M(new THREE.SphereGeometry(0.6, 10, 8), toon(leaf[1]), 0.45, 1.9, 0.25));
+      g.children[1].userData.leaf = g.children[2].userData.leaf = true;
       g.userData.sway = Math.random() * 6;
     } else if (o.kind === 'bush') {
       g.add(M(new THREE.SphereGeometry(0.55, 10, 8), toon(leaf[2]), 0, 0.4, 0));

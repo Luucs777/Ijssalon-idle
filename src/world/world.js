@@ -11,6 +11,7 @@ import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, bui
 import * as F from '../game/floor.js';
 import { buildTableModel, TABLE_MODELS } from './tables.js';
 import { createGroundView } from './groundView.js';
+import { applySeasonLook, createSeasonParticles } from './seasonFx.js';
 import { buildCanal, nightness, applyNight, buildShopRow } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
@@ -688,6 +689,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     canal?.userData.update(dt);
+    seasonParticles?.update(dt);
     updateArrows(time);
 
     // zonder dikke cartoonlijnen: rustiger, volwassener beeld
@@ -699,6 +701,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   }
 
   // inrichtmodus (decor, tafels verplaatsen)
+  applySeasonLook(scene);
+  const seasonParticles = createSeasonParticles(scene);
   const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t });
   // tafels die verplaatst zijn: binnen/buiten opnieuw bepalen; decor dat niet meer past gaat naar de opslag
   LAYOUT.tables.forEach((tb, i) => {
