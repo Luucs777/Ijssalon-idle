@@ -214,6 +214,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
           showSel(drag.sx, drag.sz);
           audio.play('nope');
           if (drag.why === 'blocks') toast(t('edit.blocks'));
+          else if (drag.why === 'front') toast(t('edit.front'));
         }
       }
       drag = null;
@@ -298,7 +299,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
         const res = F.checkPlace(state, selObj(), p.x, p.z, rot);
         if (!res.ok) {
           audio.play('nope');
-          toast(t(res.why === 'blocks' ? 'edit.blocks' : 'edit.noRotate'));
+          toast(t(res.why === 'blocks' ? 'edit.blocks' : res.why === 'front' ? 'edit.front' : 'edit.noRotate'));
           return;
         }
         snapshot();

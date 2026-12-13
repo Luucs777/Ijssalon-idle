@@ -9,7 +9,9 @@ import { money, t } from '../i18n.js';
 import { PAL, OUTLINE_RGB, toon as toonMat } from './materials.js';
 import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox, buildCounterPiece, setTableTier } from './builders.js';
 import * as F from '../game/floor.js';
-import { buildCanal, nightness, applyNight } from './canal.js';
+import { buildCanal, nightness, applyNight, buildShopRow } from './canal.js';
+import { boardTexture } from './sprites.js';
+import { SHOP as SHOPDEF } from './layout.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
@@ -90,6 +92,11 @@ export function createWorld(canvas, state, { audio, hud }) {
   const isVillage = !CONFIG.loc?.theme || CONFIG.loc.theme === 'village';
   const canal = isVillage ? buildCanal() : null;
   if (canal) scene.add(canal);
+  // winkelstraat: buren links en rechts sluiten aan op jouw gevel (en op het buurpand/de binnenzaal)
+  if (isVillage) {
+    const tex = (name, col) => boardTexture(name, '#' + col.toString(16).padStart(6, '0'), '#F5EEE3');
+    scene.add(buildShopRow(tex, { gaps: [[-34, SHOPDEF.x1 - 0.2], [LAYOUT.hall.x2 + 0.2, 36]] }));
+  }
   // dag en nacht volgens de klok (ramen en lantaarns gaan 's avonds aan)
   const daySky = scene.background;
   const nightSky = new THREE.Color(0x2b3352);
@@ -168,6 +175,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   bus.on('built', refreshTuin);
   const lot = buildLot();
   lot.visible = !hall.visible;
+  shop.hallFiller.visible = !hall.visible;
   scene.add(lot);
   const barHit = hitbox(4.4, 1.8, 1.4, { type: 'menu' });
   barHit.position.set(LAYOUT.hall.bar.x, 0.9, LAYOUT.hall.bar.z);
@@ -205,7 +213,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     if (!b) continue;
     const g = buildHut(kind);
     g.position.set(b.pos[0], 0, b.pos[1] - 0.2);
-    g.rotation.y = b.pos[0] < 0 ? 0.35 : -0.35;
+    g.rotation.y = Math.PI / 2 - 0.25;
     g.userData.s = 0.82;
     g.scale.setScalar(0.82);
     g.visible = eco.isBuilt(state, kind);
@@ -269,10 +277,11 @@ export function createWorld(canvas, state, { audio, hud }) {
     }
     if (id === 'hall') {
       lot.visible = false;
+      shop.hallFiller.visible = false;
       hall.visible = true;
       hall.scale.set(1, 0.05, 1);
       gsap.to(hall.scale, { y: 1, duration: 1.1, ease: 'elastic.out(1,0.5)' });
-      fx.confetti(new THREE.Vector3(15.4, 3, 2), 90);
+      fx.confetti(new THREE.Vector3(12.2, 3, -1.5), 90);
       hud.toast(t('toast.builtHall'));
     }
     if (id === 'grandcafe') {

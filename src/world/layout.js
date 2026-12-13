@@ -3,51 +3,57 @@ import * as THREE from 'three';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 
-export const VITRINE_X = [-3, 0, 3];
-export const VITRINE_Z = -2.95;
-export const COUNTER_Z = -0.5;
+// Indeling (v4): jouw zaak is een compleet pand in een rij gevels aan de gracht.
+// Voorgevel op z = 2 met de ingang rechts; vitrine en kassa vooraan, keuken achterin.
+export const SHOP = { x1: -6.6, x2: 6.6, z1: -5.6, z2: 2.0, door: 5.5, doorW: 1.5, kitchenZ: -3.8, kitchenOpen: 2.0 };
+// vooraan één rij: vitrine(s) en kassa('s) naast elkaar, klanten kijken in de vitrine
+export const VITRINE_X = [2.6, 4.8, -5.2];
+export const VITRINE_Z = -1.0;
+export const COUNTER_Z = -1.0;
+export const CNT_X = [0.0, -2.6, -2.6];
 
 export const LAYOUT = {
-  // klantplekken aan de toonbank
-  spots: VITRINE_X.map((x) => ({
-    stand: V(x, 0.62), // waar de klant staat
-    staff: V(x, -1.25), // waar het personeel afgeeft
-    mat: new THREE.Vector3(x + 0.62, 1.09, COUNTER_Z + 0.08), // waar het geld komt
+  // klantplekken aan de toonbanken (worden door de vrije plattegrond verplaatst)
+  spots: CNT_X.map((x) => ({
+    stand: V(x, COUNTER_Z + 1.12),
+    staff: V(x, COUNTER_Z - 0.75),
+    mat: new THREE.Vector3(x + 0.62, 1.09, COUNTER_Z + 0.08),
   })),
-  scoop: VITRINE_X.map((x) => V(x, -2.15)),
-  queue: Array.from({ length: 7 }, (_, i) => V(0, 2.35 + i * 0.82)),
+  scoop: VITRINE_X.map((x) => V(x, VITRINE_Z - 0.8)),
+  // wachtrij: binnen langs de vitrine, en bij drukte door de deur naar buiten
+  queue: [V(1.3, 0.95), V(2.2, 0.95), V(3.1, 0.95), V(4.0, 0.95), V(4.9, 1.0), V(5.5, 1.95), V(5.5, 2.85), V(5.5, 3.75), V(5.5, 4.65)],
   spawn: [V(-13, 12.4), V(13, 12.4)],
-  entry: [V(-3.2, 9.9), V(3.2, 9.9)],
+  entry: [V(-2.4, 9.9), V(4.6, 9.9)],
   exitVia: [V(-3.3, 9.3), V(3.3, 9.3)],
   exit: [V(-22, 12.5), V(22, 12.5)],
-  ownerHome: V(3.4, -1.65),
-  cashierSpot: V(4.6, -1.7),
-  workerHomes: [V(-1.5, -1.7), V(1.5, -1.7), V(-4.3, -1.6), V(0, -1.55)],
-  staffDoor: V(-5.0, 9.9),
-  door: V(4.4, -3.35),
+  ownerHome: V(1.3, -2.4),
+  cashierSpot: V(-2.6, -2.0),
+  workerHomes: [V(-1.3, -2.6), V(3.6, -2.6), V(-4.2, -2.7), V(0.2, -3.2)],
+  staffDoor: V(-5.2, -5.0),
+  door: V(5.5, 2.0),
   tables: [
-    // terras
-    { pos: V(-5.2, 4.3), seats: [V(-6.0, 4.3), V(-4.4, 4.3)] },
-    { pos: V(5.2, 4.3), seats: [V(4.4, 4.3), V(6.0, 4.3)] },
-    { pos: V(-2.7, 5.9), seats: [V(-3.5, 5.9), V(-1.9, 5.9)] },
-    { pos: V(2.7, 5.9), seats: [V(1.9, 5.9), V(3.5, 5.9)] },
-    // binnenzaal
+    // terras voor de zaak
+    { pos: V(-4.2, 4.6), seats: [V(-5.0, 4.6), V(-3.4, 4.6)] },
+    { pos: V(2.4, 4.8), seats: [V(1.6, 4.8), V(3.2, 4.8)] },
+    { pos: V(-2.0, 7.0), seats: [V(-2.8, 7.0), V(-1.2, 7.0)] },
+    { pos: V(2.2, 7.4), seats: [V(1.4, 7.4), V(3.0, 7.4)] },
+    // binnenzaal (het buurpand dat je overneemt)
     ...[
-      [12.4, 0.4],
-      [15.4, 0.4],
-      [18.4, 0.4],
-      [12.4, 4.6],
-      [15.4, 4.6],
-      [18.4, 4.6],
+      [9.2, -2.9],
+      [12.2, -2.9],
+      [15.2, -2.9],
+      [9.2, 0.0],
+      [12.2, 0.0],
+      [15.2, 0.0],
     ].map(([x, z]) => ({ pos: V(x, z), seats: [V(x - 0.8, z), V(x + 0.8, z)], inside: true })),
   ],
-  // binnenzaal rechts van het plein, met een deur vanaf het terras
-  hall: { x1: 9.6, x2: 20.8, z1: -4.2, z2: 7.6, door: V(9.6, 2.6), doorOut: V(8.0, 2.6), doorIn: V(10.6, 2.6), bar: V(15.4, -2.3), barStaff: V(15.4, -2.9) },
-  prep: V(-4.4, -1.3), // waar coupes en milkshakes klaargemaakt worden (achter de toonbank)
+  // binnenzaal: het pand rechts naast je zaak, met een doorgang vanuit de winkel
+  hall: { x1: 6.6, x2: 17.8, z1: -5.6, z2: 2.0, door: V(6.6, 0.95), doorOut: V(5.7, 0.95), doorIn: V(7.5, 0.95), bar: V(12.2, -4.4), barStaff: V(12.2, -5.05) },
+  prep: V(4.6, -3.2), // waar coupes en milkshakes klaargemaakt worden (bij de keuken)
 };
 
 // Route voor lopen: achter de toonbank, het plein, en de binnenzaal (via de deur).
-const inShop = (p) => p.z < -0.98 && Math.abs(p.x) < 5.15;
+const inShop = (p) => p.z < SHOP.z2 && Math.abs(p.x) < SHOP.x2;
 export const inHall = (p) => p.x > LAYOUT.hall.x1 - 0.1;
 function shopLeg(from, to) {
   const fin = inShop(from),
@@ -73,45 +79,30 @@ export function route(from, to) {
 }
 
 // Waar het eigen poppetje niet doorheen kan (rechthoeken: x1,x2,z1,z2; cirkels: x,z,r).
-export const WALK_BOUNDS = { x1: -8.6, x2: 8.6, z1: -3.45, z2: 11.3 };
-export const OBSTACLE_BOXES = [
-  [-4.98, 4.98, -0.98, -0.02], // toonbank
-  ...VITRINE_X.map((x) => [x - 1.08, x + 1.08, -3.6, -2.42]), // vitrines
-  [5.18, 5.62, -3.9, -1.72], // zijmuurtjes
-  [-5.62, -5.18, -3.9, -1.72],
-  [7.0, 8.2, 1.3, 1.9], // plantenbakken
-  [-8.2, -7.0, 1.3, 1.9],
-];
-export const OBSTACLE_BOXES_EXTRA = [
-  [7.75, 8.45, 3.5, 5.1], // bankjes
-  [-8.45, -7.75, 3.5, 5.1],
-];
-export const OBSTACLE_CIRCLES = [
-  [7.2, 7.6, 0.35], // lantaarns
-  [-7.2, 7.6, 0.35],
-];
+export const WALK_BOUNDS = { x1: -8.6, x2: 17.6, z1: -5.4, z2: 11.3 };
+export const OBSTACLE_BOXES = [];
+export const OBSTACLE_BOXES_EXTRA = [];
+export const OBSTACLE_CIRCLES = [];
 
-// punten die de camera standaard in beeld houdt (grond-hoeken + bord met Bolle)
+// punten die de camera standaard in beeld houdt (zaak, terras en het bord bovenop de gevel)
 export const VIEW_POINTS = [
-  new THREE.Vector3(-5.7, 0, -4.1),
-  new THREE.Vector3(5.7, 0, -4.1),
-  new THREE.Vector3(-5.9, 0, 8.4),
-  new THREE.Vector3(5.9, 0, 8.4),
-  new THREE.Vector3(0, 6.6, -3.9),
-  new THREE.Vector3(-5.6, 3.8, -3.9),
-  new THREE.Vector3(5.6, 3.8, -3.9),
+  new THREE.Vector3(-7.0, 0, -5.8),
+  new THREE.Vector3(7.0, 0, -5.8),
+  new THREE.Vector3(-7.0, 0, 9.0),
+  new THREE.Vector3(7.0, 0, 9.0),
+  new THREE.Vector3(0, 4.6, 2.0),
 ];
-export const VIEW_CENTER = new THREE.Vector3(0, 0.6, 2.4);
-const HALL_VIEW = [new THREE.Vector3(9.2, 0, -4.6), new THREE.Vector3(21.2, 0, -4.6), new THREE.Vector3(9.2, 0, 8.2), new THREE.Vector3(21.2, 0, 8.2), new THREE.Vector3(15, 3.4, -4.4)];
+export const VIEW_CENTER = new THREE.Vector3(0, 0.6, 1.6);
+const HALL_VIEW = [new THREE.Vector3(6.2, 0, -5.8), new THREE.Vector3(18.2, 0, -5.8), new THREE.Vector3(6.2, 0, 4.5), new THREE.Vector3(18.2, 0, 4.5)];
 
-// vaste schermen: de zaak met terras, en de straat ervoor
+// standaardbeelden (je kunt vrij rondkijken en zoomen)
 export const VIEWS = {
   shop: { points: VIEW_POINTS, center: VIEW_CENTER },
-  editShop: { points: [new THREE.Vector3(-8.4, 0, -3.8), new THREE.Vector3(8.4, 0, -3.8), new THREE.Vector3(-8.4, 0, 11), new THREE.Vector3(8.4, 0, 11)], center: new THREE.Vector3(0, 0, 3.6), elev: () => 62 },
-  editInside: { points: [new THREE.Vector3(9.4, 0, -4), new THREE.Vector3(21, 0, -4), new THREE.Vector3(9.4, 0, 11.8), new THREE.Vector3(21, 0, 11.8)], center: new THREE.Vector3(15, 0, 3.5), elev: () => 66 },
+  editShop: { points: [new THREE.Vector3(-8.0, 0, -5.8), new THREE.Vector3(8.0, 0, -5.8), new THREE.Vector3(-8.0, 0, 11), new THREE.Vector3(8.0, 0, 11)], center: new THREE.Vector3(0, 0, 2.6), elev: () => 60 },
+  editInside: { points: [new THREE.Vector3(6.2, 0, -5.8), new THREE.Vector3(18.2, 0, -5.8), new THREE.Vector3(6.2, 0, 11), new THREE.Vector3(18.2, 0, 11)], center: new THREE.Vector3(12.2, 0, 2.5), elev: () => 60 },
   inside: {
     points: HALL_VIEW,
-    center: new THREE.Vector3(15, 0.5, 1.8),
+    center: new THREE.Vector3(12.2, 0.5, -1.4),
     elev: (aspect) => Math.min(64, 56 + (aspect - 0.45) * 12),
   },
 };

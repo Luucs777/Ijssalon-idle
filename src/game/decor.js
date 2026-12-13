@@ -45,26 +45,28 @@ export const decorPrice = (d) => (d.s ? { s: d.s } : { c: Math.round(d.c * CONFI
 /* ---------------- zones: waar mag je iets neerzetten ---------------- */
 const rect = (x1, x2, z1, z2) => ({ x1, x2, z1, z2 });
 export const ZONES = {
-  out: [rect(-8.4, 8.4, 1.3, 11.1)],
-  in: [rect(10.2, 20.3, -1.3, 7.1)],
-  tuin: [rect(9.9, 13.4, 8.3, 11.6), rect(13.4, 17, 8.3, 11.6), rect(17, 20.5, 8.3, 11.6)], // uitbreiding (te koop)
+  out: [rect(-6.4, 6.4, 2.4, 7.4)], // terras voor de zaak (start)
+  in: [rect(6.9, 17.5, -5.3, 1.75)], // binnenzaal (buurpand)
+  // terras vergroten (te koop): verder naar voren, en voor het buurpand (na de binnenzaal)
+  tuin: [rect(-6.4, 6.4, 7.4, 11.1), rect(6.8, 17.4, 2.4, 7.4), rect(6.8, 17.4, 7.4, 11.1)],
 };
 // plekken waar niets mag staan (looproutes, gebouwtjes, bouwplekken)
 const BLOCKED = [
-  rect(-1.1, 1.1, 1.2, 8.4), // wachtrij
-  rect(-6.6, -4.0, 7.9, 10.1), // personeelsruimte
-  rect(4.0, 6.6, 7.9, 10.1), // kantoor
+  rect(4.7, 6.3, 1.8, 4.9), // looppad naar de deur (en de rij naar buiten)
+  rect(0.8, 6.4, 0.5, 1.8), // de rij binnen, voor de vitrines
   rect(1.2, 3.2, 10.2, 11.8), // stoepbord
   rect(-3.8, -2.6, 9.3, 11.3), // ballonnenboog
-  rect(7.6, 9.9, 1.8, 3.4), // deur binnenzaal
-  rect(10.2, 11.4, 1.6, 3.6),
-  rect(13.0, 17.8, -1.3, -1.0),
+  rect(-9.4, -6.6, 2.6, 10.6), // personeelsruimte en kantoor (aanbouwtjes links)
+  rect(6.6, 8.4, 0.2, 1.7), // doorgang naar de binnenzaal
+  rect(10.6, 13.8, 2.3, 4.5), // bouwplek binnenzaal
 ];
 export function zoneAt(state, x, z) {
   const inR = (r) => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
   if (BLOCKED.some(inR)) return null;
   if (ZONES.out.some(inR)) return 'out';
   if (ZONES.in.some(inR)) return state.buildPaid && isHall(state) ? 'in' : null;
+  // binnen in je eigen zaak (achter de toonbankzone) mag decor en een tafeltje
+  if (x > -6.35 && x < 6.35 && z > -3.5 && z < 1.75) return 'shop';
   const ti = ZONES.tuin.findIndex(inR);
   if (ti >= 0 && state.expansion?.[ti]) return 'out';
   return null;
@@ -110,13 +112,14 @@ export function decorEffects(state) {
   return v;
 }
 /* ---------------- tuinterras: extra ruimte kopen ---------------- */
-export const EXPANSION_COST = [2500, 8000, 22000];
+export const EXPANSION_COST = [600, 4000, 12000];
 export const expansionCount = (state) => (state.expansion || []).filter(Boolean).length;
 export const expansionCost = (state) => {
   const i = expansionCount(state);
   return i < EXPANSION_COST.length ? Math.round(EXPANSION_COST[i] * CONFIG.mult) : null;
 };
-export const canExpand = (state) => isHall(state);
+// het eerste vak (terras naar voren) kan altijd; de vakken voor het buurpand pas na de binnenzaal
+export const canExpand = (state) => expansionCount(state) === 0 || isHall(state);
 export function buyExpansion(state) {
   const c = expansionCost(state);
   if (c == null || !canExpand(state) || state.money < c) return false;

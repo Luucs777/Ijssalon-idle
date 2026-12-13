@@ -14,11 +14,11 @@ export const windowGlow = new THREE.MeshToonMaterial({ color: 0x6f8fa6, emissive
 const lampGlow = new THREE.MeshToonMaterial({ color: 0xfff2c4, emissive: 0xffc26b, emissiveIntensity: 0 });
 
 /** Eén grachtenpand: smalle gevel, ramen met witte kozijnen, een gevel-top (trap, klok of tuit). */
-function canalHouse(w, floors, color, top) {
+function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {}) {
   const g = new THREE.Group();
   const fh = 1.15;
-  const h = 0.9 + floors * fh;
-  const d = 3.2;
+  const h = 0.9 + floors * fh + (shop ? 1.2 : 0);
+  const base = shop ? 1.2 : 0; // winkelpui maakt de begane grond hoger
   const brick = toon(color);
   const trim = toon(pick(TRIMS));
   g.add(M(new THREE.BoxGeometry(w, h, d), brick, 0, h / 2, 0));
@@ -26,11 +26,25 @@ function canalHouse(w, floors, color, top) {
   g.add(M(new THREE.BoxGeometry(w + 0.06, 0.35, d + 0.06), toon(0x3a3330), 0, 0.17, 0));
   // ramen
   const cols = w > 2.6 ? 3 : 2;
+  if (shop) {
+    // winkelpui: grote etalage, deur, luifeltje en een bordje
+    g.add(M(new THREE.BoxGeometry(w - 0.3, 2.0, 0.08), trim, 0, 1.25, d / 2 + 0.01));
+    g.add(M(new THREE.BoxGeometry(w - 1.4, 1.6, 0.06), windowGlow, -0.45, 1.25, d / 2 + 0.04, { cast: false }));
+    g.add(M(rbox(0.7, 1.9, 0.08, 0.04), toon(pick([0x2f3e55, 0x4f6b5a, 0x6b2d2d])), w / 2 - 0.65, 1.0, d / 2 + 0.05));
+    const aw = M(new THREE.BoxGeometry(w - 0.2, 0.06, 0.8), toon(shop.color), 0, 2.45, d / 2 + 0.38);
+    aw.rotation.x = 0.35;
+    g.add(aw);
+    if (shop.tex) {
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.2, w - 0.4), 0.55), new THREE.MeshBasicMaterial({ map: shop.tex, transparent: true }));
+      sg.position.set(0, 2.85, d / 2 + 0.06);
+      g.add(sg);
+    }
+  }
   for (let f = 0; f < floors; f++)
     for (let c = 0; c < cols; c++) {
       const x = (c - (cols - 1) / 2) * (w / cols);
-      const y = 1.0 + f * fh + 0.45;
-      if (f === 0 && c === Math.floor(cols / 2)) {
+      const y = base + 1.0 + f * fh + 0.45;
+      if (f === 0 && c === Math.floor(cols / 2) && !shop) {
         // voordeur met stoepje
         g.add(M(rbox(0.55, 0.95, 0.08, 0.04), toon(pick([0x2f3e55, 0x4f6b5a, 0x6b2d2d, 0x2e2e33])), x, 0.82, d / 2 + 0.02));
         g.add(M(new THREE.BoxGeometry(0.75, 0.12, 0.35), toon(0xbfb8ae), x, 0.06, d / 2 + 0.15));
@@ -80,6 +94,37 @@ function canalHouse(w, floors, color, top) {
   return g;
 }
 
+/** Winkelstraat: buurpanden met winkelpui, met de voorgevel op dezelfde lijn als jouw zaak. */
+const SHOPS = [
+  ['Bakker', 0xc99a42],
+  ['Boeken', 0x2f3e55],
+  ['Bloemen', 0x7f9f8c],
+  ['Koffie', 0x6b4a36],
+  ['Kaas', 0xd6a548],
+  ['Fietsen', 0x46566e],
+  ['Kapper', 0x9b8aa8],
+  ['Atelier', 0xb8735a],
+];
+export function buildShopRow(signTex, { front = 2.0, back = -5.6, gaps = [] } = {}) {
+  const g = new THREE.Group();
+  const d = front - back;
+  let n = 0;
+  const put = (x1, x2) => {
+    // van x1 naar x2 vullen met panden die precies aansluiten
+    let x = x1;
+    while (x2 - x > 1.8) {
+      const w = Math.min(x2 - x, rand(3.0, 4.2));
+      const [name, color] = SHOPS[n++ % SHOPS.length];
+      const house = canalHouse(w, 2 + Math.floor(rand(0, 2)), pick(BRICKS), pick(['trap', 'klok', 'tuit']), { d, shop: { color, tex: signTex(name, color) } });
+      house.position.set(x + w / 2, 0, front - d / 2);
+      g.add(house);
+      x += w;
+    }
+  };
+  for (const [x1, x2] of gaps) put(x1, x2);
+  return g;
+}
+
 /** Rij grachtenpanden achter en naast de zaak. */
 export function buildCanalTown() {
   const g = new THREE.Group();
@@ -96,8 +141,7 @@ export function buildCanalTown() {
       x += w + 0.04;
     }
   };
-  row(-22, 26, -8.6); // achter de zaak en de binnenzaal
-  row(-6, 11, -13.5, Math.PI / 2, 2); // linkerzijkant (x = -13.5)
+  row(-30, 34, -9.4); // de straat erachter (achter de winkelstraat)
   return g;
 }
 

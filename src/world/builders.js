@@ -11,7 +11,7 @@ import {
   pillTexture,
   spriteFrom,
 } from './sprites.js';
-import { VITRINE_X, VITRINE_Z, COUNTER_Z, LAYOUT } from './layout.js';
+import { VITRINE_X, VITRINE_Z, COUNTER_Z, LAYOUT, SHOP } from './layout.js';
 
 export const rbox = (w, h, d, r = 0.08, seg = 3) => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w / 2, h / 2, d / 2));
 
@@ -233,79 +233,123 @@ export function buildParasol(radius, colA, colB, x, y, z) {
 /* ---------------- De zaak ---------------- */
 
 export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
+  // Compleet pand in de rij aan de gracht. De voorgevel is "opengewerkt" (lage borstwering, kozijnen,
+  // een gevelband met bord en luifel) zodat je naar binnen kijkt. Achterin de keuken.
+  const S = SHOP;
   const g = new THREE.Group();
+  const W = S.x2 - S.x1,
+    D = S.z2 - S.z1,
+    cx = (S.x1 + S.x2) / 2,
+    cz = (S.z1 + S.z2) / 2;
+  const wallMat = toon(PAL.vanille);
+  const brick = toon(0x9c5a43);
+  const trim = toon(PAL.white);
 
-  // vloer
+  // vloer: tegels in de winkel, lichte vloer in de keuken
   const checker = checkerTexture();
   checker.wrapS = checker.wrapT = THREE.RepeatWrapping;
-  checker.repeat.set(10.6 / 1.2, 3.6 / 1.2);
-  const floor = M(new THREE.PlaneGeometry(10.6, 3.6), texturedToon(checker, { outline: false }), 0, 0.012, -2.05, { cast: false });
+  checker.repeat.set(W / 1.2, (S.z2 - S.kitchenZ) / 1.2);
+  const floor = M(new THREE.PlaneGeometry(W, S.z2 - S.kitchenZ), texturedToon(checker, { outline: false }), cx, 0.012, (S.z2 + S.kitchenZ) / 2, { cast: false });
   floor.rotation.x = -Math.PI / 2;
   g.add(floor);
+  const kfloor = M(new THREE.PlaneGeometry(W, S.kitchenZ - S.z1), toon(0xd9d4cc, { outline: false }), cx, 0.012, (S.kitchenZ + S.z1) / 2, { cast: false });
+  kfloor.rotation.x = -Math.PI / 2;
+  g.add(kfloor);
 
-  // achterwand met lambrisering
-  g.add(M(rbox(11.2, 3.5, 0.4, 0.12), toon(PAL.vanille), 0, 1.75, -3.95));
-  g.add(M(rbox(11.24, 1.05, 0.44, 0.08), toon(PAL.mint), 0, 0.52, -3.95));
-  g.add(M(rbox(11.26, 0.12, 0.48, 0.05), toon(PAL.white), 0, 1.08, -3.95));
-  // deur voor personeel
-  g.add(M(rbox(1.15, 2.25, 0.14, 0.06), toon(PAL.choc), LAYOUT.door.x, 1.13, -3.72));
-  g.add(M(new THREE.SphereGeometry(0.06, 8, 6), toon(PAL.mango), LAYOUT.door.x - 0.38, 1.1, -3.62));
-  // menukaart
-  const menu = M(new THREE.PlaneGeometry(1.1, 1.38), texturedToon(menuTexture([0xfff1c9, PAL.aardbei, PAL.pistache]), { outline: false }), -4.55, 2.15, -3.73, {
-    cast: false,
-  });
+  // achterwand en zijmuren (binnen licht, buiten baksteen)
+  g.add(M(new THREE.BoxGeometry(W + 0.4, 3.6, 0.3), wallMat, cx, 1.8, S.z1));
+  g.add(M(new THREE.BoxGeometry(0.3, 3.6, D), wallMat, S.x1, 1.8, cz));
+  // rechts: muur met doorgang naar het buurpand (binnenzaal); de vulling verdwijnt als je het overneemt
+  const hd = LAYOUT.hall.door.z;
+  const o1 = hd - 0.8,
+    o2 = hd + 0.8;
+  g.add(M(new THREE.BoxGeometry(0.3, 3.6, o1 - S.z1), wallMat, S.x2, 1.8, (S.z1 + o1) / 2));
+  g.add(M(new THREE.BoxGeometry(0.3, 3.6, S.z2 - o2), wallMat, S.x2, 1.8, (o2 + S.z2) / 2));
+  g.add(M(new THREE.BoxGeometry(0.3, 1.2, o2 - o1), wallMat, S.x2, 3.0, hd));
+  const filler = M(new THREE.BoxGeometry(0.3, 2.4, o2 - o1), wallMat, S.x2, 1.2, hd);
+  g.add(filler);
+  for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.34, 0.14, D + 0.02), trim, x, 3.62, cz));
+  g.add(M(new THREE.BoxGeometry(W + 0.44, 0.14, 0.34), trim, cx, 3.62, S.z1));
+  // lambrisering
+  g.add(M(new THREE.BoxGeometry(W, 0.9, 0.06), toon(PAL.mint), cx, 0.45, S.z1 + 0.18));
+
+  // keuken achterin: muurtje met doorgeefluik, werkbank, koeling, schappen
+  const kw = S.kitchenOpen - S.x1;
+  g.add(M(rbox(kw, 1.15, 0.24, 0.06), toon(PAL.mint), S.x1 + kw / 2, 0.58, S.kitchenZ));
+  g.add(M(rbox(kw + 0.06, 0.08, 0.34, 0.03), trim, S.x1 + kw / 2, 1.18, S.kitchenZ));
+  g.add(M(rbox(4.4, 0.9, 0.7, 0.05), toon(0xc9cfd2), -3.0, 0.45, S.z1 + 0.55)); // werkbank (rvs)
+  g.add(M(rbox(4.5, 0.06, 0.76, 0.02), toon(0xe9edef), -3.0, 0.92, S.z1 + 0.55));
+  g.add(M(rbox(1.2, 2.1, 0.8, 0.08), toon(0xe9edef), 1.3, 1.05, S.z1 + 0.55)); // koelkast
+  g.add(M(new THREE.BoxGeometry(0.06, 1.4, 0.04), toon(0x8a8f93), 1.82, 1.2, S.z1 + 0.97));
+  for (let i = 0; i < 3; i++) g.add(M(rbox(2.6, 0.06, 0.4, 0.02), toon(0x8a6f5a), 4.3, 1.4 + i * 0.55, S.z1 + 0.35)); // schappen
+  for (let i = 0; i < 6; i++) g.add(M(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 10), toon([PAL.aardbei, PAL.mint, PAL.vanille][i % 3]), 3.3 + (i % 3) * 1.0, 1.6 + Math.floor(i / 3) * 0.55, S.z1 + 0.35));
+  // deur naar achteren (personeel)
+  g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), LAYOUT.staffDoor.x, 1.08, S.z1 + 0.17));
+  // menukaart aan de zijmuur
+  const menu = M(new THREE.PlaneGeometry(1.1, 1.38), texturedToon(menuTexture([0xfff1c9, PAL.aardbei, PAL.pistache]), { outline: false }), S.x1 + 0.17, 2.0, -1.2, { cast: false });
+  menu.rotation.y = Math.PI / 2;
   g.add(menu);
-  const menuHit = hitbox(1.5, 1.8, 0.6, { type: 'menu' });
-  menuHit.position.set(-4.55, 2.15, -3.6);
+  const menuHit = hitbox(0.6, 1.8, 1.5, { type: 'menu' });
+  menuHit.position.set(S.x1 + 0.3, 2.0, -1.2);
   g.add(menuHit);
 
-  // zijmuurtjes en pilaren
-  for (const sx of [-1, 1]) {
-    // kort muurtje: naast de toonbank blijft een doorgang naar het plein
-    g.add(M(rbox(0.4, 1.25, 2.15, 0.1), toon(PAL.aardbei), sx * 5.4, 0.62, -2.78));
-    g.add(M(rbox(0.46, 0.14, 2.21, 0.05), toon(PAL.white), sx * 5.4, 1.28, -2.78));
-    g.add(M(new THREE.CylinderGeometry(0.2, 0.2, 3.5, 12), toon(PAL.white), sx * 5.4, 1.75, -3.75));
-  }
-
-  // luifel (streepjes) aan de achterwand
+  // voorgevel: lage borstwering met kozijnen, deur rechts
+  const z = S.z2;
+  const dl = S.door - S.doorW / 2,
+    dr = S.door + S.doorW / 2;
+  const sill = (x1, x2) => {
+    if (x2 - x1 < 0.05) return;
+    g.add(M(rbox(x2 - x1, 0.6, 0.3, 0.05), brick, (x1 + x2) / 2, 0.3, z));
+    g.add(M(rbox(x2 - x1 + 0.04, 0.08, 0.36, 0.03), trim, (x1 + x2) / 2, 0.64, z));
+    // glas en stijlen tot heuphoogte (zodat je erover kijkt)
+    for (let x = x1 + 0.05; x <= x2 - 0.04; x += Math.max(0.6, (x2 - x1) / Math.round((x2 - x1) / 1.4))) g.add(M(new THREE.BoxGeometry(0.08, 0.55, 0.1), trim, x, 0.95, z));
+    g.add(M(new THREE.BoxGeometry(x2 - x1, 0.06, 0.1), trim, (x1 + x2) / 2, 1.22, z));
+  };
+  sill(S.x1, dl);
+  sill(dr, S.x2);
+  // deurpost en drempel
+  for (const x of [dl, dr]) g.add(M(new THREE.BoxGeometry(0.16, 3.0, 0.32), trim, x, 1.5, z));
+  g.add(M(new THREE.BoxGeometry(S.doorW, 0.04, 0.5), toon(0x8a8f93, { outline: false }), S.door, 0.02, z, { cast: false }));
+  // hoekpilaren van baksteen
+  for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, x, 1.95, z));
+  // hoekpilaren lopen door tot de dakrand; bovenkant van de voorgevel blijft open (je kijkt naar binnen)
+  // lage luifel (streepjes) boven de etalage: verbergt niets van de toonbank
   const awning = new THREE.Group();
-  awning.position.set(0, 3.55, -3.75);
+  awning.position.set(0, 2.45, z + 0.1);
   const n = 14;
-  const segW = 11.4 / n;
+  const segW = (W + 0.2) / n;
   for (let i = 0; i < n; i++) {
-    const seg = M(rbox(segW + 0.01, 0.1, 1.35, 0.03, 2), toon(i % 2 ? PAL.cream : awningColor), -5.7 + segW * (i + 0.5), 0, 0.6);
+    const seg = M(rbox(segW + 0.01, 0.07, 0.6, 0.03, 2), toon(i % 2 ? PAL.cream : awningColor), S.x1 - 0.1 + segW * (i + 0.5), 0, 0.3);
     if (!(i % 2)) seg.userData.awning = true;
     awning.add(seg);
-    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.1, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.cream : awningColor), -5.7 + segW * (i + 0.5), -0.02, 1.27);
+    const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.07, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.cream : awningColor), S.x1 - 0.1 + segW * (i + 0.5), -0.02, 0.6);
     sc.rotation.x = Math.PI / 2;
     sc.rotation.z = Math.PI;
     if (!(i % 2)) sc.userData.awning = true;
     awning.add(sc);
   }
-  awning.rotation.x = 0.38;
+  awning.rotation.x = 0.45;
   g.add(awning);
 
-  // uithangbord
+  // naambord bovenop de achterwand: altijd zichtbaar boven de winkel
   const sign = new THREE.Group();
-  sign.position.set(0, 4.55, -3.9);
+  sign.position.set(0, 4.35, S.z1 + 0.05);
   const signMat = toon(PAL.aardbei, { unique: true });
   const signInner = toon(PAL.aardbeiDark, { unique: true });
-  sign.add(M(rbox(4.6, 1.3, 0.3, 0.3), signMat, 0, 0, 0));
-  sign.add(M(rbox(4.2, 0.95, 0.06, 0.25), signInner, 0, 0, 0.14));
+  sign.add(M(rbox(4.6, 1.2, 0.26, 0.28), signMat, 0, 0, 0));
+  sign.add(M(rbox(4.2, 0.88, 0.06, 0.24), signInner, 0, 0, 0.12));
   g.userData.paint = { sign: signMat, signInner };
-  const signText = M(new THREE.PlaneGeometry(4.0, 1.17), new THREE.MeshBasicMaterial({ map: signTexture(shopName, 'IJSSALON'), transparent: true }), 0, 0, 0.19, {
+  const signText = M(new THREE.PlaneGeometry(4.0, 1.12), new THREE.MeshBasicMaterial({ map: signTexture(shopName, 'IJSSALON'), transparent: true }), 0, 0, 0.17, {
     cast: false,
     receive: false,
   });
   signText.material.userData.outlineParameters = { visible: false };
   sign.add(signText);
-  for (const sx of [-1.6, 1.6]) sign.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), toon(PAL.choc), sx, -0.85, 0));
   g.add(sign);
 
-  return { group: g, signTop: new THREE.Vector3(0, 5.2, -3.85) };
+  for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.z1 + 0.05));
+  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.z1), hallFiller: filler };
 }
-
-/* ---------------- Vitrine ---------------- */
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */
 export function buildCounterPiece(i) {

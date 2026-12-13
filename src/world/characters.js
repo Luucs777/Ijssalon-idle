@@ -504,6 +504,10 @@ function makeHat(kind, color) {
   } else if (kind === 'sailor') {
     g.add(part(new THREE.CylinderGeometry(0.3, 0.28, 0.14, 16), PAL.white, 0, 0.05, 0));
     g.add(part(new THREE.CylinderGeometry(0.29, 0.29, 0.05, 16), 0x2f3e55, 0, 0.0, 0));
+  } else if (kind === 'bandana') {
+    g.add(part(new THREE.SphereGeometry(0.275, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), color ?? 0xb8433a, 0, -0.03, 0));
+    g.add(part(new THREE.SphereGeometry(0.06, 8, 6), color ?? 0xb8433a, 0, 0.0, -0.26));
+    g.add(part(new THREE.ConeGeometry(0.05, 0.16, 6), color ?? 0xb8433a, 0.04, -0.1, -0.27));
   } else if (kind === 'cap') {
     g.add(part(new THREE.SphereGeometry(0.29, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? PAL.aardbei, 0, 0, 0));
     g.add(part(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 14, 1, false, -Math.PI / 2, Math.PI), color ?? PAL.aardbei, 0, 0.02, 0.2));

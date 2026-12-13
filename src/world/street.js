@@ -91,7 +91,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
   balloons.position.set(-3.2, 0, 10.6);
   scene.add(balloons);
   const neon = buildNeon();
-  neon.position.set(-2.4, 2.35, -3.7);
+  neon.position.set(-2.4, 2.4, -5.35);
   shop.group.add(neon);
   // promotor: een medewerker die op de stoep folders uitdeelt
   const promoP = makeWorker(3);

@@ -117,24 +117,15 @@ export function buildDecor(theme) {
       ring(g, ['tree_oak', 'tree_fat'], 3.6, TREE_SPOTS);
       ring(g, ['kaykit/bush.gltf'], 1.1, BUSH_SPOTS);
       break;
-    default: // dorp: grachtenpanden
+    default: // dorp: grachtenpanden in de straat erachter (de winkelstraat zelf staat in world.js)
       g.add(buildCanalTown());
-      ring(g, ['tree_oak', 'tree_autumn'], 3.6, TREE_SPOTS);
-      ring(g, ['bush', 'bush_large', 'flower_red'], 0.85, BUSH_SPOTS);
   }
 
   // straatmeubilair (overal behalve maan)
   if (theme !== 'moon') {
-    place(g, P('kaykit/streetlight.gltf', 3.6), -8.7, 6.4, Math.PI / 2);
-    place(g, P('kaykit/streetlight.gltf', 3.6), 8.7, 6.4, -Math.PI / 2);
-    place(g, P('kaykit/bench.gltf', 0.32), -8.1, 4.3, Math.PI / 2, 1);
-    place(g, P('kaykit/bench.gltf', 0.32), 8.1, 4.3, -Math.PI / 2, 1);
-    place(g, P('kaykit/trash_A.gltf', 0.9), -8.3, 10.4, 0);
-    place(g, P('kaykit/firehydrant.gltf', 0.7), 8.4, 10.6, 0);
+    place(g, P('kaykit/trash_A.gltf', 0.9), -9.6, 11.0, 0);
+    place(g, P('kaykit/firehydrant.gltf', 0.7), 19.2, 11.2, 0);
   }
-  // potplanten bij de zaak
-  place(g, P('kaykit/bush.gltf', 1.2), -6.0, 0.2, 0);
-  place(g, P('kaykit/bush.gltf', 1.2), 6.0, 0.2, 0);
   return g;
 }
 

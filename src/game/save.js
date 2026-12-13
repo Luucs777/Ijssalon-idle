@@ -56,6 +56,16 @@ function migrate(d) {
     d = { v: 3, current: 'dorpsplein', G, locs: { dorpsplein: { ...d, buildPaid: bp } }, savedAt: num(d.savedAt) || Date.now() };
   }
   if (d.v === 3) d.v = 4; // v4: inrichting (velden krijgen standaardwaarden bij het opschonen)
+  // v5: compleet pand met nieuwe indeling: posities van toonbanken, vitrines en tafels terug naar de standaard
+  if (d.v === 4) {
+    for (const loc of Object.values(d.locs || {})) {
+      if (!loc || typeof loc !== 'object') continue;
+      loc.floorPos = {};
+      loc.tablePos = {};
+      loc.expansion = [];
+    }
+    d.v = 5;
+  }
   // opschonen
   const root = { v: CONFIG.saveVersion, current: typeof d.current === 'string' ? d.current : 'dorpsplein', locs: {}, savedAt: num(d.savedAt) || Date.now() };
   root.G = { ...createGlobal(), ...obj(d.G) };

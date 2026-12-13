@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
-import { LAYOUT, VITRINE_X, VITRINE_Z, COUNTER_Z } from '../world/layout.js';
+import { LAYOUT, VITRINE_X, VITRINE_Z, COUNTER_Z, CNT_X, SHOP as SHOPDEF } from '../world/layout.js';
 import { DECOR, decor, zoneAt } from './decor.js';
 
 /* ---------------- maten van de objecten ---------------- */
@@ -13,15 +13,15 @@ export const SHAPES = {
   vit: { circles: [[-0.5, 0, 0.58], [0.5, 0, 0.58]], ring: 1.3 },
   table: { circles: [[0, 0, 0.55]], ring: 1.15 },
 };
-export const MAX_COUNTERS = 3;
+export const MAX_COUNTERS = 2; // twee kassa's passen vooraan naast drie vitrines
 const rotXZ = (x, z, r) => [x * Math.cos(r) + z * Math.sin(r), -x * Math.sin(r) + z * Math.cos(r)];
 
 /* ---------------- standaardplekken ---------------- */
-export const DEFAULT_CNT = VITRINE_X.map((x) => [x, COUNTER_Z, 0]);
+export const DEFAULT_CNT = CNT_X.map((x) => [x, COUNTER_Z, 0]);
 export const DEFAULT_VIT = VITRINE_X.map((x) => [x, VITRINE_Z, 0]);
-// nieuwe spelers: één toonbank en één vitrine in het midden
-export const START_CNT = [[0, COUNTER_Z, 0], [-3, COUNTER_Z, 0], [3, COUNTER_Z, 0]];
-export const START_VIT = [[0, VITRINE_Z, 0], [-3, VITRINE_Z, 0], [3, VITRINE_Z, 0]];
+// nieuwe spelers: één toonbank (kassa) met één vitrine ernaast, vooraan bij de ingang
+export const START_CNT = DEFAULT_CNT;
+export const START_VIT = DEFAULT_VIT;
 
 export const counterCount = (s) => Math.min(MAX_COUNTERS, s.counters ?? MAX_COUNTERS);
 export const counterPos = (s, i) => s.floorPos?.cnt?.[i] ?? DEFAULT_CNT[i];
@@ -47,7 +47,7 @@ export function applyCounter(i, x, z, rot = 0) {
 export function applyVitrine(i, x, z, rot = 0) {
   const p = LAYOUT.scoop[i];
   if (!p) return;
-  const [dx, dz] = rotXZ(0, 0.8, rot);
+  const [dx, dz] = rotXZ(0, -0.8, rot);
   p.set(x + dx, 0, z + dz);
 }
 export function applyFloor(s) {
@@ -111,19 +111,20 @@ export function circlesOf(o, x = o.x, z = o.z, rot = o.rot || 0) {
 }
 
 /* ---------------- zones voor functionele objecten ---------------- */
-const SHOP = { x1: -5.15, x2: 5.15, z1: -3.7, z2: 1.3 };
+const SHOP = { x1: SHOPDEF.x1 + 0.25, x2: SHOPDEF.x2 - 0.25, z1: SHOPDEF.kitchenZ + 0.3, z2: SHOPDEF.z2 - 0.25 };
+export const FRONT = { x1: SHOPDEF.x1 + 0.25, x2: SHOPDEF.x2 - 0.25, z1: -2.6, z2: 0.5 }; // toonbankzone vooraan
 const inRect = (r, x, z) => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
 export function zoneFor(s, x, z) {
-  if (inRect(SHOP, x, z)) return 'shop';
+  if (inRect(SHOP, x, z)) return inRect(FRONT, x, z) ? 'front' : 'shop';
   return zoneAt(s, x, z);
 }
 
 /* ---------------- looprooster ---------------- */
 const CELL = 0.5;
 const X0 = -9.5,
-  Z0 = -4.5,
+  Z0 = -6.5,
   COLS = 62,
-  ROWS = 36; // tot x 21.5, z 13.5
+  ROWS = 40; // tot x 21.5, z 13.5
 const idx = (c, r) => r * COLS + c;
 const cellOf = (x, z) => [Math.floor((x - X0) / CELL), Math.floor((z - Z0) / CELL)];
 const centerOf = (c, r) => [X0 + (c + 0.5) * CELL, Z0 + (r + 0.5) * CELL];
@@ -136,23 +137,34 @@ bus.on('layout', markDirty);
 bus.on('built', markDirty);
 bus.on('expansion', markDirty);
 
-// vaste muren: zijmuurtjes en achterwand van de zaak, de binnenzaal (met deur), de straat-rand
+// vaste muren: jouw pand (voorgevel met deur, zijmuren, keukenmuurtje), het buurpand/binnenzaal en de buren
 function staticBlocked(s, x, z) {
-  if (z < -3.85 && x > -6 && x < 6) return true; // achterwand
-  if (x > 5.1 && x < 5.75 && z < -1.65 && z > -4.2) return true; // zijmuurtjes
-  if (x < -5.1 && x > -5.75 && z < -1.65 && z > -4.2) return true;
-  if (z < -4.0) return true;
-  const H = LAYOUT.hall;
+  const S = SHOPDEF,
+    H = LAYOUT.hall;
   const hallOn = built(s, 'hall');
-  if (x > H.x1 - 0.35) {
-    if (!hallOn) return z < 8.2; // bouwterrein: niet doorheen lopen
-    if (z < H.z1 + 0.35 || x > H.x2 - 0.35) return true;
-    if (z > H.z2 - 0.35 && z < H.z2 + 0.5) return !gardenGate(s, x);
-    if (x < H.x1 + 0.35 && Math.abs(z - H.door.z) > 0.9) return z < H.z2 + 0.5;
+  const inBand = (v, c, w = 0.18) => v > c - w && v < c + w;
+  // buren links en rechts: hun panden staan tot aan de gevellijn
+  if (z < S.z2 + 0.1 && (x < S.x1 - 0.1 || x > H.x2 + 0.1)) return true;
+  // binnenzaal (of het lege buurpand)
+  if (x > S.x2 + 0.1 && z < S.z2 + 0.1) {
+    if (!hallOn) return true;
+    if (z < H.z1 + 0.25 || x > H.x2 - 0.25) return true;
+    if (inBand(z, H.z2)) return true; // voorgevel (geen deur)
+    return false;
   }
+  if (z < S.z1 + 0.25) return true; // achterwand
+  // zijmuren
+  if (z < S.z2 + 0.1 && inBand(x, S.x1)) return true;
+  if (z < S.z2 + 0.1 && inBand(x, S.x2)) return !(hallOn && Math.abs(z - H.door.z) < 0.75);
+  // voorgevel met deur
+  if (inBand(z, S.z2) && x > S.x1 && x < S.x2 && Math.abs(x - S.door) > S.doorW / 2) return true;
+  // keukenmuurtje (met doorgang rechts)
+  if (inBand(z, S.kitchenZ, 0.15) && x > S.x1 && x < S.kitchenOpen) return true;
   // gebouwtjes (personeelsruimte, kantoor)
-  if (built(s, 'staff') && x > -6.6 && x < -4.0 && z > 8.0 && z < 10.0) return true;
-  if (built(s, 'office') && x > 4.0 && x < 6.6 && z > 8.0 && z < 10.0) return true;
+  for (const id of ['staff', 'office']) {
+    const b = CONFIG.builds.find((q) => q.id === id);
+    if (b && built(s, id) && Math.abs(x - b.pos[0]) < 1.3 && Math.abs(z - b.pos[1]) < 1.1) return true;
+  }
   return false;
 }
 const gardenGate = () => false;
@@ -357,6 +369,9 @@ export function checkPlace(s, o, x, z, rot = 0) {
     const zn = zoneFor(s, cx, cz);
     if (!zn) return { ok: false, why: 'zone' };
     if (kind === 'decor' && decor(o.item)?.zone === 'out' && zn !== 'out') return { ok: false, why: 'zone' };
+    // vitrines en kassa's horen vooraan in de zaak, bij de ingang
+    if ((kind === 'cnt' || kind === 'vit') && zn !== 'front') return { ok: false, why: 'front' };
+    if (kind === 'table' && zn === 'front') return { ok: false, why: 'zone' };
   }
   // overlap met andere objecten
   for (const other of placedObjects(s)) {
@@ -388,7 +403,7 @@ function ownPointsAt(o, x, z, rot) {
     return new THREE.Vector3(x + dx, 0, z + dz);
   };
   if (o.kind === 'cnt') return [V(0, 1.12), V(0, -0.75)];
-  if (o.kind === 'vit') return [V(0, 0.8)];
+  if (o.kind === 'vit') return [V(0, -0.8)];
   if (o.kind === 'table') return [V(-0.8, 0)];
   return [];
 }

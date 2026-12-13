@@ -37,24 +37,18 @@ export function buildHall() {
   g.add(sign);
   // rechterwand
   g.add(M(new THREE.BoxGeometry(0.3, 3.4, d), wallMat, h.x2, 1.7, cz));
-  // linkerwand (naar het plein) met deur
-  const dz1 = h.door.z - 0.85,
-    dz2 = h.door.z + 0.85;
-  g.add(M(new THREE.BoxGeometry(0.3, 2.4, dz1 - h.z1), wallMat, h.x1, 1.2, (h.z1 + dz1) / 2));
-  g.add(M(new THREE.BoxGeometry(0.3, 2.4, h.z2 - dz2), wallMat, h.x1, 1.2, (dz2 + h.z2) / 2));
-  g.add(M(new THREE.BoxGeometry(0.34, 0.5, 1.9), toon(PAL.aardbei), h.x1, 2.6, h.door.z));
-  const doorSign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.5), new THREE.MeshBasicMaterial({ map: signTexture('Binnen', '#CF7A62', '#FFFFFF'), transparent: true }));
-  doorSign.position.set(h.x1 - 0.2, 2.6, h.door.z);
-  doorSign.rotation.y = -Math.PI / 2;
-  g.add(doorSign);
-  // luifeltje boven de deur
-  g.add(buildParasol(0.9, PAL.aardbei, PAL.white, h.x1 - 0.5, 2.95, h.door.z));
-  // voorkant: laag muurtje met plantenbakken (zodat je naar binnen kijkt)
-  g.add(M(new THREE.BoxGeometry(w + 0.3, 0.7, 0.3), wallMat, cx, 0.35, h.z2));
+  // links grenst de zaal aan je winkel (doorgang in de gedeelde muur, zie buildShop)
+  // voorgevel: borstwering met plantenbakken, hoekpilaar en gevelband met bord
+  const brick = toon(0x8f6a55);
+  g.add(M(new THREE.BoxGeometry(w + 0.3, 0.6, 0.3), brick, cx, 0.3, h.z2));
+  g.add(M(new THREE.BoxGeometry(w + 0.34, 0.08, 0.36), trim, cx, 0.64, h.z2));
   for (let x = h.x1 + 1.2; x < h.x2 - 0.6; x += 2.4) {
     g.add(M(rbox(0.9, 0.3, 0.4, 0.05), toon(PAL.wafelDark), x, 0.85, h.z2));
     g.add(M(new THREE.SphereGeometry(0.28, 10, 8), toon(PAL.leaf), x, 1.1, h.z2));
   }
+  g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, h.x2, 1.95, h.z2));
+  for (let x = h.x1 + 0.1; x < h.x2; x += 1.4) g.add(M(new THREE.BoxGeometry(0.08, 0.55, 0.1), trim, x, 0.95, h.z2));
+  g.add(M(new THREE.BoxGeometry(w, 0.06, 0.1), trim, cx, 1.22, h.z2));
   // dessertbar
   const bar = new THREE.Group();
   bar.position.set(h.bar.x, 0, h.bar.z);
@@ -67,15 +61,10 @@ export function buildHall() {
   bar.add(M(rbox(0.3, 0.5, 0.3, 0.06), toon(PAL.mint), 1.2, 1.4, -0.1));
   for (let i = 0; i < 3; i++) bar.add(M(new THREE.CylinderGeometry(0.07, 0.05, 0.22, 8), toon(0xdff4ff), 0.2 + i * 0.22, 1.26, 0.15));
   g.add(bar);
-  // hanglampen
-  for (const [x, z] of [
-    [12.4, 0.4],
-    [15.4, 0.4],
-    [18.4, 0.4],
-    [12.4, 4.6],
-    [15.4, 4.6],
-    [18.4, 4.6],
-  ]) {
+  // hanglampen boven de tafels
+  for (const { pos } of LAYOUT.tables.filter((t) => t.inside)) {
+    const x = pos.x,
+      z = pos.z;
     g.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.8, 4), toon(PAL.choc), x, 3.0, z));
     g.add(M(new THREE.SphereGeometry(0.22, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(PAL.mango), x, 2.55, z));
   }
@@ -83,7 +72,6 @@ export function buildHall() {
   for (const [x, z] of [
     [h.x1 + 0.6, h.z1 + 0.6],
     [h.x2 - 0.6, h.z1 + 0.6],
-    [h.x2 - 0.6, h.z2 - 0.7],
   ]) {
     g.add(M(new THREE.CylinderGeometry(0.28, 0.22, 0.5, 10), toon(PAL.wafelDark), x, 0.25, z));
     g.add(M(new THREE.SphereGeometry(0.45, 10, 8), toon(PAL.leaf), x, 0.9, z));
@@ -92,9 +80,9 @@ export function buildHall() {
   // grand café: kroonluchters, piano, goud
   const grand = new THREE.Group();
   const gold = toon(0xf2c14e);
-  for (const x of [12.4, 18.4]) {
+  for (const x of [cx - 3, cx + 3]) {
     const ch = new THREE.Group();
-    ch.position.set(x, 3.1, 2.5);
+    ch.position.set(x, 3.1, cz + 0.6);
     ch.add(M(new THREE.TorusGeometry(0.5, 0.05, 6, 18), gold, 0, 0, 0));
     ch.children[0].rotation.x = Math.PI / 2;
     for (let i = 0; i < 6; i++) {
@@ -117,28 +105,31 @@ export function buildHall() {
   return g;
 }
 
-/** Bouwterrein voordat de binnenzaal er is. */
+/** Het buurpand voordat je het overneemt: een leegstaande winkel met "Te huur". */
 export function buildLot() {
   const h = H();
   const g = new THREE.Group();
-  const cx = (h.x1 + h.x2) / 2,
+  const w = h.x2 - h.x1,
+    d = h.z2 - h.z1,
+    cx = (h.x1 + h.x2) / 2,
     cz = (h.z1 + h.z2) / 2;
-  g.add(M(new THREE.BoxGeometry(h.x2 - h.x1, 0.05, h.z2 - h.z1), toon(0xe3cfa3, { outline: false }), cx, 0.02, cz, { cast: false }));
-  const fence = toon(PAL.white);
-  for (let x = h.x1; x <= h.x2; x += 0.9) g.add(M(new THREE.BoxGeometry(0.08, 0.8, 0.08), fence, x, 0.4, h.z1));
-  g.add(M(new THREE.BoxGeometry(h.x2 - h.x1, 0.08, 0.06), fence, cx, 0.65, h.z1));
-  for (let z = h.z1; z <= h.z2; z += 0.9) g.add(M(new THREE.BoxGeometry(0.08, 0.8, 0.08), fence, h.x2, 0.4, z));
-  for (const [x, z, r] of [
-    [12, -2.6, 0.3],
-    [18.6, -2.4, -0.2],
-    [19, 5.6, 0.5],
-  ]) {
-    const c = M(rbox(0.7, 0.6, 0.7, 0.05), toon(PAL.wafelDark), x, 0.3, z);
-    c.rotation.y = r;
-    g.add(c);
-  }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshBasicMaterial({ map: signTexture('Binnenzaal', '#D6A548', '#2F2A26'), transparent: true }));
-  sign.position.set(cx, 1.6, h.z1 + 0.1);
+  const brick = toon(0x8f6a55);
+  const trim = toon(PAL.white);
+  const H2 = 6.2;
+  g.add(M(new THREE.BoxGeometry(w, H2, d), brick, cx, H2 / 2, cz));
+  g.add(M(new THREE.BoxGeometry(w + 0.1, 0.9, d * 0.8), toon(0x4a3f3a), cx, H2 + 0.35, cz - 0.4));
+  // dichtgeplakte etalage en deur
+  g.add(M(new THREE.BoxGeometry(w - 1.2, 2.1, 0.06), toon(0xe9dcc7), cx - 0.4, 1.45, h.z2 + 0.02));
+  for (let x = h.x1 + 1; x < h.x2 - 0.8; x += 1.9) g.add(M(new THREE.BoxGeometry(0.07, 2.1, 0.08), trim, x, 1.45, h.z2 + 0.04));
+  g.add(M(rbox(1.0, 2.2, 0.08, 0.04), toon(0x3a3330), h.x2 - 0.9, 1.1, h.z2 + 0.03));
+  // ramen boven
+  for (let f = 0; f < 2; f++)
+    for (let x = h.x1 + 1.2; x < h.x2 - 0.6; x += 2.0) {
+      g.add(M(new THREE.BoxGeometry(0.7, 0.9, 0.06), trim, x, 3.4 + f * 1.3, h.z2 + 0.01));
+      g.add(M(new THREE.BoxGeometry(0.56, 0.76, 0.05), toon(0x6f8fa6), x, 3.4 + f * 1.3, h.z2 + 0.03));
+    }
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshBasicMaterial({ map: signTexture('Te huur', '#D6A548', '#2F2A26'), transparent: true }));
+  sign.position.set(cx - 0.4, 1.6, h.z2 + 0.08);
   g.add(sign);
   return g;
 }

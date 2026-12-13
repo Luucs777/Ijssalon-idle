@@ -21,7 +21,7 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
 
   function fitView(v) {
     const aspect = camera.aspect || 1;
-    const deg = forced || (v.elev ? v.elev(aspect) : THREE.MathUtils.clamp(33 + (aspect - 0.45) * 12, 33, 42));
+    const deg = forced || (v.elev ? v.elev(aspect) : THREE.MathUtils.clamp(44 + (aspect - 0.45) * 10, 44, 52));
     const elev = THREE.MathUtils.degToRad(deg);
     const target = v.center.clone();
     const p = new THREE.Vector3();
