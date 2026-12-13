@@ -101,7 +101,7 @@ export function createSkill({ state, hud, audio, world }) {
           <div class="rv-stars">${stars}</div>
           <p class="rv-q">“${line}”</p>
           <p>${t('review.tip')}</p>
-          <button class="buy can" id="rv-claim"><span>${t('review.claim')}</span><b>✦ ${spr} + ${money(cash)}</b></button>
+          <button class="buy can" id="rv-claim" data-default><span>${t('review.claim')}</span><b>✦ ${spr} + ${money(cash)}</b></button>
         </div>`);
       document.getElementById('rv-claim').addEventListener('click', () => {
         G.sprinkles = (G.sprinkles || 0) + spr;

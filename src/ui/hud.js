@@ -373,6 +373,16 @@ export function createHud(state, audio) {
   }
   $("sheet-close").addEventListener("click", closeSheet);
   $("scrim").addEventListener("click", closeSheet);
+  // omlaag vegen over de kop van het paneel = sluiten
+  {
+    let sy = null;
+    const head = document.querySelector("#sheet .sheet-head");
+    head.addEventListener("pointerdown", (e) => (sy = e.clientY));
+    window.addEventListener("pointerup", (e) => {
+      if (sy != null && e.clientY - sy > 60) closeSheet();
+      sy = null;
+    });
+  }
 
   function renderSheet() {
     if (!sheet) return;
@@ -827,6 +837,13 @@ export function createHud(state, audio) {
     m.querySelectorAll("[data-close]").forEach((b) =>
       b.addEventListener("click", close),
     );
+    // tik naast de kaart: standaardknop (bijv. ophalen) of gewoon sluiten
+    m.onclick = (e) => {
+      if (e.target !== m || m.hidden) return;
+      const def = m.querySelector("[data-default]");
+      if (def) def.click();
+      else close();
+    };
     return { el: m, close };
   }
 
@@ -846,7 +863,7 @@ export function createHud(state, audio) {
         ${res.done?.length ? `<div class="wb-done"><small>${t("job.whileAway")}</small>${res.done.map((id) => `<span>✓ ${t("job." + id)}</span>`).join("")}</div>` : ""}
         <button class="buy can" id="wb-double"><span>${t("welcome.double")}</span><b>${money(res.amount * 2)}</b></button>
         <small class="later">${t("welcome.videoLater")}</small>
-        <button class="buy" id="wb-claim"><span>${t("welcome.claim")}</span><b>${money(res.amount)}</b></button>
+        <button class="buy" id="wb-claim" data-default><span>${t("welcome.claim")}</span><b>${money(res.amount)}</b></button>
       </div>`);
     gsap.fromTo(
       ".bag",

@@ -102,6 +102,7 @@ export default {
   'build.tafel1': 'een terrastafel',
   'build.tafel2': 'een tweede terrastafel',
   'build.flavor': 'de vitrine {flavor}',
+  'ns.close': 'Wegklikken',
   'build.staff': 'de personeelsruimte',
   'build.office': 'het kantoor',
   'hint.move': 'Tik op een klant: je eigenaar helpt hem meteen, met fooi!',

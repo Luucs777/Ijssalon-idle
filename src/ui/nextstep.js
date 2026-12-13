@@ -19,11 +19,40 @@ const IC = {
 export function createNextStep({ state, hud, audio, world }) {
   const el = document.createElement('button');
   el.className = 'next';
-  el.innerHTML = `<i class="next-fill"></i><span class="next-ic"></span><span class="next-txt"><small>${t('ns.label')}</small><b></b><em></em></span><span class="next-cost"></span>`;
+  el.innerHTML = `<i class="next-fill"></i><span class="next-ic"></span><span class="next-txt"><small>${t('ns.label')}</small><b></b><em></em></span><span class="next-cost"></span><span class="next-x" role="button" aria-label="${t('ns.close')}">✕</span>`;
   document.getElementById('hud').appendChild(el);
+  // klein knopje om de kaart weer te tonen nadat je hem hebt weggeklikt
+  const reopen = document.createElement('button');
+  reopen.className = 'next-reopen';
+  reopen.setAttribute('aria-label', t('ns.label'));
+  reopen.innerHTML = '➜';
+  document.getElementById('hud').appendChild(reopen);
+  state.G.settings = state.G.settings || {};
+  const closed = () => !!state.G.settings.nextOff;
+  function setClosed(v) {
+    state.G.settings.nextOff = v;
+    audio.play('tap');
+    render();
+  }
+  reopen.addEventListener('click', () => setClosed(false));
+  // omlaag vegen = wegklikken
+  let sy = null;
+  el.addEventListener('pointerdown', (e) => (sy = e.clientY));
+  el.addEventListener('pointerup', (e) => {
+    if (sy != null && e.clientY - sy > 30) {
+      swiped = true;
+      setClosed(true);
+    }
+    sy = null;
+  });
+  let swiped = false;
   const q = (s) => el.querySelector(s);
 
   const fname = (id) => t('flavor.' + id);
+  const buildName = (id) => {
+    const b = CONFIG.builds.find((x) => x.id === id);
+    return b?.kind === 'flavor' ? t('build.flavor', { flavor: fname(b.flavor) }) : t('build.' + id);
+  };
   function candidates() {
     const out = [];
     for (const b of CONFIG.builds) {
@@ -35,7 +64,7 @@ export function createNextStep({ state, hud, audio, world }) {
           : b.kind === 'flavor'
             ? t('ns.flavor', { f: fname(b.flavor) })
             : t('ns.' + b.kind);
-      out.push({ key: 'build:' + b.id, kind: 'build', id: b.id, icon: 'build', title: t('ns.build', { what: t('build.' + b.id) }), benefit, cost: left, inside: b.pos[0] > 9 });
+      out.push({ key: 'build:' + b.id, kind: 'build', id: b.id, icon: 'build', title: t('ns.build', { what: buildName(b.id) }), benefit, cost: left, inside: b.pos[0] > 9 });
     }
     for (const id of eco.unlockedFlavors(state)) {
       if (eco.isMaxLevel(state, id)) continue;
@@ -95,7 +124,7 @@ export function createNextStep({ state, hud, audio, world }) {
     if (bid && (g?.t === 'build' ? g.id === bid : true) && (!g || g.t === 'build' || !candidates().length)) {
       const left = eco.constructionLeft(state, bid);
       const m = Math.ceil(left / 60000);
-      return { key: 'busy:' + bid, kind: 'busy', id: bid, icon: 'build', title: t('ns.busy', { what: t('build.' + bid) }), benefit: t('ns.busySub', { t: m >= 60 ? Math.floor(m / 60) + ' u ' + (m % 60) + ' min' : m + ' min' }), cost: 0, busy: true };
+      return { key: 'busy:' + bid, kind: 'busy', id: bid, icon: 'build', title: t('ns.busy', { what: buildName(bid) }), benefit: t('ns.busySub', { t: m >= 60 ? Math.floor(m / 60) + ' u ' + (m % 60) + ' min' : m + ' min' }), cost: 0, busy: true };
     }
     const list = candidates();
     if (!list.length) return null;
@@ -108,12 +137,14 @@ export function createNextStep({ state, hud, audio, world }) {
   }
   function render() {
     cur = pick();
-    el.hidden = !cur || document.getElementById('hud').classList.contains('mode-empire');
+    const off = !cur || document.getElementById('hud').classList.contains('mode-empire');
+    el.hidden = off || closed();
+    reopen.hidden = off || !closed();
     if (!cur) return;
     const can = state.money >= cur.cost;
     if (cur.busy) {
       el.classList.add('can');
-      el.classList.remove('goal');
+      el.classList.remove('is-goal');
       q('.next-ic').innerHTML = IC.build;
       q('b').textContent = cur.title;
       q('em').textContent = cur.benefit;
@@ -122,7 +153,7 @@ export function createNextStep({ state, hud, audio, world }) {
       return;
     }
     el.classList.toggle('can', can);
-    el.classList.toggle('goal', !!cur.goal);
+    el.classList.toggle('is-goal', !!cur.goal);
     q('.next-ic').innerHTML = IC[cur.icon];
     q('b').textContent = cur.title;
     q('em').textContent = cur.benefit;
@@ -152,7 +183,9 @@ export function createNextStep({ state, hud, audio, world }) {
     }
     return false;
   }
-  el.addEventListener('click', () => {
+  el.addEventListener('click', (e) => {
+    if (e.target.closest('.next-x')) return setClosed(true);
+    if (swiped) return (swiped = false);
     if (!cur) return;
     if (cur.busy) {
       hud.openConstruction(cur.id);
