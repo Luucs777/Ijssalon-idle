@@ -46,12 +46,17 @@ export function buyCosmetic(G, id) {
   if (!c || owns(G, id) || c.price == null || G.sprinkles < c.price) return false;
   G.sprinkles -= c.price;
   G.cosmetics.owned[id] = true;
+  if (G.brand?.colors) delete G.brand.colors[c.slot];
   G.cosmetics.equipped[c.slot] = id;
   return true;
 }
 export function equip(G, id) {
   const c = cosmetic(id);
   if (!c || !owns(G, id)) return false;
+  if (G.brand?.colors) delete G.brand.colors[c.slot]; // gekozen cosmetica gaat voor de eigen kleur
   G.cosmetics.equipped[c.slot] = id;
   return true;
 }
+
+/** Kleur van je zaak: eigen kleur uit het startscherm, anders de gekozen cosmetica. */
+export const brandColor = (G, slot) => G.brand?.colors?.[slot] ?? equipped(G, slot)?.color;

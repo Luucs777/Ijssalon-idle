@@ -10,7 +10,7 @@ import { decorEffects } from '../game/decor.js';
 import { counterCount } from '../game/floor.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
-import { equipped } from '../game/cosmetics.js';
+import { equipped, brandColor } from '../game/cosmetics.js';
 import { money, t } from '../i18n.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -44,7 +44,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     return { p: person, kind, home, baseSpeed: speed, task: null, tasks: [], cones: [], stackRoot, queue: [], state: 'idle', wait: null };
   }
   const hatC = equipped(state.G, 'hat');
-  const staffColor = equipped(state.G, 'staff')?.color;
+  const staffColor = brandColor(state.G, 'staff');
   const owner = makeStaff(makeOwner(hatC?.hat ?? 'chef', hatC?.color, state.G.avatar), 'owner', LAYOUT.ownerHome, CONFIG.staff.ownerWalkSpeed);
   owner.boostUntil = 0;
   owner.mode = 'auto';

@@ -346,6 +346,15 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   signText.material.userData.outlineParameters = { visible: false };
   sign.add(signText);
   g.add(sign);
+  // lichte bordkleur → donkere letters (altijd leesbaar)
+  let signFg = '#F5EEE3';
+  g.userData.setSignFg = (fg) => {
+    if (fg === signFg) return;
+    signFg = fg;
+    signText.material.map.dispose();
+    signText.material.map = signTexture(shopName, 'IJSSALON', fg);
+    signText.material.needsUpdate = true;
+  };
 
   for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.z1 + 0.05));
   return { group: g, signTop: new THREE.Vector3(0, 5.1, S.z1), hallFiller: filler };

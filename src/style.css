@@ -2823,3 +2823,20 @@ body.mode-photo #hud { display: none; }
 .gsw { display: block; width: 30px; height: 30px; border-radius: 8px; border: 2px solid rgba(0, 0, 0, 0.12); }
 /* sterren staan uit: alleen geld en sprinkels */
 .goal-stars { display: none !important; }
+
+/* startscherm: eigen kleuren */
+.st-preview { position: relative; align-self: center; width: min(300px, 100%); border-radius: 16px; overflow: hidden; background: #b9ada0; padding-top: 10px; }
+.pv-sign { margin: 0 auto; width: 70%; border-radius: 10px; border: 3px solid #2f2a26; text-align: center; padding: 4px 6px; }
+.pv-sign b { display: block; font-family: 'Fraunces', serif; font-weight: 400; font-size: 24px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pv-sign small { font-size: 9px; letter-spacing: 3px; font-weight: 700; opacity: 0.8; }
+.pv-awning { display: flex; height: 22px; margin-top: 10px; border-bottom: 3px solid rgba(0, 0, 0, 0.15); }
+.pv-awning i { flex: 1; border-radius: 0 0 10px 10px; }
+.pv-front { display: flex; align-items: flex-end; gap: 8px; height: 58px; padding: 0 12px 6px; background: #9c5a43; }
+.pv-win { flex: 1; height: 40px; border-radius: 4px; background: #cfe0e6; border: 3px solid #f5eee3; }
+.pv-apron { width: 22px; height: 34px; border-radius: 8px 8px 4px 4px; border: 2px solid #2f2a26; }
+.pv-door { width: 26px; height: 50px; border-radius: 4px; background: #3a3330; border: 3px solid #f5eee3; }
+.st-pal { display: flex; flex-wrap: wrap; gap: 5px; }
+.st-pal .av-sw { width: 26px; height: 26px; }
+.st-free { position: relative; width: 26px; height: 26px; border-radius: 50%; border: 2px dashed #8a7b6c; display: grid; place-items: center; font-weight: 700; color: #8a7b6c; overflow: hidden; }
+.st-free input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.st-combo i { flex: 1; }

@@ -17,7 +17,7 @@ import { SHOP as SHOPDEF } from './layout.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
-import { equipped } from '../game/cosmetics.js';
+import { equipped, brandColor } from '../game/cosmetics.js';
 import { toppings } from '../game/meta.js';
 import { VIEWS, LAYOUT, setRouter } from './layout.js';
 import { createBuilds } from './builds.js';
@@ -112,7 +112,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   updateNight();
   setInterval(updateNight, 30000);
   const pets = createPets(scene, CONFIG.loc?.theme);
-  const shop = buildShop(equipped(state.G, 'awning')?.color, state.G.brand?.name || 'Zoet');
+  const shop = buildShop(brandColor(state.G, 'awning'), state.G.brand?.name || 'Zoet');
   scene.add(shop.group);
   // vrije plattegrond: posities toepassen en looproutes via het rooster
   F.applyFloor(state);
@@ -329,7 +329,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   // verf: muren, vloer en uithangbord
   function applyPaint() {
     const hp = hall.userData.paint, sp = shop.group.userData.paint;
-    const col = (slot) => equipped(state.G, slot)?.color;
+    const col = (slot) => (slot === 'sign' ? brandColor(state.G, slot) : equipped(state.G, slot)?.color);
     if (hp) {
       hp.wall.color.setHex(col('wall'));
       hp.floor.color.setHex(col('floor'));
@@ -338,6 +338,8 @@ export function createWorld(canvas, state, { audio, hud }) {
     if (sp) {
       sp.sign.color.setHex(col('sign'));
       sp.signInner.color.setHex(col('sign')).multiplyScalar(0.8);
+      const sc = new THREE.Color(col('sign'));
+      shop.group.userData.setSignFg?.(0.299 * sc.r + 0.587 * sc.g + 0.114 * sc.b > 0.55 ? '#2F2A26' : '#F5EEE3');
     }
   }
   applyPaint();
@@ -345,9 +347,9 @@ export function createWorld(canvas, state, { audio, hud }) {
   bus.on('cosmetics', () => {
     const hat = equipped(state.G, 'hat');
     sim.owner.p.addHat(hat?.hat ?? 'chef', hat?.color);
-    const staffC = equipped(state.G, 'staff')?.color;
+    const staffC = brandColor(state.G, 'staff');
     sim.workers.forEach((w) => w.p.addHat('cap', staffC));
-    const aw = equipped(state.G, 'awning')?.color;
+    const aw = brandColor(state.G, 'awning');
     shop.group.traverse((o) => o.userData.awning && (o.material = toonMat(aw)));
     applyPaint();
     fx.confetti(sim.owner.p.root.position.clone().setY(2.2), 30);

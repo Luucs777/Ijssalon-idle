@@ -273,7 +273,7 @@ export function waffleTexture() {
 }
 
 /** Uithangbord-tekst "Zoet!" */
-export function signTexture(text, sub) {
+export function signTexture(text, sub, fg = '#F5EEE3') {
   const [c, ctx] = canvas(1024, 300);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -281,12 +281,12 @@ export function signTexture(text, sub) {
   let size = 190;
   ctx.font = `400 ${size}px ${SERIF}`;
   while (ctx.measureText(text).width > 960 && size > 70) ctx.font = `400 ${(size -= 10)}px ${SERIF}`;
-  ctx.fillStyle = '#F5EEE3';
+  ctx.fillStyle = fg;
   ctx.fillText(text, 512, sub ? 128 : 160);
   if (sub) {
     ctx.font = `600 54px ${FONT}`;
     ctx.letterSpacing = '12px';
-    ctx.fillStyle = CHOC;
+    ctx.fillStyle = fg === '#F5EEE3' ? CHOC : fg;
     ctx.fillText(sub, 512, 256);
   }
   return tex(c);

@@ -5,7 +5,7 @@ import { t } from '../i18n.js';
 import { Person, avatarOpts, AVATAR_OPTIONS } from '../world/characters.js';
 
 export const COMBOS = [
-  { id: 'aardbei', awning: 'awning.aardbei', sign: 'sign.aardbei', staff: 'staff.aardbei', sw: ['#c4705a', '#f5eee3'] },
+  { id: 'aardbei', awning: 'awning.aardbei', sign: 'sign.aardbei', staff: 'staff.aardbei', sw: ['#c4705a', '#7a3b2e', '#c4705a'] },
   { id: 'munt', awning: 'awning.mint', sign: 'sign.groen', staff: 'staff.mint', sw: ['#7f9f8c', '#4f6b5a'] },
   { id: 'bosbes', awning: 'awning.bosbes', sign: 'sign.navy', staff: 'staff.bosbes', sw: ['#7d6b8f', '#2f3e55'] },
   { id: 'mango', awning: 'awning.mango', sign: 'sign.goud', staff: 'staff.mango', sw: ['#c99a42', '#c9973b'] },
@@ -45,6 +45,21 @@ const EXTRAS = [
   ['scarf', 8],
 ];
 const FIGURES = ['recht', 'getailleerd', 'stevig'];
+// ruim palet voor je zaak (plus een vrije kleurkiezer)
+const PALETTE = ['#c4705a', '#b8433a', '#8b2c3a', '#e9a6a0', '#d6a548', '#c99a42', '#e0c35a', '#f3e6c8', '#7f9f8c', '#4f6b5a', '#2f5d50', '#a9c3d6', '#6f8fa6', '#46566e', '#2f3e55', '#7d6b8f', '#9b8aa8', '#c48ab0', '#6b4a36', '#a5714a', '#3e4a48', '#2e2e33', '#f5eee3', '#ffffff'];
+const lum = (h) => {
+  const n = parseInt(h.slice(1), 16);
+  return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+};
+/** Live voorbeeld: gevel met luifel, bord met jouw naam (altijd leesbaar) en een schort. */
+function previewHtml(name, c) {
+  const txt = lum(c.sign) > 0.6 ? '#2f2a26' : '#f5eee3';
+  const stripes = Array.from({ length: 10 }, (_, i) => `<i style="background:${i % 2 ? '#f5eee3' : c.awning}"></i>`).join('');
+  const safe = name.replace(/[<>&]/g, '');
+  return `<div class="pv-sign" style="background:${c.sign};color:${txt}"><b>${safe}</b><small>IJSSALON</small></div>
+    <div class="pv-awning">${stripes}</div>
+    <div class="pv-front"><span class="pv-win"></span><span class="pv-apron" style="background:${c.staff}"></span><span class="pv-door"></span></div>`;
+}
 // hoofddeksels: gratis basis, een paar extra's voor sprinkels
 const HATS = [
   ['none', 0],
@@ -193,10 +208,21 @@ export function startScreen(G, cosmetics) {
     let step = 0;
     let combo = G.brand?.combo || 'aardbei';
     let name = G.brand?.name || 'Zoet';
+    const c0 = COMBOS.find((x) => x.id === combo) || COMBOS[0];
+    const toHex = (n) => (typeof n === 'number' ? hex(n) : n);
+    let colors = {
+      awning: toHex(G.brand?.colors?.awning) || c0.sw[0],
+      sign: toHex(G.brand?.colors?.sign) || c0.sw[1],
+      staff: toHex(G.brand?.colors?.staff) || c0.sw[2] || c0.sw[0],
+    };
     let editor = null;
     function finish() {
       const c = COMBOS.find((x) => x.id === combo) || COMBOS[0];
-      G.brand = { name: (name || 'Zoet').trim().slice(0, 16) || 'Zoet', combo };
+      G.brand = {
+        name: (name || 'Zoet').trim().slice(0, 16) || 'Zoet',
+        combo,
+        colors: { awning: parseInt(colors.awning.slice(1), 16), sign: parseInt(colors.sign.slice(1), 16), staff: parseInt(colors.staff.slice(1), 16) },
+      };
       for (const slot of ['awning', 'sign', 'staff']) {
         G.cosmetics.owned[c[slot]] = true;
         G.cosmetics.equipped[slot] = c[slot];
@@ -211,22 +237,55 @@ export function startScreen(G, cosmetics) {
       editor?.dispose();
       editor = null;
       if (step === 0) {
-        el.innerHTML = `<div class="st-card">
+        const cardHtml = `<div class="st-card">
           <small class="st-step">1 / 2</small>
           <h1>${t('st.title')}</h1>
           <p>${t('st.nameText')}</p>
           <label class="st-label">${t('st.name')}<input id="st-name" maxlength="16" value="${name.replace(/"/g, '')}" autocomplete="off"></label>
-          <div class="st-label">${t('st.colors')}</div>
-          <div class="st-combos">${COMBOS.map((c) => `<button class="st-combo ${c.id === combo ? 'on' : ''}" data-c="${c.id}" aria-label="${c.id}"><i style="background:${c.sw[0]}"></i><i style="background:${c.sw[1]}"></i></button>`).join('')}</div>
-          <div class="st-sign" style="--a:${(COMBOS.find((c) => c.id === combo) || COMBOS[0]).sw[1]}"><b id="st-signname">${name}</b><small>IJSSALON</small></div>
+          <div class="st-preview" id="st-prev"></div>
+          <div class="st-label">${t('st.quick')}</div>
+          <div class="st-combos">${COMBOS.map((c) => `<button class="st-combo" data-c="${c.id}" aria-label="${c.id}"><i style="background:${c.sw[0]}"></i><i style="background:${c.sw[1]}"></i><i style="background:${c.sw[2] || c.sw[0]}"></i></button>`).join('')}</div>
+          ${['awning', 'sign', 'staff']
+            .map(
+              (slot) => `<div class="st-label">${t('st.col.' + slot)}</div><div class="st-pal" data-slot="${slot}">${PALETTE.map((c) => `<button class="av-sw" data-col="${c}" style="background:${c}" aria-label="${c}"></button>`).join('')}<label class="st-free" aria-label="${t('st.free')}"><input type="color" data-free="${slot}" value="${colors[slot]}"><span>＋</span></label></div>`,
+            )
+            .join('')}
           <button class="buy can st-next">${t('st.next')}</button>
         </div>`;
+        el.innerHTML = cardHtml;
         const inp = el.querySelector('#st-name');
+        const refresh = () => {
+          el.querySelector('#st-prev').innerHTML = previewHtml(name || 'Zoet', colors);
+          el.querySelectorAll('.st-pal').forEach((pal) => pal.querySelectorAll('[data-col]').forEach((b) => b.classList.toggle('on', b.dataset.col.toLowerCase() === colors[pal.dataset.slot].toLowerCase())));
+          el.querySelectorAll('[data-free]').forEach((i) => (i.value = colors[i.dataset.free]));
+        };
+        refresh();
         inp.addEventListener('input', () => {
           name = inp.value;
-          el.querySelector('#st-signname').textContent = name || 'Zoet';
+          refresh();
         });
-        el.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => ((combo = b.dataset.c), render())));
+        el.querySelectorAll('[data-c]').forEach((b) =>
+          b.addEventListener('click', () => {
+            const c = COMBOS.find((x) => x.id === b.dataset.c);
+            combo = c.id;
+            colors = { awning: c.sw[0], sign: c.sw[1], staff: c.sw[2] || c.sw[0] };
+            refresh();
+          }),
+        );
+        el.querySelectorAll('.st-pal').forEach((pal) =>
+          pal.querySelectorAll('[data-col]').forEach((b) =>
+            b.addEventListener('click', () => {
+              colors[pal.dataset.slot] = b.dataset.col;
+              refresh();
+            }),
+          ),
+        );
+        el.querySelectorAll('[data-free]').forEach((i) =>
+          i.addEventListener('input', () => {
+            colors[i.dataset.free] = i.value;
+            refresh();
+          }),
+        );
         el.querySelector('.st-next').addEventListener('click', () => {
           step = 1;
           render();
