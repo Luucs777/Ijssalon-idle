@@ -2889,3 +2889,26 @@ body.mode-photo #hud { display: none; }
 /* wegwijzer: knop waar je moet tikken licht op */
 .guide { position: relative; animation: guidePulse 1s ease-in-out infinite; box-shadow: 0 0 0 4px #f2c14e, 0 0 18px 6px rgba(242, 193, 78, 0.6) !important; z-index: 2; }
 @keyframes guidePulse { 50% { box-shadow: 0 0 0 7px #f2c14e, 0 0 26px 10px rgba(242, 193, 78, 0.35); } }
+
+/* instellingen */
+.set-list { display: flex; flex-direction: column; gap: 8px; }
+.set-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #fff; border: 1.5px solid #e9e0d2; min-height: 56px; }
+.set-row span { flex: 1; display: flex; flex-direction: column; }
+.set-row small { opacity: 0.7; font-size: 12.5px; }
+.set-sw { appearance: none; width: 52px; height: 30px; border-radius: 15px; background: #d9d0c3; position: relative; transition: background 0.18s; flex: 0 0 52px; }
+.set-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3); transition: transform 0.18s; }
+.set-sw:checked { background: #7f9f8c; }
+.set-sw:checked::after { transform: translateX(22px); }
+
+/* ---- polish: tikvlakken, indrukken, overgangen ---- */
+button { -webkit-tap-highlight-color: transparent; transition: transform 0.12s ease-out, background-color 0.18s, box-shadow 0.18s, opacity 0.18s; }
+button:active:not(:disabled) { transform: scale(0.95); }
+.row-buy, .bs-tab, .cr-chip, .av-chip, .ecat, .chip, .et-btn, .obj-move { min-height: 44px; }
+.row-buy:not(.can):not(:disabled) { opacity: 0.6; }
+.row-buy:disabled, .buy:disabled { opacity: 0.45; }
+.av-sw { width: 34px; height: 34px; }
+.st-pal .av-sw, .st-free { width: 32px; height: 32px; }
+.sheet { transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.toast { transition: opacity 0.2s, transform 0.2s; }
+#nav button { min-width: 48px; min-height: 48px; }
+body { -webkit-font-smoothing: antialiased; }

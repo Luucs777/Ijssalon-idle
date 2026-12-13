@@ -259,9 +259,53 @@ export function buildCanal({ zQuay = 16.6, zWater1 = 17.3, zWater2 = 23.5 } = {}
     g.add(b);
     boats.push({ b, dir, sp: rand(0.6, 1.2), bob: rand(0, 6) });
   }
+  // vlaggetjes tussen de lantaarns op de kade
+  const flags = [];
+  const flagCols = [0xe8465f, 0xf2c14e, 0x7f9f8c, 0x6f8fa6, 0xf5eee3, 0xe8862f];
+  for (let i = 0; i < lamps.length - 1; i++) {
+    const a = lamps[i].position,
+      b = lamps[i + 1].position;
+    const n = 9;
+    for (let k = 1; k < n; k++) {
+      const f = k / n;
+      const x = a.x + (b.x - a.x) * f;
+      const sag = Math.sin(f * Math.PI) * 0.45;
+      const fl = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.3, 3), toon(flagCols[(i * n + k) % flagCols.length]));
+      fl.rotation.x = Math.PI;
+      fl.position.set(x, 2.55 - sag, a.z);
+      g.add(fl);
+      flags.push({ fl, ph: Math.random() * 6 });
+    }
+    const line = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, b.x - a.x, 4), toon(0x2e2e33));
+    line.rotation.z = Math.PI / 2;
+    line.position.set((a.x + b.x) / 2, 2.62 - 0.22, a.z);
+    g.add(line);
+  }
+  // meeuwen boven het water
+  const gulls = [];
+  for (let i = 0; i < 3; i++) {
+    const gl = new THREE.Group();
+    const wing = toon(0xf5f5f0);
+    const l = M(new THREE.BoxGeometry(0.5, 0.03, 0.14), wing, -0.24, 0, 0);
+    const r = M(new THREE.BoxGeometry(0.5, 0.03, 0.14), wing, 0.24, 0, 0);
+    gl.add(l, r, M(new THREE.SphereGeometry(0.09, 8, 6), wing, 0, 0, 0));
+    gl.userData = { l, r, c: new THREE.Vector3(rand(-14, 14), rand(5, 7), rand(18, 22)), rad: rand(3, 6), sp: rand(0.25, 0.45), ph: rand(0, 6) };
+    g.add(gl);
+    gulls.push(gl);
+  }
   let time = 0;
   g.userData.update = (dt) => {
     time += dt;
+    for (const f of flags) f.fl.rotation.z = Math.sin(time * 3 + f.ph) * 0.25;
+    for (const gl of gulls) {
+      const u = gl.userData;
+      const a = time * u.sp + u.ph;
+      gl.position.set(u.c.x + Math.cos(a) * u.rad, u.c.y + Math.sin(time * 1.3 + u.ph) * 0.3, u.c.z + Math.sin(a) * u.rad * 0.5);
+      gl.rotation.y = -a;
+      const flap = Math.sin(time * 9 + u.ph) * 0.5;
+      u.l.rotation.z = flap;
+      u.r.rotation.z = -flap;
+    }
     for (const bt of boats) {
       bt.b.position.x += bt.dir * bt.sp * dt;
       bt.b.position.y = 0.12 + Math.sin(time * 1.6 + bt.bob) * 0.03;
@@ -276,9 +320,19 @@ export function buildCanal({ zQuay = 16.6, zWater1 = 17.3, zWater2 = 23.5 } = {}
 }
 
 /** Dag en nacht: 0 = dag, 1 = nacht. Zet ramen en lantaarns aan, maakt het licht warmer en zachter. */
-export function nightness(date = new Date()) {
+// korte cyclus op speltijd: 15 minuten, waarvan ~80% dag (avond + nacht samen ±20%)
+export const DAY_CYCLE = 900;
+export function nightness(date = new Date(), enabled = true) {
   const forced = new URLSearchParams(location.search).get('hour');
-  const h = forced != null ? +forced : date.getHours() + date.getMinutes() / 60;
+  if (forced == null) {
+    if (!enabled) return 0;
+    const f = ((date.getTime() / 1000) % DAY_CYCLE) / DAY_CYCLE;
+    if (f < 0.8) return 0;
+    if (f < 0.85) return (f - 0.8) / 0.05;
+    if (f < 0.95) return 1;
+    return 1 - (f - 0.95) / 0.05;
+  }
+  const h = +forced;
   // schemer 19-21 uur, nacht tot 6, ochtendgloren 6-8
   if (h >= 21 || h < 6) return 1;
   if (h >= 19) return (h - 19) / 2;

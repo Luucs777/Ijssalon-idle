@@ -19,6 +19,7 @@ import { createYou } from './ui/you.js';
 import { createObjects } from './ui/objects.js';
 import { createAtelier } from './ui/atelier.js';
 import { createSeason } from './ui/season.js';
+import { createSettings } from './ui/settings.js';
 import * as F from './game/floor.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
@@ -121,6 +122,7 @@ async function boot() {
   createObjects({ state, hud, audio, world });
   createAtelier({ state, hud, audio, menus });
   createSeason({ state, hud, audio });
+  createSettings({ state, hud, audio });
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });

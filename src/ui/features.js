@@ -1,4 +1,5 @@
 // Stap voor stap ontgrendelen (niet alles tegelijk) + Sanne, de bedrijfsleider die kort uitlegt.
+import { CONFIG } from '../config.js';
 import gsap from 'gsap';
 import { bus } from '../bus.js';
 import { t } from '../i18n.js';
@@ -119,6 +120,16 @@ export function createFeatures({ state, hud, audio, menus }) {
   // vaste momenten
   setTimeout(() => say('welcome'), 1500);
   bus.on('playerServed', () => say('firstServe'));
+  // geleide eerste minuten: telkens één ding, op het moment dat het nodig is
+  bus.on('money', (m) => {
+    if ((state.counterCash || []).some((a) => a > 0)) say('guide.cash');
+    const b = CONFIG.builds.find((x) => x.id === 'board');
+    if (b && !eco.isBuilt(state, 'board') && m >= b.cost) say('guide.store');
+    for (const f of CONFIG.flavors) if (state.flavors[f.id]?.unlocked && !eco.isMaxLevel(state, f.id) && m >= eco.upgradeCost(state, f.id) && state.G.tips?.['guide.store']) say('guide.upgrade');
+  });
+  bus.on('placed', () => say('guide.placed'));
+  bus.on('upgrade', () => say('guide.goals'));
+  bus.on('built', (id) => id === 'tafel2' && say('guide.decor'));
   bus.on('built', (id) => {
     if (id === 'staff') say('staffRoom');
     if (id === 'office') say('office');

@@ -411,6 +411,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (c.delivered) c.payMult = (c.payMult || 1) * (c.delivered + 1);
     eco.rateSample(state, 'speed', Math.max(0, Math.min(1, 1.2 - (time - (c.waitStart ?? time)) / (c.patience ?? CONFIG.customers.patience))));
     if (cone) c.p.hold(cone);
+    if (Math.random() < 0.35) fx.floatText(c.p.root.position.clone().setY(3.0), ['😋', '❤️', '🤩', '🍦', '😍'][Math.floor(Math.random() * 5)], '#FFFFFF', 0.35);
     // combo: snel achter elkaar helpen
     combo = time - lastServe < CONFIG.combo.window ? Math.min(combo + 1, CONFIG.combo.max + 1) : 1;
     lastServe = time;

@@ -1,0 +1,48 @@
+// Instellingen (tandwiel rechtsboven): geluid, dag en nacht, trillen.
+import { bus } from '../bus.js';
+import { t } from '../i18n.js';
+
+const GEAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l3 1 1 4 3 2 4-1 2 3-2 4v3l2 4-2 3-4-1-3 2-1 4-3 1-3-1-1-4-3-2-4 1-2-3 2-4v-3l-2-4 2-3 4 1 3-2 1-4z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="#8FB5A6" stroke="#2F2A26" stroke-width="2.6"/></svg>`;
+
+export function createSettings({ state, hud, audio }) {
+  const G = state.G;
+  G.settings = G.settings || {};
+  if (G.settings.dayNight == null) G.settings.dayNight = true;
+  if (G.settings.vibrate == null) G.settings.vibrate = true;
+  const old = document.getElementById('mute');
+  const btn = old.cloneNode(false);
+  btn.id = 'settings-btn';
+  btn.innerHTML = GEAR;
+  btn.setAttribute('aria-label', t('set.title'));
+  old.replaceWith(btn);
+  const row = (key, on) => `<label class="set-row"><span><b>${t('set.' + key)}</b><small>${t('set.' + key + '.sub')}</small></span><input type="checkbox" class="set-sw" data-set="${key}" ${on ? 'checked' : ''}></label>`;
+  function render(body, api) {
+    api.$('sheet-title').textContent = t('set.title');
+    api.$('sheet-sub').textContent = t('set.sub');
+    api.$('sheet-swatch').style.background = '#F5EEE3';
+    api.$('sheet-swatch').innerHTML = GEAR;
+    api.$('sheet-buy').hidden = true;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${row('dayNight', G.settings.dayNight)}${row('vibrate', G.settings.vibrate)}</div>`;
+    body.querySelectorAll('[data-set]').forEach((i) =>
+      i.addEventListener('change', () => {
+        const k = i.dataset.set;
+        if (k === 'sound') audio.setMuted(!i.checked);
+        else G.settings[k] = i.checked;
+        if (k === 'dayNight') bus.emit('dayNight');
+        audio.play('tap');
+      }),
+    );
+  }
+  btn.addEventListener('click', () => {
+    audio.play('tap');
+    hud.openSheet({ kind: 'settings', render });
+  });
+  // directe voelbare feedback op elke knop
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (G.settings.vibrate && e.target.closest?.('button, .bs-card, .ec, label.set-row')) navigator.vibrate?.(8);
+    },
+    { passive: true },
+  );
+}

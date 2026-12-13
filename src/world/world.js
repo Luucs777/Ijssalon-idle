@@ -61,7 +61,7 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   const scene = new THREE.Scene();
   const th0 = themeOf(CONFIG.loc?.theme);
-  scene.fog = new THREE.Fog(th0.fog, 60, 120);
+  scene.fog = new THREE.Fog(th0.fog, 110, 230);
   scene.background = skyTexture(th0.sky);
   const overlay = new THREE.Scene(); // ballonnetjes en kaartjes, altijd bovenop
 
@@ -110,13 +110,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   const daySky = scene.background;
   const nightSky = new THREE.Color(0x2b3352);
   function updateNight() {
-    const k = nightness();
+    const k = nightness(new Date(), state.G.settings?.dayNight !== false);
     applyNight(k, { hemi, sun });
     scene.background = k > 0.55 ? nightSky : daySky;
     scene.fog.color.setHex(th0.fog).lerp(new THREE.Color(0x2b3352), k);
   }
   updateNight();
-  setInterval(updateNight, 30000);
+  setInterval(updateNight, 3000);
+  bus.on('dayNight', updateNight);
   const pets = createPets(scene, CONFIG.loc?.theme);
   const shop = buildShop(brandColor(state.G, 'awning'), state.G.brand?.name || 'Zoet');
   scene.add(shop.group);

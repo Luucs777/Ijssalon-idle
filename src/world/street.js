@@ -148,10 +148,48 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
     walkers.push({ p, dir, decideX: rand(-6, 6), decided: false });
   }
 
+  // wat doet een voorbijganger die niet bij jou binnenkomt? (buren bezoeken, etalage kijken, kletsen)
+  const NEIGHBOUR_X = [[-20, -8], [19.5, 28]];
+  function activity(w) {
+    const r = Math.random();
+    const [x1, x2] = pick(NEIGHBOUR_X);
+    const x = rand(x1, x2);
+    const back = new THREE.Vector3(22 * w.dir, 0, w.p.root.position.z);
+    if (r < 0.3) {
+      // buurwinkel in en weer uit
+      w.p.setPath([new THREE.Vector3(x, 0, 4.0), new THREE.Vector3(x, 0, 2.5)], () => {
+        w.p.root.visible = false;
+        w.wait = { t: rand(4, 9), fn: () => ((w.p.root.visible = true), w.p.setPath([new THREE.Vector3(x, 0, 4.0), back])) };
+      });
+    } else if (r < 0.55) {
+      // even naar een etalage kijken
+      w.p.setPath([new THREE.Vector3(x, 0, 3.4)], () => {
+        w.p.lookAt = new THREE.Vector3(x, 0, -5);
+        w.wait = { t: rand(2, 4), fn: () => ((w.p.lookAt = null), w.p.setPath([back])) };
+      });
+    } else if (r < 0.7) {
+      // kletsen met iemand in de buurt
+      const o = walkers.find((q) => q !== w && !q.wait && Math.abs(q.p.root.position.x - w.p.root.position.x) < 4);
+      if (!o) return;
+      const mid = w.p.root.position.clone().add(o.p.root.position).multiplyScalar(0.5);
+      w.p.path = [];
+      o.p.path = [];
+      w.p.lookAt = o.p.root.position.clone();
+      o.p.lookAt = w.p.root.position.clone();
+      fx.floatText(mid.clone().setY(2.5), pick(['💬', '😄', '👋']), '#FFFFFF', 0.3);
+      const t1 = rand(2.5, 4.5);
+      w.wait = { t: t1, fn: () => ((w.p.lookAt = null), w.p.setPath([back])) };
+      o.wait = { t: t1, fn: () => ((o.p.lookAt = null), o.p.setPath([new THREE.Vector3(22 * o.dir, 0, o.p.root.position.z)])) };
+    }
+  }
+
   function decide(w) {
     w.decided = true;
     const a = Math.min(0.95, eco.attraction(state, getWeather()) * (sim.hooks.attractMult?.() ?? 1));
-    if (Math.random() > a) return;
+    if (Math.random() > a) {
+      if (theme !== 'moon' && Math.random() < 0.5) activity(w);
+      return;
+    }
     // wil binnenkomen
     const side = w.p.root.position.x < 0 ? 0 : 1;
     const c = sim.spawn(false, { person: w.p, side, from: w.p.root.position.clone() });
@@ -167,6 +205,33 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
         bus.emit('lostCustomer');
       }
     }
+  }
+
+  /* ---- fietsers ---- */
+  const bikes = [];
+  let bikeT = rand(2, 5);
+  function spawnBike() {
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    const g = new THREE.Group();
+    const tyre = toon(0x2e2e33);
+    const wheels = [-0.45, 0.45].map((dx) => {
+      const w = M(new THREE.TorusGeometry(0.3, 0.035, 6, 14), tyre, dx, 0.32, 0);
+      g.add(w);
+      return w;
+    });
+    const fr = toon(pick([0x2f3e55, 0x6b2d2d, 0x7f9f8c, 0xd9c7a8, 0x2e2e33]));
+    g.add(M(new THREE.BoxGeometry(0.9, 0.05, 0.05), fr, 0, 0.58, 0));
+    g.add(M(new THREE.BoxGeometry(0.05, 0.42, 0.05), fr, -0.18, 0.52, 0));
+    g.add(M(new THREE.BoxGeometry(0.05, 0.48, 0.05), fr, 0.38, 0.58, 0));
+    const rider = makeCustomer();
+    rider.pose = 'sit';
+    rider.root.position.set(-0.12, 0.12, 0);
+    rider.root.rotation.y = Math.PI / 2;
+    g.add(rider.root);
+    g.rotation.y = dir > 0 ? 0 : Math.PI;
+    g.position.set(-28 * dir, 0, dir > 0 ? 14.35 : 14.75);
+    scene.add(g);
+    bikes.push({ g, dir, sp: rand(2.8, 4.2), wheels, rider });
   }
 
   /* ---- auto's ---- */
@@ -191,7 +256,16 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
     }
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
+      if (w.wait) {
+        w.wait.t -= dt;
+        if (w.wait.t <= 0) {
+          const f = w.wait.fn;
+          w.wait = null;
+          f();
+        }
+      }
       w.p.update(dt);
+      if (w.wait) continue;
       if (!w.decided && (w.dir > 0 ? w.p.root.position.x > w.decideX : w.p.root.position.x < w.decideX)) {
         decide(w);
         if (!walkers.includes(w)) continue;
@@ -199,6 +273,22 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
       if (!w.p.path.length) {
         scene.remove(w.p.root);
         walkers.splice(i, 1);
+      }
+    }
+    // fietsers op straat
+    bikeT -= dt;
+    if (bikeT <= 0) {
+      bikeT = rand(6, 14);
+      spawnBike();
+    }
+    for (let i = bikes.length - 1; i >= 0; i--) {
+      const bk = bikes[i];
+      bk.g.position.x += bk.dir * bk.sp * dt;
+      bk.wheels.forEach((wh) => (wh.rotation.z -= bk.dir * bk.sp * dt * 3));
+      bk.rider.update?.(dt);
+      if (Math.abs(bk.g.position.x) > 28) {
+        scene.remove(bk.g);
+        bikes.splice(i, 1);
       }
     }
     // auto's
