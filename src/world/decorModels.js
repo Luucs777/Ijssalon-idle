@@ -168,6 +168,11 @@ const B = {
     g.add(ball(0.07, C.gold, 0, 1.75, 0));
     for (let i = 0; i < 6; i++) g.add(ball(0.04, i % 2 ? C.terra : C.gold, Math.cos(i) * 0.3, 0.6 + i * 0.15, Math.sin(i) * 0.3));
   },
+  stoepbord: (g) => {
+    // het bord zelf staat in street.js (met reclameniveaus); hier alleen een onzichtbaar vlak om te kunnen pakken
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.05, 0.6), new THREE.MeshBasicMaterial({ visible: false }));
+    g.add(m);
+  },
   tulpenbak: (g) => {
     g.add(M(rbox(0.9, 0.32, 0.4, 0.05), toon(C.terra), 0, 0.16, 0));
     const cols = [0xe8465f, 0xf2c14e, 0xe9a6a0, 0xb39ddb, 0xffffff];

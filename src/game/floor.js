@@ -146,7 +146,7 @@ function staticBlocked(s, x, z) {
   const S = SHOPDEF,
     H = LAYOUT.hall;
   const hallOn = built(s, 'hall');
-  const inBand = (v, c, w = 0.18) => v > c - w && v < c + w;
+  const inBand = (v, c, w = 0.3) => v > c - w && v < c + w; // minstens één rij vakken (vak = 0,5 m)
   // buren links en rechts: hun panden staan tot aan de gevellijn
   if (z < S.z2 + 0.1 && (x < S.x1 - 0.1 || x > H.x2 + 0.1)) return true;
   // binnenzaal (of het lege buurpand)
@@ -163,7 +163,7 @@ function staticBlocked(s, x, z) {
   // voorgevel met deur
   if (inBand(z, S.z2) && x > S.x1 && x < S.x2 && Math.abs(x - S.door) > S.doorW / 2) return true;
   // keukenmuurtje (met doorgang rechts)
-  if (inBand(z, S.kitchenZ, 0.15) && x > S.x1 && x < S.kitchenOpen) return true;
+  if (inBand(z, S.kitchenZ) && x > S.x1 && x < S.kitchenOpen) return true;
   // gebouwtjes (personeelsruimte, kantoor)
   for (const id of ['staff', 'office']) {
     const b = CONFIG.builds.find((q) => q.id === id);

@@ -8,7 +8,7 @@ import * as eco from './economy.js';
 const TEMPLATE = [
   { t: 'selfServe', n: 3, r: { money: 15 } },
   { t: 'build', id: 'board', r: { money: 15 } },
-  { t: 'build', id: 'tafel1', r: { money: 20 } },
+  { t: 'build', id: 'tafel2', r: { money: 20 } },
   { t: 'stat', key: 'placed', n: 1, r: { money: 15, sprinkles: 2 } },
   { t: 'level', f: 0, n: 3, r: { money: 25 } },
   { t: 'counters', n: 2, r: { money: 30 } },

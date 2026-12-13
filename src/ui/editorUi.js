@@ -86,7 +86,7 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       const c = D.expansionCost(state);
       body = `<div class="eset wide"><b>${t('exp.title', { n: Math.min(n + 1, 3) })}</b><small>${!D.canExpand(state) ? t('exp.needHall') : c == null ? t('exp.all') : t('exp.sub', { n, max: 3 })}</small>
         ${D.canExpand(state) && c != null ? `<button class="row-buy ${state.money >= c ? 'can' : ''}" data-exp>${money(c)}</button>` : ''}</div>`;
-    } else body = D.DECOR.filter((d) => d.cat === cat && (!d.limited || (state.G.inventory?.[d.id] || 0) > 0 || isSeason(d))).map(card).join('');
+    } else body = D.DECOR.filter((d) => d.cat === cat && (!d.hidden || (state.G.inventory?.[d.id] || 0) > 0) && (!d.limited || (state.G.inventory?.[d.id] || 0) > 0 || isSeason(d))).map(card).join('');
     tray.innerHTML = `<div class="ecats">${chips}</div><div class="eitems">${body}</div><p class="ehint">${t('edit.hint')}</p>`;
     tray.querySelectorAll('[data-paint]').forEach((b) =>
       b.addEventListener('click', () => {

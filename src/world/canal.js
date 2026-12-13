@@ -14,7 +14,7 @@ export const windowGlow = new THREE.MeshToonMaterial({ color: 0x6f8fa6, emissive
 const lampGlow = new THREE.MeshToonMaterial({ color: 0xfff2c4, emissive: 0xffc26b, emissiveIntensity: 0 });
 
 /** Eén grachtenpand: smalle gevel, ramen met witte kozijnen, een gevel-top (trap, klok of tuit). */
-function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {}) {
+export function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {}) {
   const g = new THREE.Group();
   const fh = 1.15;
   const h = 0.9 + floors * fh + (shop ? 1.2 : 0);
@@ -31,14 +31,24 @@ function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {}) {
     g.add(M(new THREE.BoxGeometry(w - 0.3, 2.0, 0.08), trim, 0, 1.25, d / 2 + 0.01));
     g.add(M(new THREE.BoxGeometry(w - 1.4, 1.6, 0.06), windowGlow, -0.45, 1.25, d / 2 + 0.04, { cast: false }));
     g.add(M(rbox(0.7, 1.9, 0.08, 0.04), toon(pick([0x2f3e55, 0x4f6b5a, 0x6b2d2d])), w / 2 - 0.65, 1.0, d / 2 + 0.05));
-    const aw = M(new THREE.BoxGeometry(w - 0.2, 0.06, 0.8), toon(shop.color), 0, 2.45, d / 2 + 0.38);
-    aw.rotation.x = 0.35;
-    g.add(aw);
+    // luifel met streepjes, en daarboven een ingelijst naambord (recht en leesbaar)
+    const aww = w - 0.3;
+    const stripes = 6;
+    for (let k = 0; k < stripes; k++) {
+      const seg = M(new THREE.BoxGeometry(aww / stripes + 0.01, 0.05, 0.75), toon(k % 2 ? 0xf5eee3 : shop.color), -aww / 2 + (aww / stripes) * (k + 0.5), 2.3, d / 2 + 0.36);
+      seg.rotation.x = 0.38;
+      g.add(seg);
+    }
     if (shop.tex) {
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(2.2, w - 0.4), 0.55), new THREE.MeshBasicMaterial({ map: shop.tex, transparent: true }));
-      sg.position.set(0, 2.85, d / 2 + 0.06);
+      const sw = Math.min(2.4, w - 0.5);
+      g.add(M(new THREE.BoxGeometry(sw + 0.14, 0.66, 0.08), toon(0x2f2a26), 0, 3.02, d / 2 + 0.04));
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.54), new THREE.MeshBasicMaterial({ map: shop.tex, transparent: true }));
+      sg.position.set(0, 3.02, d / 2 + 0.09);
       g.add(sg);
     }
+    // bloembak onder de etalage
+    g.add(M(new THREE.BoxGeometry(w - 1.6, 0.22, 0.3), toon(0x6b4a36), -0.45, 0.2, d / 2 + 0.2));
+    for (let k = 0; k < 5; k++) g.add(M(new THREE.SphereGeometry(0.11, 8, 6), toon([0xe8465f, 0xf2c14e, 0xffffff, 0xe9a6a0, 0xb39ddb][k]), -0.45 - (w - 1.8) / 2 + ((w - 1.8) / 4) * k, 0.38, d / 2 + 0.2));
   }
   for (let f = 0; f < floors; f++)
     for (let c = 0; c < cols; c++) {
@@ -289,3 +299,53 @@ export function applyNight(k, { hemi, sun, scene }) {
   if (scene?.background?.isColor) scene.background.setHex(0xbfe3d0).lerp(new THREE.Color(0x2d3550), k);
 }
 void PAL;
+
+/** Klinkerstraat (keperverband) als textuur, warm roodbruin met wat kleurverschil per steen. */
+export function brickTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#8f7a6c';
+  x.fillRect(0, 0, 256, 256);
+  const cols = ['#b5654b', '#a95e47', '#bf7356', '#9e5844', '#b86f52', '#a8674f'];
+  const bw = 32,
+    bh = 16;
+  for (let r = 0; r < 256 / bh; r++)
+    for (let k = -1; k < 256 / bw + 1; k++) {
+      const ox = (r % 2) * (bw / 2);
+      x.fillStyle = cols[(r * 7 + k * 3) % cols.length];
+      x.fillRect(k * bw + ox + 1.5, r * bh + 1.5, bw - 3, bh - 3);
+    }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+/** Grachtenstraat-ondergrond: klinkers voor de panden, grijze stoeptegels langs de gevels, boomspiegels. */
+export function buildStreetGround() {
+  const g = new THREE.Group();
+  // ondergrond van de hele buurt: grijze straatstenen
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), new THREE.MeshToonMaterial({ color: 0xa89e92 }));
+  base.rotation.x = -Math.PI / 2;
+  base.position.set(0, -0.02, 0);
+  base.receiveShadow = true;
+  g.add(base);
+  const tex = brickTexture();
+  tex.repeat.set(80 / 3, 9.6 / 3);
+  const bricks = new THREE.Mesh(new THREE.PlaneGeometry(80, 9.6), new THREE.MeshToonMaterial({ map: tex }));
+  bricks.rotation.x = -Math.PI / 2;
+  bricks.position.set(0, 0.009, 2.0 + 4.8);
+  bricks.receiveShadow = true;
+  g.add(bricks);
+  // stoeptegels langs de gevellijn (buiten jouw terras)
+  const tile = new THREE.MeshToonMaterial({ color: 0xc9c2b8 });
+  for (const [x1, x2] of [[-40, -6.6], [17.8, 40]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, 1.4), tile);
+    m.rotation.x = -Math.PI / 2;
+    m.position.set((x1 + x2) / 2, 0.011, 2.7);
+    m.receiveShadow = true;
+    g.add(m);
+  }
+  return g;
+}

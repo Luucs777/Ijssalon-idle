@@ -161,7 +161,7 @@ export const CONFIG = {
 // Sjabloon bouwplekken (posities gelden voor elke locatie)
 const BUILD_TEMPLATE = [
   { id: 'board', kind: 'marketing', cost: 15, pos: [2.2, 11.0], size: [1.8, 1.3] },
-  { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-4.2, 4.6], size: [2.9, 1.9] },
+  { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-4.4, 3.15], size: [2.9, 1.9] },
   { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [4.8, -1.0], size: [1.9, 0.85] },
   { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-8.0, 4.4], size: [2.3, 1.8] },
   { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [2.4, 4.8], size: [2.9, 1.9] },

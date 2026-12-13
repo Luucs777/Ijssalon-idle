@@ -272,7 +272,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       F.setVitrine(state, sel.i, x, z, rot);
     } else {
       D.moveTable(sel.i, x, z);
-      LAYOUT.tables[sel.i].inside = F.zoneFor(state, x, z) === 'in';
+      LAYOUT.tables[sel.i].inside = F.zoneFor(state, x, z) .match(/^(in|shop)$/) != null;
       bus.emit('objLvl', 'tableInside', sel.i);
       state.tablePos = state.tablePos || {};
       state.tablePos[sel.i] = [x, z];

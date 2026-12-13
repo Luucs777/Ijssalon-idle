@@ -160,57 +160,57 @@ export function createNextStep({ state, hud, audio, world }) {
     q('.next-cost').textContent = money(cur.cost);
     q('.next-fill').style.width = Math.min(100, (state.money / Math.max(0.01, cur.cost)) * 100) + '%';
   }
-  function perform(c) {
-    switch (c.kind) {
-      case 'build': {
-        // tafels en vitrines koop je in de bouwwinkel en zet je zelf neer
-        if (c.store) {
-          bus.emit('openBuildShop', c.store);
-          return false;
-        }
-        const from = world.sim.owner.p.root.position.clone().setY(1.4);
-        const ok = world.builds.tapPay(c.id, from) > 0;
-        if (ok) bus.emit('openView', c.inside ? 'inside' : 'shop');
-        return ok;
-      }
-      case 'up':
-        return eco.upgradeFlavor(state, c.id, 1);
-      case 'hire':
-        // kandidaten kiezen in het personeelspaneel
-        hud.openStaff();
-        return false;
-      case 'menu':
-        return eco.buyMenu(state, c.id);
-      case 'staff':
-        return eco.buyStaffUpgrade(state, c.id);
-      case 'mkt':
-        return eco.buyMarketing(state, c.id);
-      case 'camp':
-        return eco.startCampaign(state, c.id);
+  /* ---- wegwijzer: de kaart koopt niets zelf, maar laat zien wáár je het doet ---- */
+  function guide(selector, tries = 25) {
+    const el2 = typeof selector === 'function' ? selector() : document.querySelector(selector);
+    if (!el2) {
+      if (tries > 0) setTimeout(() => guide(selector, tries - 1), 80);
+      return;
     }
-    return false;
+    document.querySelectorAll('.guide').forEach((x) => x.classList.remove('guide'));
+    el2.classList.add('guide');
+    el2.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    const off = () => el2.classList.remove('guide');
+    el2.addEventListener('click', off, { once: true });
+    setTimeout(off, 7000);
+  }
+  function show(c) {
+    const store = c.store || (c.kind === 'build' ? 'bld' : null);
+    switch (c.kind) {
+      case 'build':
+        bus.emit('openBuildShop', store);
+        return guide(`.bs-card[data-key="${store === 'vit' ? 'vit' + (CONFIG.builds.find((b) => b.id === c.id)?.flavorIndex ?? 0) : c.id}"] [data-n]`);
+      case 'up':
+        hud.openVitrine(c.id);
+        return guide('#sheet-buy');
+      case 'hire':
+        hud.openStaff();
+        return guide('.sf-cands');
+      case 'menu':
+        hud.openMenu();
+        return guide(`[data-act="menu:${c.id}"]`);
+      case 'staff':
+        hud.openStaff();
+        return guide(`[data-act="${c.id}"]`);
+      case 'mkt':
+        hud.openMarketing();
+        return guide(`[data-act="mkt:${c.id}"]`);
+      case 'camp':
+        hud.openMarketing();
+        return guide(`[data-act="camp:${c.id}"]`);
+    }
   }
   el.addEventListener('click', (e) => {
     if (e.target.closest('.next-x')) return setClosed(true);
     if (swiped) return (swiped = false);
     if (!cur) return;
+    audio.play('tap');
     if (cur.busy) {
       hud.openConstruction(cur.id);
       return;
     }
-    if (state.money < cur.cost) {
-      audio.play('nope');
-      gsap.fromTo(el, { x: -6 }, { x: 0, duration: 0.4, ease: 'elastic.out(1,0.3)' });
-      hud.toast(t('ns.need', { m: money(cur.cost - state.money) }));
-      return;
-    }
-    const before = state.money;
-    perform(cur);
-    if (state.money < before) {
-      audio.play('upgrade');
-      gsap.fromTo(el, { scale: 0.92 }, { scale: 1, duration: 0.45, ease: 'back.out(3)' });
-    }
-    render();
+    if (state.money < cur.cost) hud.toast(t('ns.need', { m: money(cur.cost - state.money) }));
+    show(cur);
   });
   setInterval(render, 300);
   render();

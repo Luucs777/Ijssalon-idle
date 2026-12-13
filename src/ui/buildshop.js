@@ -115,11 +115,11 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
             busy: eco.underConstruction(state, b.id),
             locked: !owned && !avail && !eco.underConstruction(state, b.id) ? t('bs.after', { what: afterName(b.after) }) : null,
             price: owned ? null : left(b),
-            buy: () => buyBuild(b, true),
+            buy: () => (b.id === 'board' ? buyBoard(b) : buyBuild(b, true)),
           };
         });
     // decor: dezelfde catalogus als de inrichtmodus
-    return D.DECOR.filter((d) => !d.limited).map((d) => {
+    return D.DECOR.filter((d) => !d.limited && !d.hidden).map((d) => {
       const p = D.decorPrice(d);
       const have = state.G.inventory?.[d.id] || 0;
       return {
@@ -151,7 +151,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
         else if (it.sprinkles) right = `<button class="row-buy ${(state.G.sprinkles || 0) >= it.sprinkles ? 'can' : ''}" data-n="${n}">${it.sprinkles} ${ICON.sprinkle}</button>`;
         else right = `<button class="row-buy ${state.money >= it.price ? 'can' : ''}" data-n="${n}">${money(it.price)}</button>`;
         const img = it.img ? `<img alt="" src="${it.img}">` : `<span class="bs-ic">${it.icon || ''}</span>`;
-        return `<div class="bs-card ${it.owned ? 'own' : ''} ${it.locked ? 'locked' : ''}">${img}<b>${it.name}</b><small>${it.sub}</small>${it.have ? `<em class="bs-have">×${it.have}</em>` : ''}${right}</div>`;
+        return `<div class="bs-card ${it.owned ? 'own' : ''} ${it.locked ? 'locked' : ''}" data-key="${it.key}">${img}<b>${it.name}</b><small>${it.sub}</small>${it.have ? `<em class="bs-have">×${it.have}</em>` : ''}${right}</div>`;
       })
       .join('');
     body.innerHTML = `<div class="bs-tabs">${tabs}</div><p class="sheet-text small">${t('bs.hint.' + tab)}</p><div class="bs-grid">${cards}</div>`;
@@ -183,7 +183,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
       D.moveTable(i, at[0], at[1]);
       state.tablePos = state.tablePos || {};
       state.tablePos[i] = at;
-      LAYOUT.tables[i].inside = F.zoneFor(state, at[0], at[1]) === 'in';
+      LAYOUT.tables[i].inside = F.zoneFor(state, at[0], at[1]) .match(/^(in|shop)$/) != null;
       bus.emit('objLvl', 'tableInside', i);
       F.markDirty();
       world.tables[i].position.set(at[0], 0, at[1]);
@@ -205,6 +205,20 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
     }
     if (b.kind === 'flavor') place('vit', b.flavorIndex);
     else if (b.kind === 'table') place('table', b.table, b.id.startsWith('binnen') ? 15.3 : 0, b.id.startsWith('binnen') ? 2.5 : 5);
+    return true;
+  }
+  // stoepbord: kopen en zelf op het terras zetten (geen vaste plek)
+  function buyBoard(b) {
+    if (!eco.buildAvailable(state, b) || state.money < left(b)) return false;
+    eco.payBuild(state, b.id, left(b));
+    audio.play('upgrade');
+    D.addToInventory(state.G, 'stoepbord');
+    hud.closeSheet();
+    setTimeout(() => {
+      ed.enter();
+      ed.placeNew('stoepbord');
+      hud.toast(t('bs.placeHint'));
+    }, 250);
     return true;
   }
   function buyCounter() {
@@ -235,6 +249,6 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
     hud.openSheet({ kind: 'buildshop', render });
   };
   menus.addNav('build', HAMMER, t('bs.title'), () => open());
-  bus.on('openBuildShop', open);
+  bus.on('openBuildShop', (k) => open(k));
   return { open };
 }

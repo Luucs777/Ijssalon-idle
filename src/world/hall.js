@@ -4,6 +4,7 @@ import { PAL, toon } from './materials.js';
 import { M, rbox, buildParasol } from './builders.js';
 import { LAYOUT } from './layout.js';
 import { boardTexture as signTexture } from './sprites.js';
+import { canalHouse } from './canal.js';
 
 const H = () => LAYOUT.hall;
 
@@ -105,32 +106,20 @@ export function buildHall() {
   return g;
 }
 
-/** Het buurpand voordat je het overneemt: een leegstaande winkel met "Te huur". */
+/** Het buurpand voordat je het overneemt: twee leegstaande grachtenpanden met "Te huur". */
 export function buildLot() {
   const h = H();
   const g = new THREE.Group();
   const w = h.x2 - h.x1,
-    d = h.z2 - h.z1,
-    cx = (h.x1 + h.x2) / 2,
-    cz = (h.z1 + h.z2) / 2;
-  const brick = toon(0x8f6a55);
-  const trim = toon(PAL.white);
-  const H2 = 6.2;
-  g.add(M(new THREE.BoxGeometry(w, H2, d), brick, cx, H2 / 2, cz));
-  g.add(M(new THREE.BoxGeometry(w + 0.1, 0.9, d * 0.8), toon(0x4a3f3a), cx, H2 + 0.35, cz - 0.4));
-  // dichtgeplakte etalage en deur
-  g.add(M(new THREE.BoxGeometry(w - 1.2, 2.1, 0.06), toon(0xe9dcc7), cx - 0.4, 1.45, h.z2 + 0.02));
-  for (let x = h.x1 + 1; x < h.x2 - 0.8; x += 1.9) g.add(M(new THREE.BoxGeometry(0.07, 2.1, 0.08), trim, x, 1.45, h.z2 + 0.04));
-  g.add(M(rbox(1.0, 2.2, 0.08, 0.04), toon(0x3a3330), h.x2 - 0.9, 1.1, h.z2 + 0.03));
-  // ramen boven
-  for (let f = 0; f < 2; f++)
-    for (let x = h.x1 + 1.2; x < h.x2 - 0.6; x += 2.0) {
-      g.add(M(new THREE.BoxGeometry(0.7, 0.9, 0.06), trim, x, 3.4 + f * 1.3, h.z2 + 0.01));
-      g.add(M(new THREE.BoxGeometry(0.56, 0.76, 0.05), toon(0x6f8fa6), x, 3.4 + f * 1.3, h.z2 + 0.03));
-    }
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.1), new THREE.MeshBasicMaterial({ map: signTexture('Te huur', '#D6A548', '#2F2A26'), transparent: true }));
-  sign.position.set(cx - 0.4, 1.6, h.z2 + 0.08);
-  g.add(sign);
+    d = h.z2 - h.z1;
+  const tex = signTexture('Te huur', '#D6A548', '#2F2A26');
+  const w1 = w * 0.52;
+  const a = canalHouse(w1, 2, 0x8f6a55, 'klok', { d, shop: { color: 0xd6a548, tex } });
+  a.position.set(h.x1 + w1 / 2, 0, h.z2 - d / 2);
+  g.add(a);
+  const b = canalHouse(w - w1, 3, 0x6f7f74, 'trap', { d, shop: { color: 0x9a958e, tex } });
+  b.position.set(h.x1 + w1 + (w - w1) / 2, 0, h.z2 - d / 2);
+  g.add(b);
   return g;
 }
 

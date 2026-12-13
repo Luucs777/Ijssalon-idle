@@ -283,14 +283,34 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(M(new THREE.BoxGeometry(0.06, 1.4, 0.04), toon(0x8a8f93), 1.82, 1.2, S.z1 + 0.97));
   for (let i = 0; i < 3; i++) g.add(M(rbox(2.6, 0.06, 0.4, 0.02), toon(0x8a6f5a), 4.3, 1.4 + i * 0.55, S.z1 + 0.35)); // schappen
   for (let i = 0; i < 6; i++) g.add(M(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 10), toon([PAL.aardbei, PAL.mint, PAL.vanille][i % 3]), 3.3 + (i % 3) * 1.0, 1.6 + Math.floor(i / 3) * 0.55, S.z1 + 0.35));
+  // apparaten op de werkbank: wafelijzer, koffiemachine, blender
+  const wz = S.z1 + 0.55;
+  g.add(M(rbox(0.5, 0.18, 0.4, 0.05), toon(0x3a3330), -4.6, 1.04, wz));
+  g.add(M(rbox(0.46, 0.06, 0.36, 0.03), toon(0xd9a24e), -4.6, 1.16, wz));
+  g.add(M(rbox(0.55, 0.62, 0.45, 0.06), toon(0xc9cfd2), -3.3, 1.26, wz));
+  g.add(M(rbox(0.45, 0.12, 0.08, 0.02), toon(0x2e2e33), -3.3, 1.36, wz + 0.24));
+  g.add(M(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), toon(0xf3ece0), -3.3, 1.0, wz + 0.15));
+  g.add(M(new THREE.CylinderGeometry(0.1, 0.12, 0.4, 10), toon(0xdff4ff), -2.1, 1.2, wz));
+  g.add(M(rbox(0.26, 0.14, 0.26, 0.04), toon(PAL.aardbei), -2.1, 1.0, wz));
+  // menubord boven het keukenmuurtje (zichtbaar vanuit de winkel)
+  const board = M(new THREE.PlaneGeometry(2.6, 1.0), texturedToon(menuTexture([0xfff1c9, PAL.aardbei, PAL.pistache]), { outline: false }), -2.2, 2.35, S.kitchenZ + 0.02, { cast: false });
+  g.add(board);
+  for (const x of [-3.3, -1.1]) g.add(M(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 4), toon(PAL.choc), x, 3.4, S.kitchenZ + 0.02));
+  // hanglampen boven de toonbankrij
+  for (const x of [-4.4, -1.2, 2.0, 5.0]) {
+    g.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), toon(PAL.choc), x, 3.25, -1.3));
+    g.add(M(new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xf2c14e, { params: { emissive: 0xffc26b, emissiveIntensity: 0.35 } }), x, 2.9, -1.3));
+  }
+  // lijstjes aan de linkermuur
+  for (const [z, c] of [[-2.4, PAL.aardbei], [-0.9, PAL.mint], [0.5, 0xd6a548]]) {
+    g.add(M(rbox(0.06, 0.62, 0.5, 0.02), toon(PAL.choc), S.x1 + 0.18, 2.1, z));
+    g.add(M(rbox(0.04, 0.5, 0.38, 0.02), toon(c), S.x1 + 0.2, 2.1, z));
+  }
   // deur naar achteren (personeel)
   g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), LAYOUT.staffDoor.x, 1.08, S.z1 + 0.17));
-  // menukaart aan de zijmuur
-  const menu = M(new THREE.PlaneGeometry(1.1, 1.38), texturedToon(menuTexture([0xfff1c9, PAL.aardbei, PAL.pistache]), { outline: false }), S.x1 + 0.17, 2.0, -1.2, { cast: false });
-  menu.rotation.y = Math.PI / 2;
-  g.add(menu);
-  const menuHit = hitbox(0.6, 1.8, 1.5, { type: 'menu' });
-  menuHit.position.set(S.x1 + 0.3, 2.0, -1.2);
+  // (het menubord hangt boven het keukenmuurtje, zie hieronder)
+  const menuHit = hitbox(2.6, 1.1, 0.4, { type: 'menu' });
+  menuHit.position.set(-2.2, 2.35, S.kitchenZ + 0.1);
   g.add(menuHit);
 
   // voorgevel: lage borstwering met kozijnen, deur rechts
@@ -312,10 +332,12 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(M(new THREE.BoxGeometry(S.doorW, 0.04, 0.5), toon(0x8a8f93, { outline: false }), S.door, 0.02, z, { cast: false }));
   // hoekpilaren van baksteen
   for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, x, 1.95, z));
-  // hoekpilaren lopen door tot de dakrand; bovenkant van de voorgevel blijft open (je kijkt naar binnen)
-  // lage luifel (streepjes) boven de etalage: verbergt niets van de toonbank
+  // gevelbalk boven etalage en deur: hier hangt de luifel aan (daarboven is de gevel opengewerkt)
+  g.add(M(new THREE.BoxGeometry(W + 0.42, 0.34, 0.34), brick, cx, 2.78, z));
+  g.add(M(new THREE.BoxGeometry(W + 0.46, 0.06, 0.4), trim, cx, 2.97, z));
+  for (let x = S.x1 + 0.6; x < S.x2 - 0.4; x += 1.2) g.add(M(new THREE.BoxGeometry(0.05, 0.22, 0.42), toon(0x3a3330), x, 2.55, z + 0.08)); // ophangbeugels
   const awning = new THREE.Group();
-  awning.position.set(0, 2.45, z + 0.1);
+  awning.position.set(0, 2.58, z + 0.17);
   const n = 14;
   const segW = (W + 0.2) / n;
   for (let i = 0; i < n; i++) {
@@ -573,7 +595,7 @@ export function buildVitrine(index, flavor) {
 
   const front = (d) => new THREE.Vector3(g.position.x + Math.sin(g.rotation.y) * d, 0, g.position.z + Math.cos(g.rotation.y) * d);
   function makeBadge(level) {
-    const sp = spriteFrom(pillTexture(String(level), { icon: 'star' }), 0.42);
+    const sp = spriteFrom(pillTexture('niv. ' + level), 0.46);
     sp.position.copy(front(0.6)).setY(2.55);
     return sp;
   }

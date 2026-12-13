@@ -21,8 +21,16 @@ export function createLocState() {
     workers: 0,
     roles: [], // taak per medewerker (zie ROLE_IDS)
     construction: {}, // id -> klaar-tijdstip (ms)
-    layout: [], // geplaatst decor: { uid, item, x, z, rot }
+    // startinrichting: een buurt-ijssalon die meteen af en gezellig is
+    layout: [
+      { uid: 1, item: 'bankje', x: -5.95, z: -1.3, rot: Math.PI / 2 },
+      { uid: 2, item: 'pot', x: -6.05, z: -3.05, rot: 0 },
+      { uid: 3, item: 'bloembak', x: 3.6, z: 2.95, rot: 0 },
+      { uid: 4, item: 'krijtbord', x: -1.6, z: 2.85, rot: 0 },
+      { uid: 5, item: 'pot', x: 6.15, z: -3.05, rot: 0 },
+    ], // geplaatst decor: { uid, item, x, z, rot }
     tablePos: {}, // verplaatste tafels: index -> [x, z]
+    objLvl: { cnt: [], table: { 0: 1 } }, // starttafel: bistro
     counters: 1, // aantal toonbanken (klantplekken); nieuwe zaken beginnen kaal met één
     floorPos: {}, // vrije plattegrond: standaard één kassa met één vitrine ernaast, vooraan bij de ingang
     slots: [], // opgeslagen inrichtingen
@@ -31,7 +39,7 @@ export function createLocState() {
     staffUpg: { speed: 0, capacity: 0 },
     managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
-    buildPaid: {},
+    buildPaid: { tafel1: 1e9 }, // het tafeltje bij het raam staat er al
     dirty: Array(CONFIG.tables).fill(false), // vieze tafels (terras + binnen)
     tableTips: Array(CONFIG.tables).fill(0),
     menu: {}, // id -> niveau (0 = niet op de kaart)
@@ -53,7 +61,7 @@ export function createGlobal() {
   return {
     muted: false,
     moneyV: 1, // versie van de geldschaal (zie save.js)
-    inventory: { pot: 2, parasol: 1, bankje: 1 }, // startdecor om mee te beginnen
+    inventory: { parasol: 1, pot: 1 }, // extra decor om zelf neer te zetten
     tutorial: 0,
     stars: 0,
     starsFrom: {}, // per locatie: al uitgekeerde sterren

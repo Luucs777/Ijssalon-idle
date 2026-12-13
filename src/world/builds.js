@@ -19,7 +19,7 @@ export function createBuilds({ scene, overlay, state, fx, audio, ghosts = {} }) 
   baseMat.userData.outlineParameters = { visible: false };
 
   // tafels en vitrines koop je in de bouwwinkel en zet je zelf neer
-  const spots = CONFIG.builds.filter((def) => def.kind !== 'table' && def.kind !== 'flavor').map((def) => {
+  const spots = CONFIG.builds.filter(() => false).map((def) => {
     const [w, d] = def.size;
     const g = new THREE.Group();
     g.position.set(def.pos[0], 0.03, def.pos[1]);

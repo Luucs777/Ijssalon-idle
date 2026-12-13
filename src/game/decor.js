@@ -23,6 +23,7 @@ export const DECOR = [
   { id: 'bankje', cat: 'zit', r: 0.6, sfeer: 2, c: 45, zone: 'both' },
   { id: 'ligstoel', cat: 'zit', r: 0.6, sfeer: 3, s: 10, zone: 'out', set: 'strand' },
   { id: 'rozebank', cat: 'zit', r: 0.6, sfeer: 4, s: 14, zone: 'both', set: 'pastel' },
+  { id: 'stoepbord', cat: 'deco', r: 0.45, sfeer: 1, c: 15, zone: 'out', hidden: true },
   { id: 'krijtbord', cat: 'deco', r: 0.3, sfeer: 2, c: 20, zone: 'both' },
   { id: 'fontein', cat: 'deco', r: 0.8, sfeer: 8, c: 400, zone: 'out' },
   { id: 'vespa', cat: 'deco', r: 0.6, sfeer: 5, s: 20, zone: 'out', set: 'gelateria' },

@@ -33,7 +33,7 @@ export const LAYOUT = {
   door: V(5.5, 2.0),
   tables: [
     // terras voor de zaak
-    { pos: V(-4.2, 4.6), seats: [V(-5.0, 4.6), V(-3.4, 4.6)] },
+    { pos: V(-4.4, 3.15), seats: [V(-5.2, 3.15), V(-3.6, 3.15)] }, // buiten bij het raam (start)
     { pos: V(2.4, 4.8), seats: [V(1.6, 4.8), V(3.2, 4.8)] },
     { pos: V(-2.0, 7.0), seats: [V(-2.8, 7.0), V(-1.2, 7.0)] },
     { pos: V(2.2, 7.4), seats: [V(1.4, 7.4), V(3.0, 7.4)] },

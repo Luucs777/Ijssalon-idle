@@ -12,7 +12,7 @@ import * as F from '../game/floor.js';
 import { buildTableModel, TABLE_MODELS } from './tables.js';
 import { createGroundView } from './groundView.js';
 import { applySeasonLook, createSeasonParticles } from './seasonFx.js';
-import { buildCanal, nightness, applyNight, buildShopRow } from './canal.js';
+import { buildCanal, nightness, applyNight, buildShopRow, buildStreetGround } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
@@ -100,6 +100,11 @@ export function createWorld(canvas, state, { audio, hud }) {
   if (isVillage) {
     const tex = (name, col) => boardTexture(name, '#' + col.toString(16).padStart(6, '0'), '#F5EEE3');
     scene.add(buildShopRow(tex, { gaps: [[-34, SHOPDEF.x1 - 0.2], [LAYOUT.hall.x2 + 0.2, 36]] }));
+    scene.add(buildStreetGround());
+    plaza.traverse((o) => {
+      // het lichte tegelplein en het gras eromheen horen niet bij een grachtenstraat
+      if (o.isMesh && !o.userData.water) o.visible = false;
+    });
   }
   // dag en nacht volgens de klok (ramen en lantaarns gaan 's avonds aan)
   const daySky = scene.background;
@@ -632,9 +637,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     const fi = (i) => vitrines[i];
     switch (g.t) {
       case 'selfServe': {
-        if (!player.stackCount) return toScreen(fi(0).scoopTop.clone().setY(2.0));
-        const c = sim.customers.find((q) => q.state === 'waiting' && player.stackHas(q.flavor));
-        return c ? toScreen(c.p.root.position.clone().setY(2.9)) : null;
+        // wijs naar een wachtende klant (daar tik je op), niet naar de vitrine
+        const c = sim.customers.find((q) => q.state === 'waiting' && !q.tapped);
+        return c ? toScreen(c.p.root.position.clone().setY(3.1)) : null;
       }
       case 'counters':
         return state.money >= (CONFIG.floor.counterCost[(state.counters ?? 3) - 1] ?? Infinity) * CONFIG.mult ? navTarget('Bouwen') : null;
@@ -647,7 +652,8 @@ export function createWorld(canvas, state, { audio, hud }) {
         const b = eco.buildDef(g.id);
         if (!b || !eco.buildAvailable(state, b)) return null;
         // tafels en vitrines: wijs naar de bouwknop
-        if (b.kind === 'table' || b.kind === 'flavor') return state.money >= b.cost - eco.buildPaid(state, b.id) ? navTarget('Bouwen') : null;
+        // alles koop je in de bouwwinkel: wijs naar de bouwknop als je het kunt betalen
+        return state.money >= b.cost - eco.buildPaid(state, b.id) ? navTarget('Bouwen') : null;
         const v = toScreen(new THREE.Vector3(b.pos[0], b.kind === 'flavor' ? 2.7 : 1.5, b.kind === 'flavor' ? -2.75 : b.pos[1]));
         return v.x > 0 && v.x < innerWidth && v.y > 0 && v.y < innerHeight ? v : null;
       }
@@ -706,7 +712,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t });
   // tafels die verplaatst zijn: binnen/buiten opnieuw bepalen; decor dat niet meer past gaat naar de opslag
   LAYOUT.tables.forEach((tb, i) => {
-    const inside = F.zoneFor(state, tb.pos.x, tb.pos.z) === 'in';
+    const inside = /^(in|shop)$/.test(F.zoneFor(state, tb.pos.x, tb.pos.z) || '');
     if (inside !== !!tb.inside) {
       tb.inside = inside;
       setModel(i);

@@ -104,7 +104,13 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
   promoWalk(5);
 
   function refreshMarketing() {
-    const built = eco.isBuilt(state, 'board');
+    // het stoepbord staat waar jij het neerzette (decor 'stoepbord')
+    const spot = (state.layout || []).find((p) => p.item === 'stoepbord');
+    if (spot) {
+      board.position.set(spot.x, 0, spot.z);
+      board.rotation.y = spot.rot || 0;
+    }
+    const built = eco.isBuilt(state, 'board') && !!spot;
     board.visible = built;
     board.userData.level?.(eco.mktLevel(state, 'board'));
     balloons.visible = eco.mktLevel(state, 'balloons') > 0;
@@ -123,6 +129,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
     }
   });
   bus.on('built', (id) => id === 'board' && (refreshMarketing(), bus.emit('marketing', 'board', 1)));
+  bus.on('layout', refreshMarketing);
   bus.on('campaign', (id) => {
     fx.confetti(new THREE.Vector3(0, 3, 12), 60);
     hud.toast(t('mkt.started.' + id));

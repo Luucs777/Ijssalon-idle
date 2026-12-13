@@ -2885,3 +2885,7 @@ body.mode-photo #hud { display: none; }
 .cr-item .cr-stars { font-size: 11px; display: block; text-align: center; }
 .cr-item > .cr-cone + .cr-stars { position: absolute; }
 .cr-item { position: relative; }
+
+/* wegwijzer: knop waar je moet tikken licht op */
+.guide { position: relative; animation: guidePulse 1s ease-in-out infinite; box-shadow: 0 0 0 4px #f2c14e, 0 0 18px 6px rgba(242, 193, 78, 0.6) !important; z-index: 2; }
+@keyframes guidePulse { 50% { box-shadow: 0 0 0 7px #f2c14e, 0 0 26px 10px rgba(242, 193, 78, 0.35); } }
