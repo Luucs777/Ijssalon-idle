@@ -13,6 +13,7 @@ import { createFeatures } from './ui/features.js';
 import { createNextStep } from './ui/nextstep.js';
 import { createSkill } from './ui/skill.js';
 import { createJobs } from './ui/jobs.js';
+import { createBuildShop } from './ui/buildshop.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
@@ -97,6 +98,7 @@ async function boot() {
   createEditorUi({ state, world, hud, audio, menus });
   createSkill({ state, hud, audio, world });
   createJobs({ state, hud, audio, menus });
+  createBuildShop({ state, world, hud, audio, menus });
   createSources({ state, hud, audio });
 
   // offline-opbrengst via de manager (A5)

@@ -64,7 +64,7 @@ export function createNextStep({ state, hud, audio, world }) {
           : b.kind === 'flavor'
             ? t('ns.flavor', { f: fname(b.flavor) })
             : t('ns.' + b.kind);
-      out.push({ key: 'build:' + b.id, kind: 'build', id: b.id, icon: 'build', title: t('ns.build', { what: buildName(b.id) }), benefit, cost: left, inside: b.pos[0] > 9 });
+      out.push({ key: 'build:' + b.id, kind: 'build', id: b.id, icon: 'build', title: t('ns.build', { what: buildName(b.id) }), benefit, cost: left, inside: b.pos[0] > 9, store: b.kind === 'table' ? 'table' : b.kind === 'flavor' ? 'vit' : null });
     }
     for (const id of eco.unlockedFlavors(state)) {
       if (eco.isMaxLevel(state, id)) continue;
@@ -163,6 +163,11 @@ export function createNextStep({ state, hud, audio, world }) {
   function perform(c) {
     switch (c.kind) {
       case 'build': {
+        // tafels en vitrines koop je in de bouwwinkel en zet je zelf neer
+        if (c.store) {
+          bus.emit('openBuildShop', c.store);
+          return false;
+        }
         const from = world.sim.owner.p.root.position.clone().setY(1.4);
         const ok = world.builds.tapPay(c.id, from) > 0;
         if (ok) bus.emit('openView', c.inside ? 'inside' : 'shop');

@@ -123,6 +123,10 @@ export function cleanLoc(d) {
   s.ratingParts = { speed: clamp(num(d.ratingParts?.speed) || 0.7, 0, 1), clean: clamp(d.ratingParts?.clean == null ? 1 : num(d.ratingParts.clean), 0, 1) };
   // inrichting
   s.layout = Array.isArray(d.layout) ? d.layout.filter((p) => p && typeof p.item === 'string').map((p, i) => ({ uid: num(p.uid) || i + 1, item: p.item, x: num(p.x), z: num(p.z), rot: num(p.rot) })) : [];
+  // vrije plattegrond (bestaande zaken houden hun drie toonbanken)
+  s.counters = d.counters == null ? 3 : clamp(Math.floor(num(d.counters)), 1, 3);
+  s.floorPos = {};
+  for (const k of ['cnt', 'vit']) if (Array.isArray(d.floorPos?.[k])) s.floorPos[k] = d.floorPos[k].map((v) => (Array.isArray(v) ? [num(v[0]), num(v[1]), num(v[2])] : null));
   s.tablePos = {};
   for (const [k, v] of Object.entries(obj(d.tablePos))) if (Array.isArray(v)) s.tablePos[k] = [num(v[0]), num(v[1])];
   s.slots = Array.isArray(d.slots) ? d.slots.slice(0, 3) : [];

@@ -6,11 +6,13 @@ import { bus } from '../bus.js';
 import * as D from '../game/decor.js';
 import { LAYOUT } from './layout.js';
 import { buildDecor3D } from './decorModels.js';
+import * as F from '../game/floor.js';
+import { CONFIG } from '../config.js';
 
 const SNAP = 0.25;
 const snap = (v) => Math.round(v / SNAP) * SNAP;
 
-export function createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, audio, toast, t }) {
+export function createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast, t }) {
   const meshes = new Map(); // uid -> group
   const root = new THREE.Group();
   scene.add(root);
@@ -45,7 +47,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   const lineMat = new THREE.LineBasicMaterial({ color: 0x2f2a26, transparent: true, opacity: 0.14 });
   function drawGrid() {
     grid.clear();
-    const zones = [...D.ZONES.out, ...(state.buildPaid?.hall && !state.construction?.hall ? D.ZONES.in : []), ...D.ZONES.tuin.filter((_, i) => state.expansion?.[i])];
+    const zones = [{ x1: -5.15, x2: 5.15, z1: -3.7, z2: 1.3 }, ...D.ZONES.out, ...(state.buildPaid?.hall && !state.construction?.hall ? D.ZONES.in : []), ...D.ZONES.tuin.filter((_, i) => state.expansion?.[i])];
     for (const z of zones) {
       const w = z.x2 - z.x1,
         d = z.z2 - z.z1;
@@ -90,16 +92,21 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   const listeners = new Set();
   const changed = () => listeners.forEach((f) => f());
 
-  const selPos = () => (sel.kind === 'decor' ? { x: sel.p.x, z: sel.p.z } : LAYOUT.tables[sel.i].pos);
-  const selItem = () => (sel.kind === 'decor' ? sel.p.item : 'table');
-  const selIgnore = () => (sel.kind === 'decor' ? sel.p : 'table' + sel.i);
+  // selectie: { kind: 'decor', p } | { kind: 'table' | 'cnt' | 'vit', i }
+  function selPos() {
+    if (sel.kind === 'decor') return { x: sel.p.x, z: sel.p.z, rot: sel.p.rot || 0 };
+    if (sel.kind === 'table') return { x: LAYOUT.tables[sel.i].pos.x, z: LAYOUT.tables[sel.i].pos.z, rot: 0 };
+    const [x, z, rot] = sel.kind === 'cnt' ? F.counterPos(state, sel.i) : F.vitrinePos(state, sel.i);
+    return { x, z, rot };
+  }
+  const selObj = () => (sel.kind === 'decor' ? { key: 'decor' + sel.p.uid, kind: 'decor', item: sel.p.item } : { key: sel.kind + sel.i, kind: sel.kind, i: sel.i });
   function showSel(x, z, ok = true) {
     if (!sel) {
       ring.visible = aura.visible = false;
       entryMarks.forEach((m) => (m.visible = false));
       return;
     }
-    const r = sel.kind === 'decor' ? D.decor(sel.p.item).r + 0.25 : 1.15;
+    const r = sel.kind === 'decor' ? D.decor(sel.p.item).r + 0.25 : F.SHAPES[sel.kind].ring;
     ring.scale.setScalar(r / 0.56);
     ring.position.set(x, 0.05, z);
     ringMat.color.set(ok ? 0x7fc29b : 0xd9705f);
@@ -114,7 +121,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   }
 
   function snapshot() {
-    undo.push({ layout: (state.layout || []).map((p) => ({ ...p })), tablePos: JSON.parse(JSON.stringify(state.tablePos || {})), inv: { ...(state.G.inventory || {}) } });
+    undo.push({ layout: (state.layout || []).map((p) => ({ ...p })), tablePos: JSON.parse(JSON.stringify(state.tablePos || {})), floorPos: JSON.parse(JSON.stringify(state.floorPos || {})), inv: { ...(state.G.inventory || {}) } });
     if (undo.length > 30) undo.shift();
   }
 
@@ -139,6 +146,14 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       const d = Math.hypot(tb.pos.x - pt.x, tb.pos.z - pt.z);
       if (d < 1.1 && d < bd) (best = { kind: 'table', i }), (bd = d);
     });
+    // toonbanken en vitrines: dichtstbijzijnde cirkel
+    for (const o of F.placedObjects(state)) {
+      if (o.kind !== 'cnt' && o.kind !== 'vit') continue;
+      for (const [cx, cz, r] of F.circlesOf(o)) {
+        const d = Math.hypot(cx - pt.x, cz - pt.z);
+        if (d < r + 0.3 && d < bd) (best = { kind: o.kind, i: o.i }), (bd = d);
+      }
+    }
     return best;
   }
   const handler = {
@@ -157,9 +172,13 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
         toast(t('edit.tableBusy'));
         return;
       }
+      if (hit.kind === 'cnt' && sim.customerAt(hit.i)) {
+        toast(t('edit.counterBusy'));
+        return;
+      }
       sel = hit;
       const p = selPos();
-      drag = { sx: p.x, sz: p.z, ox: pt.x - p.x, oz: pt.z - p.z, moved: false, ok: true };
+      drag = { sx: p.x, sz: p.z, rot: p.rot, ox: pt.x - p.x, oz: pt.z - p.z, moved: false, ok: true };
       audio.play('tap');
       showSel(p.x, p.z);
       changed();
@@ -173,8 +192,10 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       drag.moved = true;
       drag.x = x;
       drag.z = z;
-      drag.ok = D.canPlace(state, selItem(), x, z, selIgnore());
-      setObjPos(x, z);
+      const res = F.checkPlace(state, selObj(), x, z, drag.rot);
+      drag.ok = res.ok;
+      drag.why = res.why;
+      setObjPos(x, z, drag.rot);
       showSel(x, z, drag.ok);
     },
     up() {
@@ -185,36 +206,55 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
           // terugzetten om de snapshot te laten kloppen, dan definitief verplaatsen
           commitPos(drag.x, drag.z);
           audio.play('pop');
+          plop(drag.x, drag.z);
         } else {
-          setObjPos(drag.sx, drag.sz);
+          setObjPos(drag.sx, drag.sz, drag.rot);
           showSel(drag.sx, drag.sz);
           audio.play('nope');
+          if (drag.why === 'blocks') toast(t('edit.blocks'));
         }
       }
       drag = null;
       changed();
     },
   };
-  function setObjPos(x, z) {
+  function setObjPos(x, z, rot = 0) {
     if (sel.kind === 'decor') meshes.get(sel.p.uid)?.position.set(x, 0, z);
+    else if (sel.kind === 'cnt') {
+      counters[sel.i].position.set(x, 0, z);
+      counters[sel.i].rotation.y = rot;
+    } else if (sel.kind === 'vit') vitrines[sel.i].moveTo(x, z, rot);
     else {
       tables[sel.i].position.set(x, 0, z);
       messes[sel.i].position.set(x, 0, z);
     }
   }
-  function commitPos(x, z) {
+  function commitPos(x, z, rot = drag?.rot ?? selPos().rot) {
     if (sel.kind === 'decor') {
       sel.p.x = x;
       sel.p.z = z;
       meshes.get(sel.p.uid)?.position.set(x, 0, z);
+    } else if (sel.kind === 'cnt') {
+      F.setCounter(state, sel.i, x, z, rot);
+    } else if (sel.kind === 'vit') {
+      F.setVitrine(state, sel.i, x, z, rot);
     } else {
       D.moveTable(sel.i, x, z);
+      LAYOUT.tables[sel.i].inside = F.zoneFor(state, x, z) === 'in';
       state.tablePos = state.tablePos || {};
       state.tablePos[sel.i] = [x, z];
       setObjPos(x, z);
+      F.markDirty();
     }
     D.touch(state);
     showSel(x, z);
+  }
+
+  // neerzetten: kort indeuken en een stofwolkje
+  function plop(x, z) {
+    fx?.dust(new THREE.Vector3(x, 0, z));
+    const g = sel.kind === 'decor' ? meshes.get(sel.p.uid) : sel.kind === 'cnt' ? counters[sel.i] : sel.kind === 'vit' ? vitrines[sel.i].group : tables[sel.i];
+    if (g) gsap.fromTo(g.scale, { x: 1.12, y: 0.82, z: 1.12 }, { x: 1, y: 1, z: 1, duration: 0.45, ease: 'elastic.out(1,0.4)' });
   }
 
   /* ---- publieke acties ---- */
@@ -250,6 +290,21 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       changed();
     },
     rotate() {
+      if (sel && (sel.kind === 'cnt' || sel.kind === 'vit')) {
+        const p = selPos();
+        const rot = (p.rot + Math.PI / 2) % (Math.PI * 2);
+        const res = F.checkPlace(state, selObj(), p.x, p.z, rot);
+        if (!res.ok) {
+          audio.play('nope');
+          toast(t(res.why === 'blocks' ? 'edit.blocks' : 'edit.noRotate'));
+          return;
+        }
+        snapshot();
+        commitPos(p.x, p.z, rot);
+        audio.play('tap');
+        changed();
+        return;
+      }
       if (sel?.kind !== 'decor') return;
       snapshot();
       sel.p.rot = ((sel.p.rot || 0) + Math.PI / 2) % (Math.PI * 2);
@@ -277,7 +332,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
         for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
           const x = snap(center.x + Math.cos(a) * r),
             z = snap(center.z + Math.sin(a) * r);
-          if (!D.canPlace(state, id, x, z)) continue;
+          if (!F.checkPlace(state, { key: 'new', kind: 'decor', item: id }, x, z).ok) continue;
           snapshot();
           const p = D.placeDecor(state, id, x, z);
           if (!p) return false;
@@ -302,6 +357,9 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       state.tablePos = u.tablePos;
       for (const i of Object.keys(old)) if (!u.tablePos[i]) D.moveTable(+i, ...D.DEFAULT_TABLE_POS[i]);
       for (const [i, xz] of Object.entries(state.tablePos)) D.moveTable(+i, xz[0], xz[1]);
+      state.floorPos = u.floorPos;
+      F.markDirty();
+      bus.emit('floor');
       sel = null;
       showSel();
       rebuild();
@@ -325,6 +383,16 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     },
     rebuild,
     redrawGrid: () => active && drawGrid(),
+    /** Een (net gekocht) object selecteren, zodat je het meteen kunt slepen. */
+    select(kind, i) {
+      if (!active) api.enter();
+      sel = { kind, i };
+      const p = selPos();
+      showSel(p.x, p.z);
+      plop(p.x, p.z);
+      audio.play('pop');
+      changed();
+    },
   };
   bus.on('built', () => api.redrawGrid());
   return api;

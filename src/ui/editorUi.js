@@ -4,6 +4,7 @@ import { bus } from '../bus.js';
 import { t, money } from '../i18n.js';
 import * as D from '../game/decor.js';
 import { ICON } from './hud.js';
+import { CONFIG } from '../config.js';
 
 const CAT_ICON = {
   plant: `<svg viewBox="0 0 40 40"><path d="M14 26h12l-2 10h-8z" fill="#C4705A"/><circle cx="20" cy="18" r="9" fill="#6F9A6A"/></svg>`,
@@ -113,6 +114,12 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
     const s = ed.selection;
     selBar.hidden = !ed.active || !s;
     if (!s) return;
+    if (s.kind === 'cnt' || s.kind === 'vit') {
+      const name = s.kind === 'cnt' ? t('obj.cnt', { n: s.i + 1 }) : t('obj.vit', { f: t('flavor.' + CONFIG.flavors[s.i].id) });
+      selBar.innerHTML = `<span class="es-txt"><b>${name}</b><small>${t('obj.' + s.kind + '.hint')}</small></span><button class="et-btn" data-sel="rot">${t('edit.rotate')}</button>`;
+      selBar.querySelector('[data-sel="rot"]').onclick = () => ed.rotate();
+      return;
+    }
     if (s.kind === 'table') {
       selBar.innerHTML = `<span class="es-txt"><b>${t('edit.table')}</b><small>${t('edit.tableHint')}</small></span>`;
       return;

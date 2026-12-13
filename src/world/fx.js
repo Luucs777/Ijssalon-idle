@@ -44,6 +44,15 @@ export function createFx(scene, overlay) {
       for (let i = 0; i < n; i++)
         spawn(coinGeo, coinMat, pos, new THREE.Vector3(rand(-1.2, 1.2), rand(2.5, 4), rand(-0.4, 1.2)), { life: rand(0.7, 1.0), floor: pos.y, spin: 10 });
     },
+    /** stofwolkje bij het neerzetten van een object */
+    dust(pos, n = 14) {
+      const dustMat = toon(0xe9dcc7, { outline: false });
+      const geo = new THREE.SphereGeometry(0.12, 8, 6);
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        spawn(geo, dustMat, pos.clone().setY(0.15), new THREE.Vector3(Math.cos(a) * rand(1.4, 2.2), rand(0.6, 1.2), Math.sin(a) * rand(1.4, 2.2)), { life: rand(0.35, 0.55), g: 0.3, floor: 0.05, spin: 2 });
+      }
+    },
     confetti(pos, n = 40) {
       for (let i = 0; i < n; i++)
         spawn(confettiGeo, toon(pick(SPRINKLES), { outline: false }), pos, new THREE.Vector3(rand(-2.5, 2.5), rand(3, 6), rand(-2, 2.5)), {

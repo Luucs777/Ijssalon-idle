@@ -59,7 +59,11 @@ function shopLeg(from, to) {
     b = V(side * 5.35, 0.35);
   return fin ? [a, b] : [b, a];
 }
+// vrije plattegrond: de wereld zet hier de rooster-router (A*) in
+let router = null;
+export const setRouter = (f) => (router = f);
 export function route(from, to) {
+  if (router) return router(from, to);
   const H = LAYOUT.hall;
   const fh = inHall(from),
     th = inHall(to);
@@ -103,7 +107,7 @@ const HALL_VIEW = [new THREE.Vector3(9.2, 0, -4.6), new THREE.Vector3(21.2, 0, -
 // vaste schermen: de zaak met terras, en de straat ervoor
 export const VIEWS = {
   shop: { points: VIEW_POINTS, center: VIEW_CENTER },
-  editShop: { points: [new THREE.Vector3(-8.4, 0, 1.2), new THREE.Vector3(8.4, 0, 1.2), new THREE.Vector3(-8.4, 0, 11), new THREE.Vector3(8.4, 0, 11)], center: new THREE.Vector3(0, 0, 6), elev: () => 62 },
+  editShop: { points: [new THREE.Vector3(-8.4, 0, -3.8), new THREE.Vector3(8.4, 0, -3.8), new THREE.Vector3(-8.4, 0, 11), new THREE.Vector3(8.4, 0, 11)], center: new THREE.Vector3(0, 0, 3.6), elev: () => 62 },
   editInside: { points: [new THREE.Vector3(9.4, 0, -4), new THREE.Vector3(21, 0, -4), new THREE.Vector3(9.4, 0, 11.8), new THREE.Vector3(21, 0, 11.8)], center: new THREE.Vector3(15, 0, 3.5), elev: () => 66 },
   inside: {
     points: HALL_VIEW,

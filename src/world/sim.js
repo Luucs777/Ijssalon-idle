@@ -7,6 +7,7 @@ import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
 import { orderBubbleTexture, menuBubbleTexture, spriteFrom } from './sprites.js';
 import { makeMenuItem } from './hall.js';
 import { decorEffects } from '../game/decor.js';
+import { counterCount } from '../game/floor.js';
 import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { equipped } from '../game/cosmetics.js';
@@ -557,7 +558,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (opts.extra?.hat) p.addHat?.(opts.extra.hat);
     p.hit.userData.tap = { type: 'customer', c };
     customers.push(c);
-    p.setPath([LAYOUT.entry[side], LAYOUT.queue[q]], () => arriveQueue(c));
+    p.setPath([LAYOUT.entry[side], ...route(LAYOUT.entry[side], LAYOUT.queue[q])], () => arriveQueue(c));
     hooks.decorate?.(c);
     return c;
   }
@@ -571,7 +572,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const head = customers.find((c) => c.qi === 0 && c.state === 'queue');
     if (!head) return;
     const free = [];
-    spots.forEach((x, i) => !x && free.push(i));
+    spots.forEach((x, i) => !x && i < counterCount(state) && free.push(i));
     if (!free.length) return;
     const s = free[Math.floor(Math.random() * free.length)];
     spots[s] = head;
@@ -579,7 +580,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     head.spot = s;
     head.qi = -1;
     head.p.lookAt = null;
-    head.p.setPath([LAYOUT.spots[s].stand], () => arriveSpot(head));
+    head.p.setPath(route(head.p.root.position, LAYOUT.spots[s].stand), () => arriveSpot(head));
     for (const c of inQueue()) {
       c.qi--;
       const target = LAYOUT.queue[c.qi];
@@ -639,7 +640,9 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const x = c.p.root.position.x;
     const side = x < -0.1 ? 0 : x > 0.1 ? 1 : Math.random() < 0.5 ? 0 : 1;
     c.side = side;
-    const step = new THREE.Vector3(spot === 1 ? (side ? 1.4 : -1.4) : x, 0, 1.55);
+    const sp = LAYOUT.spots[spot];
+    const rr = sp?.rot || 0;
+    const step = sp ? sp.stand.clone().add(new THREE.Vector3(Math.sin(rr) * 0.9 + (side ? 0.6 : -0.6) * Math.cos(rr), 0, Math.cos(rr) * 0.9)) : c.p.root.position.clone();
     let seat = null;
     const weather = hooks.weather();
     const sitChance = CONFIG.customers.sitChance + (weather === 'rain' && eco.isBuilt(state, 'hall') ? 0.2 : 0) + (eco.onMenu(state).length ? 0.1 : 0);
@@ -681,7 +684,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         maybeOrderMenu(c);
       });
     } else {
-      c.p.setPath([step, LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
+      c.p.setPath([step, ...route(step, LAYOUT.exitVia[side]), LAYOUT.exit[side]], () => despawn(c));
     }
     bus.emit('customerLeft', c);
   }
@@ -837,9 +840,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     }
     const side = c.seat.p.x < 0 ? 0 : 1;
     if (LAYOUT.tables[ti].inside) {
-      const out = new THREE.Vector3(c.seat.p.x, 0, c.seat.p.z + 0.9);
-      c.p.setPath([out, ...route(out, LAYOUT.exitVia[1]), LAYOUT.exit[1]], () => despawn(c));
-    } else c.p.setPath([new THREE.Vector3(c.seat.p.x, 0, c.seat.p.z + 1.3), new THREE.Vector3(side ? 2.7 : -2.7, 0, 7.2), LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
+      c.p.setPath([...route(c.p.root.position, LAYOUT.exitVia[1]), LAYOUT.exit[1]], () => despawn(c));
+    } else c.p.setPath([...route(c.p.root.position, LAYOUT.exitVia[side]), LAYOUT.exit[side]], () => despawn(c));
   }
 
   function despawn(c) {

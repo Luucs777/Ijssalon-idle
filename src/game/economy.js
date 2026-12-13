@@ -23,6 +23,8 @@ export function createLocState() {
     construction: {}, // id -> klaar-tijdstip (ms)
     layout: [], // geplaatst decor: { uid, item, x, z, rot }
     tablePos: {}, // verplaatste tafels: index -> [x, z]
+    counters: 1, // aantal toonbanken (klantplekken); nieuwe zaken beginnen kaal met één
+    floorPos: { cnt: [[0, -0.5, 0]], vit: [[0, -2.95, 0]] }, // vrije plattegrond: start met één toonbank en één vitrine in het midden
     slots: [], // opgeslagen inrichtingen
     expansion: [], // gekochte terrasvakken (tuinterras)
     long: {}, // lange klussen: id -> { lvl, until }

@@ -7,13 +7,14 @@ import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { money, t } from '../i18n.js';
 import { PAL, OUTLINE_RGB, toon as toonMat } from './materials.js';
-import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox } from './builders.js';
+import { buildPlaza, buildShop, buildVitrine, buildBolle, buildTerraceTable, buildHut, buildTableMess, hitbox, buildCounterPiece } from './builders.js';
+import * as F from '../game/floor.js';
 import { upArrowTexture, spriteFrom } from './sprites.js';
 import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
 import { equipped } from '../game/cosmetics.js';
 import { toppings } from '../game/meta.js';
-import { VIEWS, LAYOUT } from './layout.js';
+import { VIEWS, LAYOUT, setRouter } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
@@ -86,10 +87,25 @@ export function createWorld(canvas, state, { audio, hud }) {
   const pets = createPets(scene, CONFIG.loc?.theme);
   const shop = buildShop(equipped(state.G, 'awning')?.color);
   scene.add(shop.group);
+  // vrije plattegrond: posities toepassen en looproutes via het rooster
+  F.applyFloor(state);
+  setRouter((a, b) => F.findPath(state, a, b));
   const vitrines = CONFIG.flavors.map((f, i) => {
     const v = buildVitrine(i, f);
+    v.moveTo(...F.vitrinePos(state, i));
+    v.group.visible = !!state.flavors[f.id]?.unlocked;
     scene.add(v.group);
     return v;
+  });
+  // losse toonbankdelen (elk een klantplek met kassa)
+  const counters = LAYOUT.spots.map((_, i) => {
+    const g = buildCounterPiece(i);
+    const [x, z, rot] = F.counterPos(state, i);
+    g.position.set(x, 0, z);
+    g.rotation.y = rot;
+    g.visible = i < F.counterCount(state);
+    scene.add(g);
+    return g;
   });
   const bolle = buildBolle();
   bolle.group.position.copy(shop.signTop);
@@ -173,6 +189,23 @@ export function createWorld(canvas, state, { audio, hud }) {
   const fx = createFx(scene, overlay);
   const cash = createCashPiles(scene);
   state.counterCash.forEach((a, i) => cash.set(i, a));
+  cash.reposition();
+  // na verplaatsen of kopen: alles op de juiste plek zetten
+  function syncFloor() {
+    F.applyFloor(state);
+    counters.forEach((g, i) => {
+      const [x, z, rot] = F.counterPos(state, i);
+      g.position.set(x, 0, z);
+      g.rotation.y = rot;
+      g.visible = i < F.counterCount(state);
+    });
+    vitrines.forEach((v, i) => {
+      v.moveTo(...F.vitrinePos(state, i));
+      v.group.visible = !!state.flavors[CONFIG.flavors[i].id]?.unlocked;
+    });
+    cash.reposition();
+  }
+  bus.on('floor', syncFloor);
   const sim = createSim({ scene, overlay, state, fx, audio, vitrines });
   const builds = createBuilds({
     scene,
@@ -581,14 +614,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   }
 
   // inrichtmodus (decor, tafels verplaatsen)
-  const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, audio, toast: (m) => hud.toast(m), t });
+  const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t });
   /** Foto: één beeld renderen en als PNG teruggeven. */
   function snapshot() {
     renderer.render(scene, camera);
     return renderer.domElement.toDataURL('image/png');
   }
   const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
-  return { V3: THREE.Vector3, fxText, snapshot, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

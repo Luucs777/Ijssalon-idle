@@ -59,6 +59,10 @@ export function createCashPiles(scene) {
       });
       p.hit.visible = amount > 0; // alleen voor de duidelijkheid; raycast filtert op amount
     },
+    /** Na verplaatsen van een toonbank: stapeltjes meeverhuizen. */
+    reposition() {
+      piles.forEach((p, i) => p.g.position.copy(LAYOUT.spots[i].mat));
+    },
     worldPos(spot) {
       return piles[spot].g.position.clone().add(new THREE.Vector3(0, 0.25, 0));
     },

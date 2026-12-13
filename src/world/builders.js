@@ -300,44 +300,37 @@ export function buildShop(awningColor = PAL.aardbei) {
   for (const sx of [-1.6, 1.6]) sign.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.6, 6), toon(PAL.choc), sx, -0.85, 0));
   g.add(sign);
 
-  // toonbank
-  g.add(M(rbox(9.8, 0.98, 0.8, 0.1), toon(PAL.aardbei), 0, 0.49, COUNTER_Z));
-  g.add(M(rbox(10.1, 0.13, 1.0, 0.06), toon(PAL.vanille), 0, 1.03, COUNTER_Z));
-  g.add(M(rbox(9.82, 0.14, 0.82, 0.05), toon(PAL.white), 0, 0.1, COUNTER_Z));
-  // bolletjes-decor op de voorkant
-  const dotCols = [PAL.mint, PAL.vanille, PAL.mango];
-  for (let i = 0; i < 12; i++) {
-    const d = M(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 14), toon(dotCols[i % 3]), -4.4 + i * 0.8, 0.58, COUNTER_Z + 0.41, { cast: false });
-    d.rotation.x = Math.PI / 2;
-    g.add(d);
-  }
-  // matjes waar het geld komt
-  for (const s of LAYOUT.spots) {
-    g.add(M(rbox(0.62, 0.03, 0.5, 0.03), toon(PAL.white), s.mat.x, 1.1, s.mat.z, { cast: false }));
-  }
-  // kassa
-  const reg = new THREE.Group();
-  reg.position.set(4.45, 1.1, COUNTER_Z - 0.05);
-  reg.add(M(rbox(0.75, 0.36, 0.55, 0.08), toon(PAL.mango), 0, 0.18, 0));
-  reg.add(M(rbox(0.52, 0.32, 0.06, 0.04), toon(PAL.choc), 0, 0.52, -0.12));
-  reg.children[1].rotation.x = -0.35;
-  reg.add(M(rbox(0.6, 0.06, 0.3, 0.03), toon(PAL.white), 0, 0.38, 0.08));
-  g.add(reg);
-  // servetten- en hoorntjeshouder
-  const holder = new THREE.Group();
-  holder.position.set(-4.4, 1.1, COUNTER_Z);
-  holder.add(M(new THREE.CylinderGeometry(0.22, 0.2, 0.32, 12), toon(PAL.mint), 0, 0.16, 0));
-  for (let i = 0; i < 4; i++) {
-    const c = M(new THREE.ConeGeometry(0.08, 0.32, 8), toon(PAL.wafel), -0.08 + (i % 2) * 0.16, 0.42 + Math.floor(i / 2) * 0.04, -0.06 + Math.floor(i / 2) * 0.12);
-    c.rotation.x = Math.PI;
-    holder.add(c);
-  }
-  g.add(holder);
-
   return { group: g, signTop: new THREE.Vector3(0, 5.2, -3.85) };
 }
 
 /* ---------------- Vitrine ---------------- */
+
+/* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */
+export function buildCounterPiece(i) {
+  const g = new THREE.Group();
+  const W = 2.9;
+  g.add(M(rbox(W, 0.98, 0.8, 0.1), toon(PAL.aardbei), 0, 0.49, 0));
+  g.add(M(rbox(W + 0.1, 0.13, 1.0, 0.06), toon(PAL.vanille), 0, 1.03, 0));
+  g.add(M(rbox(W - 0.02, 0.14, 0.82, 0.05), toon(PAL.white), 0, 0.1, 0));
+  const dotCols = [PAL.mint, PAL.vanille, PAL.mango];
+  for (let k = 0; k < 4; k++) {
+    const d = M(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 14), toon(dotCols[(k + i) % 3]), -1.2 + k * 0.8, 0.58, 0.41, { cast: false });
+    d.rotation.x = Math.PI / 2;
+    g.add(d);
+  }
+  g.add(M(rbox(0.62, 0.03, 0.5, 0.03), toon(PAL.white), 0.62, 1.1, 0.08, { cast: false }));
+  const reg = new THREE.Group();
+  reg.position.set(-0.9, 1.1, -0.05);
+  reg.add(M(rbox(0.6, 0.3, 0.45, 0.07), toon(PAL.mango), 0, 0.15, 0));
+  const scr = M(rbox(0.42, 0.26, 0.05, 0.03), toon(PAL.choc), 0, 0.43, -0.1);
+  scr.rotation.x = -0.35;
+  reg.add(scr);
+  g.add(reg);
+  const hit = hitbox(W, 1.4, 1.0, { type: 'counter', index: i });
+  hit.position.y = 0.7;
+  g.add(hit);
+  return g;
+}
 
 export function buildVitrine(index, flavor) {
   const g = new THREE.Group();
@@ -504,17 +497,19 @@ export function buildVitrine(index, flavor) {
     goldShell.visible = level >= 100;
   }
 
+  const front = (d) => new THREE.Vector3(g.position.x + Math.sin(g.rotation.y) * d, 0, g.position.z + Math.cos(g.rotation.y) * d);
   function makeBadge(level) {
     const sp = spriteFrom(pillTexture(String(level), { icon: 'star' }), 0.42);
-    sp.position.set(VITRINE_X[index], 2.55, VITRINE_Z + 0.6);
+    sp.position.copy(front(0.6)).setY(2.55);
     return sp;
   }
 
   function makeTag(cost, moneyText) {
     const sp = spriteFrom(pillTexture(moneyText(cost), { icon: 'lock', bg: '#FFC857' }), 0.5);
-    sp.position.set(VITRINE_X[index], 2.4, VITRINE_Z + 0.7);
+    sp.position.copy(front(0.7)).setY(2.4);
     return sp;
   }
+  const scoopTop = new THREE.Vector3(VITRINE_X[index], 1.45, VITRINE_Z + 0.1);
 
   return {
     group: g,
@@ -522,7 +517,15 @@ export function buildVitrine(index, flavor) {
     hit,
     index,
     flavor,
-    scoopTop: new THREE.Vector3(VITRINE_X[index], 1.45, VITRINE_Z + 0.1),
+    scoopTop,
+    /** Vitrine verplaatsen (vrije plattegrond). */
+    moveTo(x, z, rot = 0) {
+      g.position.set(x, 0, z);
+      g.rotation.y = rot;
+      scoopTop.copy(front(0.1)).setY(1.45);
+      if (badge) badge.position.copy(front(0.6)).setY(2.55);
+      if (tag) tag.position.copy(front(0.7)).setY(2.4);
+    },
     setLevel,
     setToppings,
     setLocked(locked) {

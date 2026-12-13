@@ -18,7 +18,8 @@ export function createBuilds({ scene, overlay, state, fx, audio, ghosts = {} }) 
   const baseMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false });
   baseMat.userData.outlineParameters = { visible: false };
 
-  const spots = CONFIG.builds.map((def) => {
+  // tafels en vitrines koop je in de bouwwinkel en zet je zelf neer
+  const spots = CONFIG.builds.filter((def) => def.kind !== 'table' && def.kind !== 'flavor').map((def) => {
     const [w, d] = def.size;
     const g = new THREE.Group();
     g.position.set(def.pos[0], 0.03, def.pos[1]);
