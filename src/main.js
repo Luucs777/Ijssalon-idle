@@ -11,6 +11,7 @@ import { createMenus } from './ui/menus.js';
 import { createScreens } from './ui/screens.js';
 import { createFeatures } from './ui/features.js';
 import { createNextStep } from './ui/nextstep.js';
+import { createSkill } from './ui/skill.js';
 import { createEditorUi } from './ui/editorUi.js';
 import * as store from './game/store.js';
 import * as meta from './game/meta.js';
@@ -91,6 +92,7 @@ async function boot() {
   store.hookPassXp(root.G);
   createNextStep({ state, hud, audio, world });
   createEditorUi({ state, world, hud, audio, menus });
+  createSkill({ state, hud, audio, world });
 
   // offline-opbrengst via de manager (A5)
   // terug na een reis: tellen vanaf het moment dat je wegging

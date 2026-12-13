@@ -152,6 +152,8 @@ export const CONFIG = {
 
   // Snel achter elkaar helpen bouwt een combo op: elke stap +10% (max ×2)
   combo: { window: 5, step: 0.1, max: 10 },
+  // perfecte bol (vaardigheidstik) en wekelijkse recensent
+  skill: { zone: 0.2, speed: 0.75, timeout: 2.4, streakForSprinkle: 5, reviewSprinkles: 2 },
 };
 
 // Sjabloon bouwplekken (posities gelden voor elke locatie)

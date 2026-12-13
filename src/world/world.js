@@ -556,7 +556,8 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   // inrichtmodus (decor, tafels verplaatsen)
   const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, audio, toast: (m) => hud.toast(m), t });
-  return { V3: THREE.Vector3, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
+  return { V3: THREE.Vector3, fxText, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

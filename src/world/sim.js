@@ -877,11 +877,13 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (c.ready && !owner.task) {
       owner.queue = owner.queue.filter((q) => q !== c);
       c.tapped = true;
+      bus.emit('skillTap', c);
       owner.boostUntil = time + CONFIG.tap.boostSeconds;
       startDeliverReady(owner, c);
       return 'ok';
     }
     c.tapped = true;
+    bus.emit('skillTap', c);
     owner.boostUntil = time + CONFIG.tap.boostSeconds;
     fx.floatText(owner.p.root.position.clone().setY(2.4), t('fx.haste'), '#FF8FB1', 0.4);
     if (!owner.task) nextTask(owner);

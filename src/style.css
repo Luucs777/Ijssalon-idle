@@ -2693,3 +2693,28 @@ body::after {
   opacity: 0.8;
   line-height: 1.25;
 }
+
+/* perfecte bol */
+#skilltap {
+  position: absolute;
+  left: 50%;
+  top: 52%;
+  transform: translateX(-50%);
+  width: min(280px, 78vw);
+  padding: 10px 14px 14px;
+  border-radius: 18px;
+  background: rgba(47, 42, 38, 0.82);
+  color: #fff;
+  text-align: center;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 30;
+}
+#skilltap small { display: block; font-size: 12px; opacity: 0.85; margin-bottom: 8px; }
+.sk-bar { position: relative; height: 16px; border-radius: 8px; background: rgba(255, 255, 255, 0.18); }
+.sk-zone { position: absolute; top: 0; bottom: 0; border-radius: 8px; background: #e0b862; }
+.sk-mark { position: absolute; top: -5px; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: #f7e6d0; border: 3px solid #2f2a26; }
+.review .rv-stars { font-size: 34px; letter-spacing: 4px; color: #d9cfc4; margin: 6px 0; }
+.review .rv-stars .on { color: #e0a93b; }
+.review .rv-stars .half { background: linear-gradient(90deg, #e0a93b 50%, #d9cfc4 50%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.review .rv-q { font-style: italic; }
