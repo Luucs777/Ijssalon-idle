@@ -18,7 +18,8 @@ import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
-import { buildHall, buildLot, buildIndoorTable } from './hall.js';
+import { buildHall, buildLot, buildIndoorTable, buildTuin } from './hall.js';
+import { ZONES } from '../game/decor.js';
 import { createOddities } from './oddities.js';
 import { createConstruction } from './construction.js';
 import { rankOf } from '../game/meta.js';
@@ -114,6 +115,15 @@ export function createWorld(canvas, state, { audio, hud }) {
   hall.visible = eco.isBuilt(state, 'hall');
   hall.userData.grand.visible = eco.isBuilt(state, 'grandcafe');
   scene.add(hall);
+  const tuin = buildTuin(ZONES.tuin);
+  const refreshTuin = () => tuin.userData.update(state.expansion || [], eco.isBuilt(state, 'hall'));
+  refreshTuin();
+  scene.add(tuin);
+  bus.on('expansion', () => {
+    refreshTuin();
+    editor?.redrawGrid();
+  });
+  bus.on('built', refreshTuin);
   const lot = buildLot();
   lot.visible = !hall.visible;
   scene.add(lot);
@@ -572,8 +582,13 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   // inrichtmodus (decor, tafels verplaatsen)
   const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, audio, toast: (m) => hud.toast(m), t });
+  /** Foto: één beeld renderen en als PNG teruggeven. */
+  function snapshot() {
+    renderer.render(scene, camera);
+    return renderer.domElement.toDataURL('image/png');
+  }
   const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
-  return { V3: THREE.Vector3, fxText, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { V3: THREE.Vector3, fxText, snapshot, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

@@ -109,6 +109,25 @@ export function decorEffects(state) {
   cache = { rev, state, v };
   return v;
 }
+/* ---------------- tuinterras: extra ruimte kopen ---------------- */
+export const EXPANSION_COST = [2500, 8000, 22000];
+export const expansionCount = (state) => (state.expansion || []).filter(Boolean).length;
+export const expansionCost = (state) => {
+  const i = expansionCount(state);
+  return i < EXPANSION_COST.length ? Math.round(EXPANSION_COST[i] * CONFIG.mult) : null;
+};
+export const canExpand = (state) => isHall(state);
+export function buyExpansion(state) {
+  const c = expansionCost(state);
+  if (c == null || !canExpand(state) || state.money < c) return false;
+  state.money -= c;
+  bus.emit('money', state.money, -c, 'expansion');
+  state.expansion = state.expansion || [];
+  state.expansion[expansionCount(state)] = true;
+  bus.emit('expansion', expansionCount(state));
+  touch(state);
+  return true;
+}
 export const SFEER_LEVELS = [0, 10, 30, 60, 100, 160];
 export const sfeerLevel = (n) => SFEER_LEVELS.filter((x) => n >= x).length - 1;
 

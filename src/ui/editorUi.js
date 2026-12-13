@@ -12,8 +12,10 @@ const CAT_ICON = {
   zit: `<svg viewBox="0 0 40 40"><rect x="7" y="18" width="26" height="5" rx="2" fill="#B08A5C"/><rect x="7" y="11" width="26" height="5" rx="2" fill="#B08A5C"/><path d="M10 23v9M30 23v9" stroke="#3A2E28" stroke-width="2.5"/></svg>`,
   deco: `<svg viewBox="0 0 40 40"><ellipse cx="20" cy="30" rx="14" ry="5" fill="#E9E2D6"/><path d="M20 8v18" stroke="#8FBFCF" stroke-width="5" stroke-linecap="round"/></svg>`,
   muziek: `<svg viewBox="0 0 40 40"><path d="M16 28V10l14-3v18" stroke="#3A2E28" stroke-width="2.5" fill="none"/><circle cx="13" cy="28" r="4" fill="#3A2E28"/><circle cx="27" cy="25" r="4" fill="#3A2E28"/></svg>`,
+  ruimte: `<svg viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="20" rx="2" fill="#C99D6E"/><path d="M13 10v20M20 10v20M27 10v20" stroke="#A87D52" stroke-width="1.5"/><path d="M30 4v10M25 9h10" stroke="#2F9E7C" stroke-width="3" stroke-linecap="round"/></svg>`,
   sets: `<svg viewBox="0 0 40 40"><rect x="6" y="6" width="12" height="12" rx="2" fill="#C4705A"/><rect x="22" y="6" width="12" height="12" rx="2" fill="#7F9F8C"/><rect x="6" y="22" width="12" height="12" rx="2" fill="#D6A548"/><rect x="22" y="22" width="12" height="12" rx="2" fill="#9B8AA8"/></svg>`,
 };
+const CAMERA = `<svg viewBox="0 0 40 40" aria-hidden="true" width="22" height="22"><rect x="5" y="12" width="30" height="21" rx="4" fill="#F5EEE3" stroke="#2F2A26" stroke-width="3"/><path d="M14 12l3-5h6l3 5" fill="#F5EEE3" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="22" r="6" fill="#8FB5A6" stroke="#2F2A26" stroke-width="3"/></svg>`;
 const PENCIL = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 32l3-9 16-16 6 6-16 16z" fill="#D6A548" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 32l3-9 6 6z" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
 
 export function createEditorUi({ state, world, hud, audio, menus }) {
@@ -40,11 +42,13 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
   function renderTop() {
     top.innerHTML = `<button class="et-btn" data-et="undo">${t('edit.undo')}</button>
       <div class="et-mid"><b>${t('edit.title')}</b><span class="et-sfeer">${sfeerText()}</span></div>
+      <button class="et-btn" data-et="photo" aria-label="${t('photo.title')}">${CAMERA}</button>
       <button class="et-btn" data-et="slots">${t('edit.layouts')}</button>
       <button class="et-btn done" data-et="done">${t('edit.done')}</button>`;
     top.querySelector('[data-et="undo"]').onclick = () => ed.undo() || hud.toast(t('edit.nothingUndo'));
     top.querySelector('[data-et="done"]').onclick = () => ed.exit();
     top.querySelector('[data-et="slots"]').onclick = openSlots;
+    top.querySelector('[data-et="photo"]').onclick = openPhoto;
   }
   function card(d) {
     const have = state.G.inventory?.[d.id] || 0;
@@ -57,7 +61,7 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       <span class="ec-price">${label}</span></button>`;
   }
   function renderTray() {
-    const cats = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'sets'];
+    const cats = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'sets', 'ruimte'];
     const chips = cats.map((c) => `<button class="ecat ${c === cat ? 'on' : ''}" data-cat="${c}">${CAT_ICON[c]}<span>${t('cat.' + c)}</span></button>`).join('');
     let body;
     if (cat === 'sets') {
@@ -68,8 +72,24 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
           return `<div class="eset"><b>${t('set.' + k)}</b><small>${have}/${list.length} · ${t('set.bonus')}</small><span class="eset-bar"><i style="width:${(have / list.length) * 100}%"></i></span></div>`;
         })
         .join('');
+    } else if (cat === 'ruimte') {
+      const n = D.expansionCount(state);
+      const c = D.expansionCost(state);
+      body = `<div class="eset wide"><b>${t('exp.title', { n: Math.min(n + 1, 3) })}</b><small>${!D.canExpand(state) ? t('exp.needHall') : c == null ? t('exp.all') : t('exp.sub', { n, max: 3 })}</small>
+        ${D.canExpand(state) && c != null ? `<button class="row-buy ${state.money >= c ? 'can' : ''}" data-exp>${money(c)}</button>` : ''}</div>`;
     } else body = D.DECOR.filter((d) => d.cat === cat && (!d.limited || (state.G.inventory?.[d.id] || 0) > 0 || isSeason(d))).map(card).join('');
     tray.innerHTML = `<div class="ecats">${chips}</div><div class="eitems">${body}</div><p class="ehint">${t('edit.hint')}</p>`;
+    tray.querySelector('[data-exp]')?.addEventListener('click', () => {
+      if (D.buyExpansion(state)) {
+        audio.play('upgrade');
+        hud.toast(t('exp.done'));
+        ed.focusInside?.();
+      } else {
+        audio.play('nope');
+        hud.toast(t('toast.notEnough'));
+      }
+      renderTray();
+    });
     tray.querySelectorAll('[data-cat]').forEach((b) => (b.onclick = () => ((cat = b.dataset.cat), audio.play('tap'), renderTray())));
     tray.querySelectorAll('[data-item]').forEach(
       (b) =>
@@ -102,6 +122,39 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       <button class="et-btn" data-sel="rot">${t('edit.rotate')}</button><button class="et-btn" data-sel="store">${t('edit.store')}</button>`;
     selBar.querySelector('[data-sel="rot"]').onclick = () => ed.rotate();
     selBar.querySelector('[data-sel="store"]').onclick = () => (ed.store(), renderTray());
+  }
+  /* ---- foto-modus: knoppen weg, mooi plaatje opslaan ---- */
+  function openPhoto() {
+    ed.exit();
+    const ov = document.createElement('div');
+    ov.className = 'photo-ov';
+    ov.innerHTML = `<button class="ph-close" aria-label="${t('photo.close')}">✕</button><span class="ph-frame"></span><button class="ph-shot" aria-label="${t('photo.shoot')}"></button><small>${t('photo.hint')}</small>`;
+    document.body.appendChild(ov);
+    document.body.classList.add('mode-photo');
+    const close = () => {
+      ov.remove();
+      document.body.classList.remove('mode-photo');
+    };
+    ov.querySelector('.ph-close').onclick = close;
+    ov.querySelector('.ph-shot').onclick = () => {
+      const url = world.snapshot();
+      audio.play('pop');
+      const flash = document.createElement('div');
+      flash.className = 'ph-flash';
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 500);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `zoet-${new Date().toISOString().slice(0, 10)}.png`;
+      a.click();
+      // eerste foto van de dag: een kleine beloning
+      const day = new Date().toISOString().slice(0, 10);
+      if (state.G.photoDay !== day) {
+        state.G.photoDay = day;
+        state.G.sprinkles = (state.G.sprinkles || 0) + 2;
+        hud.toast(t('photo.reward'));
+      } else hud.toast(t('photo.saved'));
+    };
   }
   function openSlots() {
     hud.openSheet({

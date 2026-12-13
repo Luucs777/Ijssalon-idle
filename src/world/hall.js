@@ -198,3 +198,34 @@ export function makeMenuItem(id) {
   }
   return g;
 }
+
+/** Tuinterras naast de binnenzaal: houten vlonder per gekocht vak, en een bordje 'te koop' op het volgende. */
+export function buildTuin(zones) {
+  const g = new THREE.Group();
+  const deck = toon(0xc99d6e, { outline: false });
+  const plank = toon(0xa87d52, { outline: false });
+  const fence = toon(PAL.white);
+  const forSale = toon(0xe3cfa3, { outline: false });
+  g.userData.update = (bought, showNext) => {
+    while (g.children.length) g.remove(g.children[0]);
+    zones.forEach((z, i) => {
+      const w = z.x2 - z.x1, d = z.z2 - z.z1, cx = (z.x1 + z.x2) / 2, cz = (z.z1 + z.z2) / 2;
+      if (bought[i]) {
+        g.add(M(new THREE.BoxGeometry(w, 0.12, d), deck, cx, 0.06, cz, { cast: false }));
+        for (let x = z.x1 + 0.45; x < z.x2; x += 0.45) g.add(M(new THREE.BoxGeometry(0.025, 0.02, d - 0.05), plank, x, 0.125, cz, { cast: false }));
+        g.add(M(new THREE.BoxGeometry(w, 0.08, 0.06), fence, cx, 0.6, z.z2));
+        for (let x = z.x1; x <= z.x2 + 0.01; x += 0.7) g.add(M(new THREE.BoxGeometry(0.07, 0.7, 0.07), fence, x, 0.35, z.z2));
+      } else if (showNext && i === bought.filter(Boolean).length) {
+        g.add(M(new THREE.BoxGeometry(w, 0.03, d), forSale, cx, 0.015, cz, { cast: false }));
+        for (const [x, zz] of [[z.x1, z.z1], [z.x2, z.z1], [z.x1, z.z2], [z.x2, z.z2]]) g.add(M(new THREE.BoxGeometry(0.1, 0.5, 0.1), plank, x, 0.25, zz));
+        const post = M(new THREE.BoxGeometry(0.08, 1.1, 0.08), plank, cx, 0.55, cz);
+        g.add(post);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.82), new THREE.MeshBasicMaterial({ map: signTexture('Te koop', '#7F9F8C', '#FFFFFF'), transparent: true }));
+        sign.position.set(cx, 1.3, cz + 0.1);
+        sign.rotation.x = -0.75;
+        g.add(sign);
+      }
+    });
+  };
+  return g;
+}
