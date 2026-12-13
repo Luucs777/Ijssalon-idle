@@ -9,6 +9,7 @@ const FEATURES = {
   combo: { goal: 2 },
   edit: { goal: 2 },
   shop: { goal: 3 },
+  jobs: { goal: 7 },
   daily: { goal: 5 },
   rating: { goal: 6 },
   wardrobe: { goal: 9 },
@@ -74,6 +75,7 @@ export function createFeatures({ state, hud, audio, menus }) {
   const els = () => ({
     shop: menus.buttons.shop,
     edit: menus.buttons.edit,
+    jobs: menus.buttons.jobs,
     daily: menus.buttons.daily,
     wardrobe: menus.buttons.wardrobe,
     lab: menus.buttons.lab,

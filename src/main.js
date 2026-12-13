@@ -12,6 +12,8 @@ import { createScreens } from './ui/screens.js';
 import { createFeatures } from './ui/features.js';
 import { createNextStep } from './ui/nextstep.js';
 import { createSkill } from './ui/skill.js';
+import { createJobs } from './ui/jobs.js';
+import { tickLong } from './game/longjobs.js';
 import { createEditorUi } from './ui/editorUi.js';
 import * as store from './game/store.js';
 import * as meta from './game/meta.js';
@@ -93,12 +95,15 @@ async function boot() {
   createNextStep({ state, hud, audio, world });
   createEditorUi({ state, world, hud, audio, menus });
   createSkill({ state, hud, audio, world });
+  createJobs({ state, hud, audio, menus });
 
   // offline-opbrengst via de manager (A5)
   // terug na een reis: tellen vanaf het moment dat je wegging
   const awaySec = (Date.now() - (state.leftAt || root.savedAt || Date.now())) / 1000;
   state.leftAt = 0;
   const off = eco.offlineEarnings(state, awaySec);
+  off.done = tickLong(state);
+  if (off.amount <= 0 && off.done.length) setTimeout(() => hud.toast(t('job.doneAway', { n: off.done.length })), 900);
   if (off.amount > 0) setTimeout(() => hud.welcomeBack(off, (amount) => eco.earn(state, amount, 'offline')), 600);
 
   // inkomsten per seconde meten (voor offline-opbrengst)

@@ -843,6 +843,7 @@ export function createHud(state, audio) {
         <h2>${t("welcome.title")}</h2>
         <p>${t("welcome.text", { away })}${res.capped ? " " + t("welcome.capped") : ""}</p>
         <div class="welcome-amount">${money(res.amount)}</div>
+        ${res.done?.length ? `<div class="wb-done"><small>${t("job.whileAway")}</small>${res.done.map((id) => `<span>✓ ${t("job." + id)}</span>`).join("")}</div>` : ""}
         <button class="buy can" id="wb-double"><span>${t("welcome.double")}</span><b>${money(res.amount * 2)}</b></button>
         <small class="later">${t("welcome.videoLater")}</small>
         <button class="buy" id="wb-claim"><span>${t("welcome.claim")}</span><b>${money(res.amount)}</b></button>

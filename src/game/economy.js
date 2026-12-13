@@ -4,6 +4,7 @@ import { CONFIG, PHASES } from '../config.js';
 import { bus } from '../bus.js';
 import { STAR_SHOP, RECIPES } from './metadata.js';
 import { decorEffects } from './decor.js';
+import { longBonus } from './longjobs.js';
 
 /* ================= staat ================= */
 
@@ -85,6 +86,7 @@ export function bonus(s, kind) {
   if (kind === 'customers') b += (s.rep || 0) * 0.004;
   if (kind === 'price' && G?.perks?.starter) b += 0.5; // startpakket: blijvend +50% winst
   if (kind === 'price' && G?.starsFrom) b += rankBonus(G);
+  if (kind === 'price' || kind === 'tip' || kind === 'scoop') b += longBonus(s, kind);
   return b;
 }
 // rang (prestige): +5% winst per rang, berekend zoals meta.rankOf (geen import om kringen te vermijden)
@@ -379,8 +381,8 @@ export const hasCashier = (s) => Array.from({ length: s.workers }, (_, i) => rol
 
 /* ================= manager & offline (A5) ================= */
 
-export const managerCapHours = (s) => (s.managerLvl ? CONFIG.manager.capHours[s.managerLvl - 1] : CONFIG.manager.baseHours) + starLevel(s.G, 'offline');
-export const managerEfficiency = (s) => Math.min(1.2, (s.managerLvl ? CONFIG.manager.efficiency[s.managerLvl - 1] : CONFIG.manager.baseEfficiency) + bonus(s, 'offline'));
+export const managerCapHours = (s) => (s.managerLvl ? CONFIG.manager.capHours[s.managerLvl - 1] : CONFIG.manager.baseHours) + starLevel(s.G, 'offline') + longBonus(s, 'offlineCap') + (s.G?.perks?.kluisPlus ? 8 : 0);
+export const managerEfficiency = (s) => Math.min(1.2, (s.managerLvl ? CONFIG.manager.efficiency[s.managerLvl - 1] : CONFIG.manager.baseEfficiency) + bonus(s, 'offline') + longBonus(s, 'offlineEff'));
 export const managerUpgradeCost = (s) =>
   s.managerLvl >= 1 && s.managerLvl < CONFIG.manager.capHours.length ? CONFIG.manager.upgradeCosts[s.managerLvl - 1] * CONFIG.mult : null;
 export function upgradeManager(s) {

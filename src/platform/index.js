@@ -96,3 +96,25 @@ export async function restore() {
     return null;
   }
 }
+
+/* ---------------- meldingen (plaatshouder) ---------------- */
+// In de app: @capacitor/local-notifications. In de browser doen we niets (alleen de instelling bewaren).
+export async function askNotifications() {
+  const mod = await plugin('@capacitor/local-notifications');
+  try {
+    await mod?.LocalNotifications?.requestPermissions();
+  } catch {
+    /* geen meldingen */
+  }
+}
+export async function scheduleNotification(key, at, body) {
+  const mod = await plugin('@capacitor/local-notifications');
+  if (!mod) return;
+  let id = 0;
+  for (const ch of key) id = (id * 31 + ch.charCodeAt(0)) % 2000000;
+  try {
+    await mod.LocalNotifications.schedule({ notifications: [{ id, title: 'Zoet', body, schedule: { at: new Date(at) } }] });
+  } catch {
+    /* geen meldingen */
+  }
+}
