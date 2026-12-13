@@ -1,4 +1,5 @@
 // Menu's onderin: kaart (locaties), sterrenwinkel, en later lab, dagelijks, kast en winkel.
+import { CLOCK } from './jobs.js';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
@@ -438,13 +439,27 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     const offer = (id) => {
       const p = store.PRODUCTS.find((x) => x.id === id);
       const owned = p.once && G.bought[id];
-      return `<div class="row iap ${id === 'starter' ? 'highlight' : ''}"><span class="row-ic">${id.startsWith('sprinkles') ? ICON.sprinkle : id === 'noads' ? NOADS_ICON : ICON.star(true)}</span><span class="row-txt"><b>${t('iap.' + id)}</b><small>${t('iap.' + id + '.sub')}</small></span>${
+      return `<div class="row iap ${id === 'starter' ? 'highlight' : ''}"><span class="row-ic">${id.startsWith('sprinkles') ? ICON.sprinkle : id === 'noads' ? NOADS_ICON : id === 'builder' || id === 'kluisplus' ? CLOCK : ICON.star(true)}</span><span class="row-txt"><b>${t('iap.' + id)}</b><small>${t('iap.' + id + '.sub')}</small></span>${
         owned ? `<span class="row-done small">${t('shop.owned')}</span>` : `<button class="row-buy can" data-iap="${id}">${p.price}</button>`
       }</div>`;
     };
-    body.innerHTML = `<h3 class="sub-h">${t('shop.freeTitle')}</h3><div class="rows">${free}</div>
+    const et = store.etalage(G);
+    const etHtml = et
+      .map((o, i) => {
+        const got = G.etalage.got.includes(i);
+        const can = o.cur === 's' ? G.sprinkles >= o.price : o.cur === 'c' ? state.money >= o.price : store.adsLeft(G, 'decor') > 0;
+        const lbl = o.cur === 'ad' ? (store.noAds(G) ? t('shop.free') : '▶ ' + t('et.free')) : o.cur === 's' ? `${o.price} ${ICON.sprinkle}` : money(o.price);
+        return `<div class="et-card ${got ? 'got' : ''}"><span class="et-tag">${o.cur === 'ad' ? t('et.gift') : '−' + (o.cur === 's' ? 30 : 20) + '%'}</span><b>${t('decor.' + o.id)}</b>
+          <span class="et-was">${o.was ? `<s>${o.cur === 's' ? o.was + ' ✦' : money(o.was)}</s>` : t('et.video')}</span>
+          ${got ? `<span class="row-done small">${t('et.got')}</span>` : `<button class="row-buy ${can ? 'can' : ''}" data-et="${i}">${lbl}</button>`}</div>`;
+      })
+      .join('');
+    const starterLeft = store.starterDaysLeft(G);
+    body.innerHTML = `<h3 class="sub-h">${t('et.title')}</h3><div class="etalage">${etHtml}</div><p class="sheet-text small">${t('et.sub')}</p>
+      <h3 class="sub-h">${t('shop.freeTitle')}</h3><div class="rows">${free}</div>
       <h3 class="sub-h">${t('pass.title')}</h3>${passCard}
-      <h3 class="sub-h">${t('shop.offers')}</h3><div class="rows">${offer('starter')}${offer('noads')}</div>
+      <h3 class="sub-h">${t('shop.offers')}</h3><div class="rows">${store.starterAvailable(G) ? offer('starter').replace('</small>', ' · ' + t('iap.starter.left', { d: starterLeft }) + '</small>') : ''}${offer('builder')}${offer('kluisplus')}${offer('noads')}</div>
+      <h3 class="sub-h">${t('shop.sets')}</h3><div class="rows">${offer('set_strand')}${offer('set_pastel')}</div>
       <h3 class="sub-h">${t('shop.sprinkles')}</h3><div class="rows">${offer('sprinkles1')}${offer('sprinkles2')}${offer('sprinkles3')}</div>
       <p class="sheet-text small test-note">${t('shop.testNote')}</p>`;
     const rerender = () => renderShop(body, api);
@@ -466,6 +481,24 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
           audio.play('hire');
           rerender();
         });
+      }),
+    );
+    body.querySelectorAll('[data-et]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const i = +b.dataset.et;
+        const o = et[i];
+        const done = () => {
+          audio.play('upgrade');
+          hud.toast(t('et.done', { name: t('decor.' + o.id) }));
+          bus.emit('inventory');
+          rerender();
+        };
+        if (o.cur === 'ad') hud.watchAd('decor', () => store.takeEtalage(G, state, i) && done());
+        else if (store.takeEtalage(G, state, i)) done();
+        else {
+          audio.play('nope');
+          hud.toast(o.cur === 's' ? t('wardrobe.need') : t('toast.notEnough'));
+        }
       }),
     );
     body.querySelector('[data-chest]')?.addEventListener('click', () => {
@@ -497,6 +530,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     if (r.chest) return t('pass.r.chest');
     if (r.money) return t('pass.r.money');
     if (r.cosmetic) return t('cos.' + r.cosmetic);
+    if (r.decor) return t('decor.' + r.decor);
     return '';
   }
   function renderPass(body, api) {
