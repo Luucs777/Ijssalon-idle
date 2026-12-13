@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   moneyScale: 0.4, // schaal van alle bedragen (prijzen, kosten, beloningen)
-  saveVersion: 5,
+  saveVersion: 6,
   save: { key: (typeof window !== 'undefined' && window.__SAVE_KEY__) || 'ijssalon-idle-save', intervalSec: 5 },
 
   startMoney: 0,
@@ -161,11 +161,13 @@ export const CONFIG = {
 // Sjabloon bouwplekken (posities gelden voor elke locatie)
 const BUILD_TEMPLATE = [
   { id: 'board', kind: 'marketing', cost: 15, pos: [2.2, 11.0], size: [1.8, 1.3] },
-  { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-4.4, 3.15], size: [2.9, 1.9] },
-  { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [4.8, -1.0], size: [1.9, 0.85] },
+  { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-0.15, 1.3], size: [2.9, 1.9] },
+  { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [1.0, -1.0], size: [1.9, 0.85] },
+  // de opslag links erbij trekken: langere toonbank en meer zitplekken bij het raam
+  { id: 'verbouw', kind: 'room', cost: 220, after: 'flavor2', pos: [-4.0, -0.4], size: [3.0, 1.8], buildTime: 90 },
   { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-8.0, 4.4], size: [2.3, 1.8] },
   { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [2.4, 4.8], size: [2.9, 1.9] },
-  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'flavor2', pos: [-5.2, -1.0], size: [1.9, 0.85], buildTime: 60 },
+  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'verbouw', pos: [-1.5, -1.0], size: [1.9, 0.85], buildTime: 60 },
   { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [-8.0, 8.6], size: [2.3, 1.8], buildTime: 180 },
   // fase 2: groter terras
   { id: 'tafel3', kind: 'table', table: 2, cost: 280, after: 'tafel2', pos: [-2.0, 7.0], size: [2.5, 1.6], phase: 2 },

@@ -69,7 +69,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
           name: t('obj.cnt', { n: i + 1 }),
           sub: t('bs.cntSub'),
           owned,
-          locked: !owned && i > F.counterCount(state) ? t('bs.after', { what: t('obj.cnt', { n: i }) }) : null,
+          locked: !owned && i > F.counterCount(state) ? t('bs.after', { what: t('obj.cnt', { n: i }) }) : !owned && !F.roomBig(state) ? t('bs.needRoom') : null,
           price: owned ? null : counterCost(),
           buy: buyCounter,
         });
@@ -223,7 +223,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
   }
   function buyCounter() {
     const c = counterCost();
-    if (c == null || !eco.spend(state, c)) return false;
+    if (c == null || !F.roomBig(state) || !eco.spend(state, c)) return false;
     const i = F.counterCount(state);
     state.counters = i + 1;
     if (!state.floorPos?.cnt?.[i]) F.setCounter(state, i, ...F.START_CNT[i]);

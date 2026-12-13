@@ -23,11 +23,11 @@ export function createLocState() {
     construction: {}, // id -> klaar-tijdstip (ms)
     // startinrichting: een buurt-ijssalon die meteen af en gezellig is
     layout: [
-      { uid: 1, item: 'bankje', x: -5.95, z: -1.3, rot: Math.PI / 2 },
-      { uid: 2, item: 'pot', x: -6.05, z: -3.05, rot: 0 },
+      { uid: 1, item: 'bankje', x: -3.4, z: 2.8, rot: 0 },
+      { uid: 2, item: 'pot', x: 1.6, z: 1.5, rot: 0 },
       { uid: 3, item: 'bloembak', x: 3.6, z: 2.95, rot: 0 },
-      { uid: 4, item: 'krijtbord', x: -1.6, z: 2.85, rot: 0 },
-      { uid: 5, item: 'pot', x: 6.15, z: -3.05, rot: 0 },
+      { uid: 4, item: 'krijtbord', x: -1.4, z: 2.85, rot: 0 },
+      { uid: 5, item: 'pot', x: -5.9, z: 2.8, rot: 0 },
     ], // geplaatst decor: { uid, item, x, z, rot }
     tablePos: {}, // verplaatste tafels: index -> [x, z]
     objLvl: { cnt: [], table: { 0: 1 } }, // starttafel: bistro

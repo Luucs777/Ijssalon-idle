@@ -344,6 +344,55 @@ export function menuTexture(colors) {
   return tex(c);
 }
 
+/** Breed krijtbord met de ijskaart (voor boven de toonbank). */
+export function menuBoardTexture() {
+  const [c, ctx] = canvas(768, 296);
+  ctx.fillStyle = '#2F3B36';
+  roundRect(ctx, 0, 0, 768, 296, 18);
+  ctx.fill();
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#F5EEE3';
+  ctx.font = `700 54px ${FONT}`;
+  ctx.fillText('IJSKAART', 384, 66);
+  ctx.strokeStyle = 'rgba(245,238,227,.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(110, 88);
+  ctx.lineTo(658, 88);
+  ctx.stroke();
+  const rows = [
+    ['1 bol', '#F4A6B5'],
+    ['2 bollen', '#F6E3B4'],
+    ['3 bollen', '#A8DCC1'],
+  ];
+  ctx.font = `600 36px ${FONT}`;
+  rows.forEach(([txt, col], i) => {
+    const x = 105 + i * 185;
+    // hoorntje met bollen
+    ctx.fillStyle = '#D9A24E';
+    ctx.beginPath();
+    ctx.moveTo(x - 22, 150);
+    ctx.lineTo(x + 22, 150);
+    ctx.lineTo(x, 214);
+    ctx.closePath();
+    ctx.fill();
+    for (let k = 0; k <= i; k++) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(x + (k - i / 2) * 18, 136 - k * 8, 24, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#F5EEE3';
+    ctx.fillText(txt, x, 262);
+  });
+  ctx.font = `500 28px ${FONT}`;
+  ctx.fillStyle = '#FFC857';
+  ctx.fillText('hoorntje', 660, 140);
+  ctx.fillText('of bakje', 660, 176);
+  ctx.fillText('+ toppings', 660, 226);
+  return tex(c);
+}
+
 /** Groene pijl omhoog: "hier kun je iets verbeteren". */
 export function upArrowTexture() {
   const [c, ctx] = canvas(128, 128);

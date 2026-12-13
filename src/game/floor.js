@@ -3,18 +3,18 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
-import { LAYOUT, VITRINE_X, VITRINE_Z, COUNTER_Z, CNT_X, SHOP as SHOPDEF } from '../world/layout.js';
+import { LAYOUT, VITRINE_X, VITRINE_Z, COUNTER_Z, CNT_X, SHOP as SHOPDEF, LINE_Z, HATCH } from '../world/layout.js';
 import { DECOR, decor, zoneAt } from './decor.js';
 import { activeObstacles } from './ground.js';
 
 /* ---------------- maten van de objecten ---------------- */
 // Elk object is een paar cirkels (voor botsen en het rooster). Lokale x/z, vóór draaien.
 export const SHAPES = {
-  cnt: { circles: [[-1, 0, 0.5], [0, 0, 0.5], [1, 0, 0.5]], ring: 1.7 },
+  cnt: { circles: [[-0.4, 0, 0.5], [0.4, 0, 0.5]], ring: 1.2 },
   vit: { circles: [[-0.5, 0, 0.58], [0.5, 0, 0.58]], ring: 1.3 },
   table: { circles: [[0, 0, 0.55]], ring: 1.15 },
 };
-export const MAX_COUNTERS = 2; // twee kassa's passen vooraan naast drie vitrines
+export const MAX_COUNTERS = 2; // twee kassa's op de toonbanklijn (de tweede na het vergroten)
 const rotXZ = (x, z, r) => [x * Math.cos(r) + z * Math.sin(r), -x * Math.sin(r) + z * Math.cos(r)];
 
 /* ---------------- standaardplekken ---------------- */
@@ -40,9 +40,10 @@ export function applyCounter(i, x, z, rot = 0) {
   sp.stand.set(sx, 0, sz);
   const [fx, fz] = at(0, -0.75);
   sp.staff.set(fx, 0, fz);
-  const [mx, mz] = at(0.62, 0.08);
+  const [mx, mz] = at(0.42, 0.08);
   sp.mat.set(mx, 1.09, mz);
   sp.rot = rot;
+  if (i === 0) LAYOUT.cashierSpot.set(fx, 0, fz);
 }
 /** Schepplek van het personeel voor een vitrine. */
 export function applyVitrine(i, x, z, rot = 0) {
@@ -54,6 +55,44 @@ export function applyVitrine(i, x, z, rot = 0) {
 export function applyFloor(s) {
   for (let i = 0; i < LAYOUT.spots.length; i++) applyCounter(i, ...counterPos(s, i));
   for (let i = 0; i < LAYOUT.scoop.length; i++) applyVitrine(i, ...vitrinePos(s, i));
+  applyQueue(s);
+}
+
+/* ---------------- de zaak: opslag, toonbanklijn ---------------- */
+export const roomBig = (s) => built(s, 'verbouw');
+/** Linkermuur van de winkelruimte (eerst de tussenmuur van de opslag). */
+export const roomX1 = (s) => (roomBig(s) ? SHOPDEF.x1 : SHOPDEF.split);
+/** Begin en eind van de toonbanklijn (links is de doorloop voor personeel). */
+export const lineX1 = (s) => roomX1(s) + HATCH;
+export const lineX2 = () => SHOPDEF.x2 - 0.15;
+
+/** Wachtrij: vanaf de eerste kassa langs de vitrines, en bij drukte buiten bij de deur. */
+const OUTSIDE_Q = [
+  [5.5, 2.85],
+  [5.5, 3.75],
+  [5.5, 4.65],
+  [6.3, 5.4],
+  [7.2, 5.8],
+  [8.1, 6.1],
+  [9.0, 6.3],
+  [9.9, 6.5],
+  [10.8, 6.6],
+  [11.7, 6.7],
+];
+export function applyQueue(s) {
+  const head = LAYOUT.spots[0].stand;
+  const qz = head.z + 0.25;
+  const lo = lineX1(s) + 0.55,
+    hi = SHOPDEF.x2 - 0.6;
+  const dir = head.x > (lo + hi) / 2 ? -1 : 1;
+  const inside = [];
+  for (let k = 1; k <= 7; k++) {
+    const x = head.x + dir * 0.9 * k;
+    if (x < lo || x > hi) break;
+    inside.push([x, qz]);
+  }
+  const pts = [...inside, ...OUTSIDE_Q];
+  LAYOUT.queue.forEach((v, i) => v.set(pts[i][0], 0, pts[i][1]));
 }
 export function setCounter(s, i, x, z, rot) {
   s.floorPos = s.floorPos || {};
@@ -114,11 +153,18 @@ export function circlesOf(o, x = o.x, z = o.z, rot = o.rot || 0) {
 }
 
 /* ---------------- zones voor functionele objecten ---------------- */
-const SHOP = { x1: SHOPDEF.x1 + 0.25, x2: SHOPDEF.x2 - 0.25, z1: SHOPDEF.kitchenZ + 0.3, z2: SHOPDEF.z2 - 0.25 };
-export const FRONT = { x1: SHOPDEF.x1 + 0.25, x2: SHOPDEF.x2 - 0.25, z1: -2.6, z2: 0.5 }; // toonbankzone vooraan
+// 'front' = de toonbanklijn, 'shop' = de klantzone; de personeelsstrook en de opslag zijn niet vrij te bebouwen
+export const FRONT = { x1: SHOPDEF.x1 + 0.25, x2: SHOPDEF.x2 - 0.25, z1: LINE_Z - 0.6, z2: LINE_Z + 0.6 };
 const inRect = (r, x, z) => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
 export function zoneFor(s, x, z) {
-  if (inRect(SHOP, x, z)) return inRect(FRONT, x, z) ? 'front' : 'shop';
+  const x1 = roomX1(s);
+  if (x > SHOPDEF.x1 && x < SHOPDEF.x2 && z > SHOPDEF.z1 && z < SHOPDEF.z2) {
+    if (x < x1 + 0.2 || x > SHOPDEF.x2 - 0.2 || z > SHOPDEF.z2 - 0.2) return null;
+    if (z >= LINE_Z - 0.6 && z <= LINE_Z + 0.6) return x >= lineX1(s) - 0.05 ? 'front' : null;
+    // klantzone: de strook voor de toonbank (wachtrij) en het pad naar de deur blijven vrij
+    if (z > LINE_Z + 0.6) return z > 0.75 && x < SHOPDEF.door - 0.85 ? 'shop' : null;
+    return null;
+  }
   return zoneAt(s, x, z);
 }
 
@@ -157,13 +203,17 @@ function staticBlocked(s, x, z) {
     return false;
   }
   if (z < S.z1 + 0.25) return true; // achterwand
+  // achter de werkbank (keuken/magazijn) kom je niet
+  if (z < S.kitchenZ + 0.65 && x > S.x1 && x < S.x2) return true;
+  // opslag links (tot je de zaak vergroot)
+  if (!built(s, 'verbouw') && z < S.z2 + 0.1 && x > S.x1 - 0.1 && x < S.split + 0.3) return true;
+  // de toonbanklijn zelf (links een doorloop voor het personeel)
+  if (z > LINE_Z - 0.45 && z < LINE_Z + 0.45 && x > lineX1(s) && x < S.x2) return true;
   // zijmuren
   if (z < S.z2 + 0.1 && inBand(x, S.x1)) return true;
   if (z < S.z2 + 0.1 && inBand(x, S.x2)) return !(hallOn && Math.abs(z - H.door.z) < 0.75);
   // voorgevel met deur
   if (inBand(z, S.z2) && x > S.x1 && x < S.x2 && Math.abs(x - S.door) > S.doorW / 2) return true;
-  // keukenmuurtje (met doorgang rechts)
-  if (inBand(z, S.kitchenZ) && x > S.x1 && x < S.kitchenOpen) return true;
   // gebouwtjes (personeelsruimte, kantoor)
   for (const id of ['staff', 'office']) {
     const b = CONFIG.builds.find((q) => q.id === id);
@@ -367,13 +417,15 @@ function mustReach(s) {
  */
 export function checkPlace(s, o, x, z, rot = 0) {
   const kind = o.kind;
+  if ((kind === 'cnt' || kind === 'vit') && (Math.abs(z - LINE_Z) > 0.01 || Math.abs(rot) > 0.01)) return { ok: false, why: 'front' };
+  if ((kind === 'cnt' || kind === 'vit') && x - (kind === 'cnt' ? 0.85 : 1.0) < lineX1(s) - 0.02) return { ok: false, why: 'front' };
   const circles = circlesOf(o, x, z, rot);
   // zone
   for (const [cx, cz] of circles) {
     const zn = zoneFor(s, cx, cz);
     if (!zn) return { ok: false, why: 'zone' };
     if (kind === 'decor' && decor(o.item)?.zone === 'out' && zn !== 'out') return { ok: false, why: 'zone' };
-    // vitrines en kassa's horen vooraan in de zaak, bij de ingang
+    // vitrines en kassa's staan altijd op de toonbanklijn
     if ((kind === 'cnt' || kind === 'vit') && zn !== 'front') return { ok: false, why: 'front' };
     if (kind === 'table' && zn === 'front') return { ok: false, why: 'zone' };
   }

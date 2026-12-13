@@ -66,6 +66,17 @@ function migrate(d) {
     }
     d.v = 5;
   }
+  // v6: toonbanklijn en kleinere startzaak (opslag links); wie al 3 smaken of 2 kassa's had, krijgt de grote zaak
+  if (d.v === 5) {
+    for (const loc of Object.values(d.locs || {})) {
+      if (!loc || typeof loc !== 'object') continue;
+      loc.floorPos = {};
+      loc.tablePos = {};
+      const fl = Object.values(loc.flavors || {}).filter((f) => f && f.unlocked).length;
+      if (fl >= 3 || (loc.counters || 1) >= 2) loc.buildPaid = { ...(loc.buildPaid || {}), verbouw: 1e9 };
+    }
+    d.v = 6;
+  }
   // opschonen
   const root = { v: CONFIG.saveVersion, current: typeof d.current === 'string' ? d.current : 'dorpsplein', locs: {}, savedAt: num(d.savedAt) || Date.now() };
   root.G = { ...createGlobal(), ...obj(d.G) };

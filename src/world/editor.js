@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { bus } from '../bus.js';
 import * as D from '../game/decor.js';
-import { LAYOUT } from './layout.js';
+import { LAYOUT, LINE_Z } from './layout.js';
 import { buildDecor3D } from './decorModels.js';
 import * as F from '../game/floor.js';
 import { CONFIG } from '../config.js';
@@ -217,7 +217,8 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       const pt = groundAt(e);
       if (!pt) return;
       const x = snap(pt.x - drag.ox),
-        z = snap(pt.z - drag.oz);
+        // vitrines en kassa's schuiven over de toonbanklijn
+        z = sel.kind === 'cnt' || sel.kind === 'vit' ? LINE_Z : snap(pt.z - drag.oz);
       drag.moved = true;
       drag.x = x;
       drag.z = z;
@@ -260,6 +261,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       tables[sel.i].position.set(x, 0, z);
       messes[sel.i].position.set(x, 0, z);
     }
+    if (sel.kind === 'cnt' || sel.kind === 'vit') bus.emit('lineMove');
   }
   function commitPos(x, z, rot = drag?.rot ?? selPos().rot) {
     if (sel.kind === 'decor') {

@@ -12,6 +12,7 @@ import * as F from '../game/floor.js';
 import { buildTableModel, TABLE_MODELS } from './tables.js';
 import { createGroundView } from './groundView.js';
 import { applySeasonLook, createSeasonParticles } from './seasonFx.js';
+import { createCounterLine } from './counterline.js';
 import { buildCanal, nightness, applyNight, buildShopRow, buildStreetGround } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
@@ -20,7 +21,7 @@ import { buildDecor, createPets } from './decor.js';
 import { themeOf } from './themes.js';
 import { equipped, brandColor } from '../game/cosmetics.js';
 import { toppings } from '../game/meta.js';
-import { VIEWS, LAYOUT, setRouter } from './layout.js';
+import { VIEWS, LAYOUT, setRouter, setShopView } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createSpecials } from './specials.js';
@@ -257,6 +258,11 @@ export function createWorld(canvas, state, { audio, hud }) {
   }
 
   const fx = createFx(scene, overlay);
+  // één doorlopende toonbank: opvulling tussen vitrines en kassa's
+  const line = createCounterLine({ scene, state, counters, vitrines });
+  bus.on('lineMove', () => line.refresh());
+  shop.setBig(F.roomBig(state));
+  setShopView(F.roomBig(state));
   const cash = createCashPiles(scene);
   state.counterCash.forEach((a, i) => cash.set(i, a));
   cash.reposition();
@@ -274,6 +280,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       v.group.visible = !!state.flavors[CONFIG.flavors[i].id]?.unlocked;
     });
     cash.reposition();
+    line.refresh();
   }
   bus.on('floor', syncFloor);
   const sim = createSim({ scene, overlay, state, fx, audio, vitrines });
@@ -306,6 +313,17 @@ export function createWorld(canvas, state, { audio, hud }) {
       gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.7, ease: 'elastic.out(1,0.45)' });
       fx.confetti(g.position.clone().setY(2), 50);
       hud.toast(t('toast.builtTable'));
+    }
+    if (id === 'verbouw') {
+      // de tussenmuur gaat eruit: de zaak wordt twee keer zo breed
+      F.markDirty();
+      shop.setBig(true);
+      setShopView(true);
+      rig.fit();
+      F.applyQueue(state);
+      line.refresh();
+      fx.confetti(new THREE.Vector3(-4, 3, -1), 90);
+      hud.toast(t('toast.builtRoom'));
     }
     if (id === 'hall') {
       lot.visible = false;
@@ -358,6 +376,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     sim.workers.forEach((w) => w.p.addHat('cap', staffC));
     const aw = brandColor(state.G, 'awning');
     shop.group.traverse((o) => o.userData.awning && (o.material = toonMat(aw)));
+    shop.group.userData.bandDirty = true;
     applyPaint();
     fx.confetti(sim.owner.p.root.position.clone().setY(2.2), 30);
   });
@@ -378,6 +397,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     if (v.badge) v.badge.userData.tap = tap;
   }
   vitrines.forEach((_, i) => refreshVitrine(i));
+  bus.on('unlock', () => setTimeout(() => line.refresh(), 0));
   const applyToppings = () => vitrines.forEach((v) => v.setToppings(toppings(state.G)));
   applyToppings();
   bus.on('recipe', () => {
@@ -444,6 +464,8 @@ export function createWorld(canvas, state, { audio, hud }) {
       ...oddities.hits(),
       ...construction.hits(),
       ...(hall.visible ? [barHit] : []),
+      ...(shop.storage.visible ? [shop.storage.userData.hit] : []),
+      ...shopMenuHit,
       ...vitrines.map((v) => v.hit),
       ...groundView.hits(),
       ...counters.filter((g) => g.visible).map((g) => g.children.find((c) => c.userData.tap?.type === 'counter')),
@@ -453,7 +475,9 @@ export function createWorld(canvas, state, { audio, hud }) {
         .map((h) => h.children.find((c) => c.userData.tap)),
     ];
   }
-  const PRIORITY = { construction: 1, odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
+  const shopMenuHit = [];
+  shop.group.traverse((o) => o.userData.tap?.type === 'menu' && shopMenuHit.push(o));
+  const PRIORITY = { storage: 5, construction: 1, odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
   function onTap(x, y) {
@@ -525,6 +549,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     } else if (tap.type === 'menu') {
       audio.play('tap');
       hud.openMenu();
+    } else if (tap.type === 'storage') {
+      audio.play('tap');
+      bus.emit('openBuildShop', 'bld');
     } else if (tap.type === 'marketing') {
       audio.play('tap');
       hud.openMarketing();
@@ -693,6 +720,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     bolle.update(dt);
     cash.update(time);
     rig.update(dt);
+    line.tick(dt);
+    // voorgevelband: doorzichtig als je de zaak in kijkt, dicht als je uitzoomt
+    shop.setFrontAlpha(rig.view === 'inside' ? 1 : THREE.MathUtils.clamp((rig.zoom - 1.12) / 0.3, 0, 1) * 0.66 + 0.34);
     pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     canal?.userData.update(dt);

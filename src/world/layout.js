@@ -3,14 +3,17 @@ import * as THREE from 'three';
 
 const V = (x, z) => new THREE.Vector3(x, 0, z);
 
-// Indeling (v4): jouw zaak is een compleet pand in een rij gevels aan de gracht.
-// Voorgevel op z = 2 met de ingang rechts; vitrine en kassa vooraan, keuken achterin.
-export const SHOP = { x1: -6.6, x2: 6.6, z1: -5.6, z2: 2.0, door: 5.5, doorW: 1.5, kitchenZ: -3.8, kitchenOpen: 2.0 };
-// vooraan één rij: vitrine(s) en kassa('s) naast elkaar, klanten kijken in de vitrine
-export const VITRINE_X = [2.6, 4.8, -5.2];
-export const VITRINE_Z = -1.0;
-export const COUNTER_Z = -1.0;
-export const CNT_X = [0.0, -2.6, -2.6];
+// Indeling (v5): jouw zaak is een compleet pand in een rij gevels aan de gracht.
+// Van achter naar voor: achterwand met werkbank en menubord, smalle personeelsstrook,
+// één doorlopende toonbanklijn (vitrines + kassa bij de deur), klantzone met wachtrij en zitplekken bij het raam.
+// De linkerhelft is eerst opslag; met "Zaak vergroten" verdwijnt de tussenmuur en wordt de toonbank langer.
+export const SHOP = { x1: -6.6, x2: 6.6, z1: -5.6, z2: 2.0, door: 5.5, doorW: 1.5, kitchenZ: -3.8, kitchenOpen: 2.0, split: -1.4 };
+export const LINE_Z = -1.0; // de toonbanklijn
+export const VITRINE_X = [3.2, 1.0, -1.5];
+export const VITRINE_Z = LINE_Z;
+export const COUNTER_Z = LINE_Z;
+export const CNT_X = [5.35, -3.6, -3.6];
+export const HATCH = 1.35; // doorloop voor personeel aan het linkeruiteinde van de toonbank
 
 export const LAYOUT = {
   // klantplekken aan de toonbanken (worden door de vrije plattegrond verplaatst)
@@ -21,19 +24,20 @@ export const LAYOUT = {
   })),
   scoop: VITRINE_X.map((x) => V(x, VITRINE_Z - 0.8)),
   // wachtrij: binnen langs de vitrine, en bij drukte door de deur naar buiten
-  queue: [V(1.3, 0.95), V(2.2, 0.95), V(3.1, 0.95), V(4.0, 0.95), V(4.9, 1.0), V(5.5, 1.95), V(5.5, 2.85), V(5.5, 3.75), V(5.5, 4.65)],
+  // (wordt door de vrije plattegrond opnieuw uitgezet vanaf de kassa)
+  queue: [V(4.4, 0.37), V(3.5, 0.37), V(2.6, 0.37), V(1.7, 0.37), V(0.8, 0.37), V(5.5, 2.85), V(5.5, 3.75), V(5.5, 4.65), V(6.3, 5.4), V(7.2, 5.8)],
   spawn: [V(-13, 12.4), V(13, 12.4)],
   entry: [V(-2.4, 9.9), V(4.6, 9.9)],
   exitVia: [V(-3.3, 9.3), V(3.3, 9.3)],
   exit: [V(-22, 12.5), V(22, 12.5)],
-  ownerHome: V(1.3, -2.4),
-  cashierSpot: V(-2.6, -2.0),
-  workerHomes: [V(-1.3, -2.6), V(3.6, -2.6), V(-4.2, -2.7), V(0.2, -3.2)],
-  staffDoor: V(-5.2, -5.0),
+  ownerHome: V(2.2, -2.3),
+  cashierSpot: V(5.35, -1.75),
+  workerHomes: [V(1.0, -2.5), V(4.0, -2.6), V(0.0, -2.8), V(5.6, -2.8)],
+  staffDoor: V(4.6, -2.9),
   door: V(5.5, 2.0),
   tables: [
     // terras voor de zaak
-    { pos: V(-4.4, 3.15), seats: [V(-5.2, 3.15), V(-3.6, 3.15)] }, // buiten bij het raam (start)
+    { pos: V(-0.15, 1.3), seats: [V(-0.95, 1.3), V(0.65, 1.3)], inside: true }, // binnen bij het raam (start)
     { pos: V(2.4, 4.8), seats: [V(1.6, 4.8), V(3.2, 4.8)] },
     { pos: V(-2.0, 7.0), seats: [V(-2.8, 7.0), V(-1.2, 7.0)] },
     { pos: V(2.2, 7.4), seats: [V(1.4, 7.4), V(3.0, 7.4)] },
@@ -49,7 +53,7 @@ export const LAYOUT = {
   ],
   // binnenzaal: het pand rechts naast je zaak, met een doorgang vanuit de winkel
   hall: { x1: 6.6, x2: 17.8, z1: -5.6, z2: 2.0, door: V(6.6, 0.95), doorOut: V(5.7, 0.95), doorIn: V(7.5, 0.95), bar: V(12.2, -4.4), barStaff: V(12.2, -5.05) },
-  prep: V(4.6, -3.2), // waar coupes en milkshakes klaargemaakt worden (bij de keuken)
+  prep: V(4.6, -2.75), // waar coupes en milkshakes klaargemaakt worden (bij de keuken)
 };
 
 // Route voor lopen: achter de toonbank, het plein, en de binnenzaal (via de deur).
@@ -93,6 +97,16 @@ export const VIEW_POINTS = [
   new THREE.Vector3(0, 4.6, 2.0),
 ];
 export const VIEW_CENTER = new THREE.Vector3(0, 0.6, 1.6);
+// kleine startzaak: dichterbij, met de opslag nog net in beeld
+const SMALL_POINTS = [new THREE.Vector3(-2.6, 0, -4.0), new THREE.Vector3(7.0, 0, -4.0), new THREE.Vector3(-2.6, 0, 4.4), new THREE.Vector3(7.0, 0, 4.4), new THREE.Vector3(0, 5.0, -3.8)];
+const BIG_POINTS = VIEW_POINTS.map((v) => v.clone());
+/** Standaardbeeld van de zaak passend maken bij de grootte (klein = alleen het rechterdeel). */
+export function setShopView(big) {
+  const src = big ? BIG_POINTS : SMALL_POINTS;
+  VIEW_POINTS.length = 0;
+  VIEW_POINTS.push(...src.map((v) => v.clone()));
+  VIEW_CENTER.set(big ? 0 : 2.2, 0.6, big ? 1.6 : 1.2);
+}
 const HALL_VIEW = [new THREE.Vector3(6.2, 0, -5.8), new THREE.Vector3(18.2, 0, -5.8), new THREE.Vector3(6.2, 0, 4.5), new THREE.Vector3(18.2, 0, 4.5)];
 
 // standaardbeelden (je kunt vrij rondkijken en zoomen)

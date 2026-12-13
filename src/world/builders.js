@@ -8,6 +8,7 @@ import {
   waffleTexture,
   signTexture,
   menuTexture,
+  menuBoardTexture,
   pillTexture,
   spriteFrom,
 } from './sprites.js';
@@ -270,48 +271,132 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(filler);
   for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.34, 0.14, D + 0.02), trim, x, 3.62, cz));
   g.add(M(new THREE.BoxGeometry(W + 0.44, 0.14, 0.34), trim, cx, 3.62, S.z1));
-  // lambrisering
-  g.add(M(new THREE.BoxGeometry(W, 0.9, 0.06), toon(PAL.mint), cx, 0.45, S.z1 + 0.18));
 
-  // keuken achterin: muurtje met doorgeefluik, werkbank, koeling, schappen
-  const kw = S.kitchenOpen - S.x1;
-  g.add(M(rbox(kw, 1.15, 0.24, 0.06), toon(PAL.mint), S.x1 + kw / 2, 0.58, S.kitchenZ));
-  g.add(M(rbox(kw + 0.06, 0.08, 0.34, 0.03), trim, S.x1 + kw / 2, 1.18, S.kitchenZ));
-  g.add(M(rbox(4.4, 0.9, 0.7, 0.05), toon(0xc9cfd2), -3.0, 0.45, S.z1 + 0.55)); // werkbank (rvs)
-  g.add(M(rbox(4.5, 0.06, 0.76, 0.02), toon(0xe9edef), -3.0, 0.92, S.z1 + 0.55));
-  g.add(M(rbox(1.2, 2.1, 0.8, 0.08), toon(0xe9edef), 1.3, 1.05, S.z1 + 0.55)); // koelkast
-  g.add(M(new THREE.BoxGeometry(0.06, 1.4, 0.04), toon(0x8a8f93), 1.82, 1.2, S.z1 + 0.97));
-  for (let i = 0; i < 3; i++) g.add(M(rbox(2.6, 0.06, 0.4, 0.02), toon(0x8a6f5a), 4.3, 1.4 + i * 0.55, S.z1 + 0.35)); // schappen
-  for (let i = 0; i < 6; i++) g.add(M(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 10), toon([PAL.aardbei, PAL.mint, PAL.vanille][i % 3]), 3.3 + (i % 3) * 1.0, 1.6 + Math.floor(i / 3) * 0.55, S.z1 + 0.35));
-  // apparaten op de werkbank: wafelijzer, koffiemachine, blender
-  const wz = S.z1 + 0.55;
-  g.add(M(rbox(0.5, 0.18, 0.4, 0.05), toon(0x3a3330), -4.6, 1.04, wz));
-  g.add(M(rbox(0.46, 0.06, 0.36, 0.03), toon(0xd9a24e), -4.6, 1.16, wz));
-  g.add(M(rbox(0.55, 0.62, 0.45, 0.06), toon(0xc9cfd2), -3.3, 1.26, wz));
-  g.add(M(rbox(0.45, 0.12, 0.08, 0.02), toon(0x2e2e33), -3.3, 1.36, wz + 0.24));
-  g.add(M(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), toon(0xf3ece0), -3.3, 1.0, wz + 0.15));
-  g.add(M(new THREE.CylinderGeometry(0.1, 0.12, 0.4, 10), toon(0xdff4ff), -2.1, 1.2, wz));
-  g.add(M(rbox(0.26, 0.14, 0.26, 0.04), toon(PAL.aardbei), -2.1, 1.0, wz));
-  // menubord boven het keukenmuurtje (zichtbaar vanuit de winkel)
-  const board = M(new THREE.PlaneGeometry(2.6, 1.0), texturedToon(menuTexture([0xfff1c9, PAL.aardbei, PAL.pistache]), { outline: false }), -2.2, 2.35, S.kitchenZ + 0.02, { cast: false });
+  // achterwand van de winkel (daarachter keuken en magazijn), met werkbank, apparaten en het menubord
+  const K = S.kitchenZ;
+  g.add(M(new THREE.BoxGeometry(W, 3.6, 0.3), wallMat, cx, 1.8, K));
+  g.add(M(new THREE.BoxGeometry(W + 0.04, 0.14, 0.34), trim, cx, 3.62, K));
+  g.add(M(new THREE.BoxGeometry(W, 0.9, 0.05), toon(PAL.mint), cx, 0.45, K + 0.17)); // lambrisering
+  const bz = K + 0.48; // werkbank
+  const bench = (x1, x2) => {
+    g.add(M(rbox(x2 - x1, 0.9, 0.62, 0.05), toon(0xc9cfd2), (x1 + x2) / 2, 0.45, bz));
+    g.add(M(rbox(x2 - x1 + 0.04, 0.06, 0.68, 0.02), toon(0xe9edef), (x1 + x2) / 2, 0.92, bz));
+  };
+  const sd = LAYOUT.staffDoor.x; // deur naar de keuken
+  bench(S.split + 0.2, sd - 0.62);
+  // apparaten: wafelijzer, koffiemachine, blender, bekers, schepijs-koeler
+  g.add(M(rbox(0.5, 0.18, 0.4, 0.05), toon(0x3a3330), -0.6, 1.04, bz));
+  g.add(M(rbox(0.46, 0.06, 0.36, 0.03), toon(0xd9a24e), -0.6, 1.16, bz));
+  g.add(M(rbox(0.55, 0.62, 0.45, 0.06), toon(0xc9cfd2), 0.55, 1.26, bz));
+  g.add(M(rbox(0.45, 0.12, 0.08, 0.02), toon(0x2e2e33), 0.55, 1.36, bz + 0.24));
+  g.add(M(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), toon(0xf3ece0), 0.55, 1.0, bz + 0.15));
+  g.add(M(new THREE.CylinderGeometry(0.1, 0.12, 0.4, 10), toon(0xdff4ff), 1.5, 1.2, bz));
+  g.add(M(rbox(0.26, 0.14, 0.26, 0.04), toon(PAL.aardbei), 1.5, 1.0, bz));
+  for (let k = 0; k < 4; k++) g.add(M(new THREE.CylinderGeometry(0.08, 0.065, 0.12, 10), toon(PAL.white), 2.3, 1.01 + k * 0.08, bz));
+  g.add(M(rbox(0.9, 0.3, 0.5, 0.05), toon(PAL.white), 3.25, 1.1, bz));
+  [PAL.aardbei, PAL.vanille, PAL.mint].forEach((c, k) => g.add(M(rbox(0.24, 0.05, 0.36, 0.02), toon(c), 2.97 + k * 0.28, 1.27, bz)));
+  // schappen met potten links boven de werkbank
+  for (let i = 0; i < 2; i++) g.add(M(rbox(1.3, 0.05, 0.3, 0.02), toon(0x8a6f5a), -0.55, 1.75 + i * 0.5, K + 0.3));
+  for (let i = 0; i < 6; i++) g.add(M(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 10), toon([PAL.aardbei, PAL.mint, PAL.vanille][i % 3]), -0.95 + (i % 3) * 0.4, 1.9 + Math.floor(i / 3) * 0.5, K + 0.3));
+  // menubord: recht en goed leesbaar boven de toonbank
+  const board = M(new THREE.PlaneGeometry(3.0, 1.15), new THREE.MeshBasicMaterial({ map: menuBoardTexture() }), 2.45, 2.45, K + 0.2, { cast: false });
+  board.material.userData.outlineParameters = { visible: false };
+  g.add(M(rbox(3.16, 1.3, 0.06, 0.03), toon(0x8a6f5a), 2.45, 2.45, K + 0.15));
   g.add(board);
-  for (const x of [-3.3, -1.1]) g.add(M(new THREE.CylinderGeometry(0.012, 0.012, 1.2, 4), toon(PAL.choc), x, 3.4, S.kitchenZ + 0.02));
-  // hanglampen boven de toonbankrij
-  for (const x of [-4.4, -1.2, 2.0, 5.0]) {
+  const menuHit = hitbox(3.0, 1.2, 0.4, { type: 'menu' });
+  menuHit.position.set(2.45, 2.45, K + 0.3);
+  g.add(menuHit);
+  // deur naar de keuken en koel-/vriescel
+  g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), sd, 1.08, K + 0.17));
+  g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xd6a548), sd + 0.35, 1.05, K + 0.25));
+  g.add(M(rbox(1.0, 2.1, 0.75, 0.08), toon(0xe9edef), 5.95, 1.05, K + 0.5));
+  g.add(M(new THREE.BoxGeometry(0.06, 1.3, 0.04), toon(0x8a8f93), 5.55, 1.2, K + 0.89));
+  g.add(M(rbox(0.9, 0.04, 0.02, 0.01), toon(0x9bd3e8), 5.95, 1.95, K + 0.88, { cast: false }));
+
+  // de linkerhelft: eerst opslag achter een tussenmuur, na "Zaak vergroten" een tweede stuk winkel
+  const big = new THREE.Group();
+  g.add(big);
+  const small = new THREE.Group();
+  g.add(small);
+  // groot: werkbank met spoelbak, extra vriezer, schap en lijstjes aan de linkermuur
+  {
+    const bg = big;
+    bg.add(M(rbox(S.split + 0.2 - (S.x1 + 0.3), 0.9, 0.62, 0.05), toon(0xc9cfd2), (S.split + 0.2 + S.x1 + 0.3) / 2, 0.45, bz));
+    bg.add(M(rbox(S.split + 0.24 - (S.x1 + 0.3), 0.06, 0.68, 0.02), toon(0xe9edef), (S.split + 0.2 + S.x1 + 0.3) / 2, 0.92, bz));
+    bg.add(M(rbox(0.7, 0.05, 0.42, 0.04), toon(0x8a8f93), -4.6, 0.96, bz));
+    bg.add(M(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 6), toon(0x8a8f93), -4.6, 1.15, bz - 0.2));
+    bg.add(M(rbox(1.0, 0.85, 0.6, 0.06), toon(PAL.white), -2.6, 1.37, bz));
+    bg.add(M(rbox(0.9, 0.05, 0.5, 0.02), toon(0x9bd3e8), -2.6, 1.8, bz, { cast: false }));
+    for (let i = 0; i < 2; i++) bg.add(M(rbox(1.6, 0.05, 0.3, 0.02), toon(0x8a6f5a), -5.4, 1.75 + i * 0.5, K + 0.3));
+    for (let i = 0; i < 8; i++) bg.add(M(rbox(0.22, 0.28, 0.2, 0.03), toon([0xd6a548, PAL.mint, PAL.aardbei, PAL.vanille][i % 4]), -6.0 + (i % 4) * 0.4, 1.92 + Math.floor(i / 4) * 0.5, K + 0.3));
+    for (const [z, c] of [[-2.4, PAL.aardbei], [-0.9, PAL.mint], [0.5, 0xd6a548]]) {
+      bg.add(M(rbox(0.06, 0.62, 0.5, 0.02), toon(PAL.choc), S.x1 + 0.18, 2.1, z));
+      bg.add(M(rbox(0.04, 0.5, 0.38, 0.02), toon(c), S.x1 + 0.2, 2.1, z));
+    }
+    for (const x of [-4.4, -2.1]) {
+      bg.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), toon(PAL.choc), x, 3.25, -1.3));
+      bg.add(M(new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xf2c14e, { params: { emissive: 0xffc26b, emissiveIntensity: 0.35 } }), x, 2.9, -1.3));
+    }
+  }
+  // klein: tussenmuur met lijstjes aan de winkelkant, en daarachter de opslag (dozen, ladder, verf)
+  {
+    const sg = small;
+    const P = S.split;
+    sg.add(M(new THREE.BoxGeometry(0.3, 3.6, S.z2 - K), wallMat, P, 1.8, (S.z2 + K) / 2));
+    sg.add(M(new THREE.BoxGeometry(0.34, 0.14, S.z2 - K + 0.02), trim, P, 3.62, (S.z2 + K) / 2));
+    sg.add(M(new THREE.BoxGeometry(0.05, 0.9, S.z2 - K - 0.3), toon(PAL.mint), P + 0.17, 0.45, (S.z2 + K) / 2));
+    for (const [z, c] of [[-2.2, PAL.aardbei], [-0.2, 0xd6a548]]) {
+      sg.add(M(rbox(0.06, 0.62, 0.5, 0.02), toon(PAL.choc), P + 0.18, 2.1, z));
+      sg.add(M(rbox(0.04, 0.5, 0.38, 0.02), toon(c), P + 0.2, 2.1, z));
+    }
+    const box = (x, y, z, w = 0.6, h = 0.45, d = 0.5, r = 0) => {
+      const b = M(rbox(w, h, d, 0.03), toon(0xc49a6c), x, y + h / 2, z);
+      b.rotation.y = r;
+      sg.add(b);
+      sg.add(M(new THREE.BoxGeometry(w * 0.98, 0.04, 0.08), toon(0xe8d3a8), x, y + h + 0.005, z));
+    };
+    box(-5.6, 0, -2.8, 0.8, 0.6, 0.6);
+    box(-5.6, 0.6, -2.8, 0.6, 0.45, 0.5, 0.2);
+    box(-4.6, 0, -3.0, 0.7, 0.5, 0.55, -0.15);
+    box(-3.0, 0, -2.9);
+    box(-5.5, 0, 0.6, 0.7, 0.5, 0.6, 0.3);
+    box(-2.4, 0, 0.9, 0.6, 0.4, 0.5);
+    box(-2.4, 0.4, 0.9, 0.5, 0.35, 0.45, -0.3);
+    // trapladder
+    const lad = new THREE.Group();
+    lad.position.set(-3.9, 0, -0.6);
+    lad.rotation.y = 0.5;
+    for (const x of [-0.25, 0.25]) {
+      const leg = M(new THREE.BoxGeometry(0.05, 1.9, 0.05), toon(0xd6a548), x, 0.92, 0);
+      leg.rotation.x = 0.18;
+      lad.add(leg);
+    }
+    for (let k = 0; k < 5; k++) lad.add(M(new THREE.BoxGeometry(0.5, 0.04, 0.12), toon(0xd6a548), 0, 0.3 + k * 0.33, 0.05 - k * 0.06));
+    sg.add(lad);
+    // verfpotten en een rol plastic
+    [[-4.7, 0.9, PAL.mint], [-4.4, 1.15, PAL.aardbei], [-3.2, 1.2, PAL.white]].forEach(([x, z, c]) => {
+      sg.add(M(new THREE.CylinderGeometry(0.16, 0.16, 0.3, 12), toon(0xb8bec2), x, 0.15, z));
+      sg.add(M(new THREE.CylinderGeometry(0.165, 0.165, 0.04, 12), toon(c), x, 0.31, z));
+    });
+    const roll = M(new THREE.CylinderGeometry(0.14, 0.14, 1.1, 12), toon(0xdff4ff), -2.9, 0.14, -1.6);
+    roll.rotation.z = Math.PI / 2;
+    sg.add(roll);
+    // tik: "Zaak vergroten"
+    const hit = hitbox(S.split - S.x1, 1.6, S.z2 - K, { type: 'storage' });
+    hit.position.set((S.x1 + S.split) / 2, 0.8, (S.z2 + K) / 2);
+    sg.add(hit);
+    sg.userData.hit = hit;
+  }
+  // hanglampen boven de toonbanklijn
+  for (const x of [1.0, 3.2, 5.35]) {
     g.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), toon(PAL.choc), x, 3.25, -1.3));
     g.add(M(new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xf2c14e, { params: { emissive: 0xffc26b, emissiveIntensity: 0.35 } }), x, 2.9, -1.3));
   }
-  // lijstjes aan de linkermuur
-  for (const [z, c] of [[-2.4, PAL.aardbei], [-0.9, PAL.mint], [0.5, 0xd6a548]]) {
-    g.add(M(rbox(0.06, 0.62, 0.5, 0.02), toon(PAL.choc), S.x1 + 0.18, 2.1, z));
-    g.add(M(rbox(0.04, 0.5, 0.38, 0.02), toon(c), S.x1 + 0.2, 2.1, z));
-  }
-  // deur naar achteren (personeel)
-  g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), LAYOUT.staffDoor.x, 1.08, S.z1 + 0.17));
-  // (het menubord hangt boven het keukenmuurtje, zie hieronder)
-  const menuHit = hitbox(2.6, 1.1, 0.4, { type: 'menu' });
-  menuHit.position.set(-2.2, 2.35, S.kitchenZ + 0.1);
-  g.add(menuHit);
+  const setBig = (on) => {
+    big.visible = on;
+    small.visible = !on;
+  };
+  setBig(false);
 
   // voorgevel: lage borstwering met kozijnen, deur rechts
   const z = S.z2;
@@ -333,9 +418,11 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   // hoekpilaren van baksteen
   for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, x, 1.95, z));
   // gevelbalk boven etalage en deur: hier hangt de luifel aan (daarboven is de gevel opengewerkt)
-  g.add(M(new THREE.BoxGeometry(W + 0.42, 0.34, 0.34), brick, cx, 2.78, z));
-  g.add(M(new THREE.BoxGeometry(W + 0.46, 0.06, 0.4), trim, cx, 2.97, z));
-  for (let x = S.x1 + 0.6; x < S.x2 - 0.4; x += 1.2) g.add(M(new THREE.BoxGeometry(0.05, 0.22, 0.42), toon(0x3a3330), x, 2.55, z + 0.08)); // ophangbeugels
+  const band = [];
+  const addBand = (m) => (band.push(m), g.add(m), m);
+  addBand(M(new THREE.BoxGeometry(W + 0.42, 0.34, 0.34), brick, cx, 2.78, z));
+  addBand(M(new THREE.BoxGeometry(W + 0.46, 0.06, 0.4), trim, cx, 2.97, z));
+  for (let x = S.x1 + 0.6; x < S.x2 - 0.4; x += 1.2) addBand(M(new THREE.BoxGeometry(0.05, 0.22, 0.42), toon(0x3a3330), x, 2.55, z + 0.08)); // ophangbeugels
   const awning = new THREE.Group();
   awning.position.set(0, 2.58, z + 0.17);
   const n = 14;
@@ -352,10 +439,29 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   }
   awning.rotation.x = 0.45;
   g.add(awning);
+  awning.traverse((o) => o.isMesh && band.push(o));
+  // als je de zaak in kijkt wordt de gevelband (balk + luifel) doorzichtig, uitgezoomd weer dicht
+  let bandA = 1;
+  const setFrontAlpha = (a) => {
+    if (Math.abs(a - bandA) < 0.02 && !g.userData.bandDirty) return;
+    g.userData.bandDirty = false;
+    bandA = a;
+    for (const m of band) {
+      if (!m.material.userData.frontClone) {
+        m.material = m.material.clone();
+        m.material.userData.frontClone = true;
+        m.material.transparent = true;
+      }
+      m.material.opacity = a;
+      m.material.depthWrite = a > 0.95;
+      m.castShadow = a > 0.6;
+      m.material.userData.outlineParameters = { ...(m.material.userData.outlineParameters || {}), visible: a > 0.6 };
+    }
+  };
 
   // naambord bovenop de achterwand: altijd zichtbaar boven de winkel
   const sign = new THREE.Group();
-  sign.position.set(0, 4.35, S.z1 + 0.05);
+  sign.position.set(0, 4.35, S.kitchenZ - 0.05);
   const signMat = toon(PAL.aardbei, { unique: true });
   const signInner = toon(PAL.aardbeiDark, { unique: true });
   sign.add(M(rbox(4.6, 1.2, 0.26, 0.28), signMat, 0, 0, 0));
@@ -378,26 +484,26 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     signText.material.needsUpdate = true;
   };
 
-  for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.z1 + 0.05));
-  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.z1), hallFiller: filler };
+  for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.kitchenZ - 0.05));
+  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha };
 }
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */
 export function buildCounterPiece(i) {
   const g = new THREE.Group();
-  const W = 2.9;
+  const W = 1.7;
   g.add(M(rbox(W, 0.98, 0.8, 0.1), toon(PAL.aardbei), 0, 0.49, 0));
   g.add(M(rbox(W + 0.1, 0.13, 1.0, 0.06), toon(PAL.vanille), 0, 1.03, 0));
   g.add(M(rbox(W - 0.02, 0.14, 0.82, 0.05), toon(PAL.white), 0, 0.1, 0));
   const dotCols = [PAL.mint, PAL.vanille, PAL.mango];
-  for (let k = 0; k < 4; k++) {
-    const d = M(new THREE.CylinderGeometry(0.15, 0.15, 0.04, 14), toon(dotCols[(k + i) % 3]), -1.2 + k * 0.8, 0.58, 0.41, { cast: false });
+  for (let k = 0; k < 3; k++) {
+    const d = M(new THREE.CylinderGeometry(0.13, 0.13, 0.04, 14), toon(dotCols[(k + i) % 3]), -0.55 + k * 0.55, 0.58, 0.41, { cast: false });
     d.rotation.x = Math.PI / 2;
     g.add(d);
   }
-  g.add(M(rbox(0.62, 0.03, 0.5, 0.03), toon(PAL.white), 0.62, 1.1, 0.08, { cast: false }));
+  g.add(M(rbox(0.56, 0.03, 0.46, 0.03), toon(PAL.white), 0.42, 1.1, 0.08, { cast: false }));
   const reg = new THREE.Group();
-  reg.position.set(-0.9, 1.1, -0.05);
+  reg.position.set(-0.42, 1.1, -0.05);
   reg.add(M(rbox(0.6, 0.3, 0.45, 0.07), toon(PAL.mango), 0, 0.15, 0));
   const scr = M(rbox(0.42, 0.26, 0.05, 0.03), toon(PAL.choc), 0, 0.43, -0.1);
   scr.rotation.x = -0.35;
@@ -407,11 +513,11 @@ export function buildCounterPiece(i) {
   const topMesh = g.children[1];
   const trimL = M(rbox(W + 0.12, 0.06, 1.02, 0.03), toon(0xd6a548), 0, 0.96, 0);
   const stand = new THREE.Group();
-  stand.position.set(0.05, 1.1, -0.15);
+  stand.position.set(0.0, 1.1, -0.3);
   stand.add(M(rbox(0.36, 0.42, 0.04, 0.02), toon(0x2f2a26), 0, 0.25, 0));
   stand.add(M(rbox(0.3, 0.06, 0.18, 0.02), toon(0x8a6f5a), 0, 0.02, 0.05));
   const lights = new THREE.Group();
-  for (let k = 0; k < 8; k++) lights.add(M(new THREE.SphereGeometry(0.045, 8, 6), toon([0xffd36e, 0xf5eee3, 0xe9a6a0][k % 3], { outline: false, params: { emissive: 0xffc26b, emissiveIntensity: 0.4 } }), -1.3 + k * 0.37, 0.75, 0.42, { cast: false }));
+  for (let k = 0; k < 5; k++) lights.add(M(new THREE.SphereGeometry(0.045, 8, 6), toon([0xffd36e, 0xf5eee3, 0xe9a6a0][k % 3], { outline: false, params: { emissive: 0xffc26b, emissiveIntensity: 0.4 } }), -0.72 + k * 0.36, 0.75, 0.42, { cast: false }));
   const marble = toon(0xf3f0ea);
   const topOrig = topMesh.material;
   g.add(trimL, stand, lights);

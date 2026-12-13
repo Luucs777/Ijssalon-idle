@@ -192,5 +192,8 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     get view() {
       return current;
     },
+    get zoom() {
+      return zoom;
+    },
   };
 }

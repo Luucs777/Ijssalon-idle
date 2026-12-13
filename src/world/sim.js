@@ -800,7 +800,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     return best;
   }
   function startMenuTask(s, c) {
-    const inside = LAYOUT.tables[c.seat.ti].inside && eco.isBuilt(state, 'hall');
+    const inside = LAYOUT.tables[c.seat.ti].pos.x > LAYOUT.hall.x1 && eco.isBuilt(state, 'hall');
     const prep = inside ? LAYOUT.hall.barStaff : LAYOUT.prep;
     const id = c.order.id;
     s.task = c;
