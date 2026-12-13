@@ -24,6 +24,7 @@ const out = process.argv[3] || 'screens';
   await p.mouse.click(bxy.x, bxy.y);
   await p.waitForTimeout(800);
   console.log('after build tap', JSON.stringify(await st()));
+  await p.evaluate(() => window.__game.hud.closeSheet()); await p.waitForTimeout(500);
   await p.click('[data-view="inside"]');
   await p.waitForTimeout(2500);
   await p.screenshot({ path: `${out}/v-street.png` });

@@ -239,6 +239,8 @@ export function createPlayer({ state, sim, fx, audio, hud, vitrines, cash, build
   }
 
   function pickupCash() {
+    // tutorial: de eerste keer reken je zelf af door op de munten te tikken
+    if (!state.G.tutDone && (state.G.tutStep ?? 0) <= 1 && document.getElementById('hud')?.classList.contains('tut-on')) return;
     state.counterCash.forEach((amount, i) => {
       if (amount <= 0) return;
       const m = LAYOUT.spots[i].mat;

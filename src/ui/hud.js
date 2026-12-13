@@ -347,8 +347,10 @@ export function createHud(state, audio) {
   }
 
   /* ---------------- panelen ---------------- */
+  let openedAt = 0;
   function openSheet(s) {
     sheet = s;
+    openedAt = performance.now();
     renderSheet();
     $("sheet").hidden = false;
     $("scrim").hidden = false;
@@ -376,7 +378,7 @@ export function createHud(state, audio) {
     });
   }
   $("sheet-close").addEventListener("click", closeSheet);
-  $("scrim").addEventListener("click", closeSheet);
+  $("scrim").addEventListener("click", () => performance.now() - openedAt > 450 && closeSheet());
   // omlaag vegen over de kop van het paneel = sluiten
   {
     let sy = null;
@@ -1057,6 +1059,7 @@ export function createHud(state, audio) {
     attachWorld(w) {
       world = w;
     },
+    sheetKind: () => sheet?.kind ?? null,
     flyCoins,
     openVitrine,
     openStaff: () => openSheet({ kind: "staff" }),

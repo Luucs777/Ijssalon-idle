@@ -480,6 +480,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   const PRIORITY = { storage: 5, construction: 1, odd: 1, menu: 3, marketing: 2, cash: 0, van: 0, customer: 1, build: 2, vitrine: 3, staff: 3, office: 3, bolle: 4 };
   const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 
+  function pick(x, y) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const ov = ray.intersectObjects(overlay.children.filter((o) => o.userData.tap && o.visible), false);
+    const hits = ray.intersectObjects(tapTargets(), false);
+    return { ov: ov.map((h) => h.object.userData.tap?.type), hits: hits.map((h) => h.object.userData.tap?.type) };
+  }
   function onTap(x, y) {
     const r = canvas.getBoundingClientRect();
     ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
@@ -764,7 +772,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     return renderer.domElement.toDataURL('image/png');
   }
   const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
-  return { V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

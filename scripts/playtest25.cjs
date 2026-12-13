@@ -9,7 +9,7 @@ const { chromium } = require('playwright');
   p.on('console', (m) => m.type() === 'error' && !/GL Driver|favicon|404/.test(m.text()) && errs.push('console: ' + m.text()));
   const R = {};
   const ok = (k, v) => (R[k] = v);
-  await p.goto('http://localhost:4173/?debug&reset&start&hour=15');
+  await p.goto('http://localhost:4173/?debug&reset&start&nointro&hour=15');
   await p.waitForSelector('#start .st-card', { timeout: 60000 });
   await p.fill('#st-name', 'Test Salon');
   await p.evaluate(() => document.querySelector('[data-c="nacht"]').click());

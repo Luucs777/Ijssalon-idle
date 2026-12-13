@@ -15,6 +15,8 @@ import { createSkill } from './ui/skill.js';
 import { createJobs } from './ui/jobs.js';
 import { createBuildShop } from './ui/buildshop.js';
 import { startScreen } from './ui/startscreen.js';
+import { intro } from './ui/intro.js';
+import { createTutorial, wantsTutorial } from './ui/tutorial.js';
 import { createYou } from './ui/you.js';
 import { createObjects } from './ui/objects.js';
 import { createAtelier } from './ui/atelier.js';
@@ -61,6 +63,11 @@ async function boot() {
   if (!root.G.onboarded && ((state.stats?.served || 0) > 0 || state.served > 0)) root.G.onboarded = true;
   if (!root.G.onboarded && (!params.has('debug') || params.has('start'))) {
     document.getElementById('loader').style.opacity = '0';
+    // eerst het verhaaltje (over te slaan), dan naam, kleuren en poppetje
+    if (!root.G.introSeen && !params.has('nointro')) {
+      await intro();
+      root.G.introSeen = 1;
+    }
     await startScreen(root.G);
     writeSave(root);
   }
@@ -126,6 +133,12 @@ async function boot() {
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
+  // geleide eerste minuten met Fien
+  if (wantsTutorial(state, params)) {
+    const tut = createTutorial({ state, hud, audio, world, menus });
+    setTimeout(() => tut.start(), 900);
+    if (params.has('debug')) window.__tut = tut;
+  }
 
   // offline-opbrengst via de manager (A5)
   // terug na een reis: tellen vanaf het moment dat je wegging

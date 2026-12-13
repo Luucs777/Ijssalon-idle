@@ -86,7 +86,7 @@ export function createNextStep({ state, hud, audio, world }) {
     if (eco.isBuilt(state, 'board'))
       for (const id of Object.keys(CONFIG.marketing.items)) {
         const c = eco.mktCost(state, id);
-        if (c != null) out.push({ key: 'mkt:' + id, kind: 'mkt', id, icon: 'mkt', title: t('ns.mkt', { what: t('mkt.' + id) }), benefit: t('ns.mktSub', { p: Math.round(CONFIG.marketing.items[id].per * 100) }), cost: c });
+        if (c != null) out.push({ key: 'mkt:' + id, kind: 'mkt', id, icon: 'mkt', title: t(eco.mktLevel(state, id) > 0 || id === 'board' ? 'ns.mktUp' : 'ns.mkt', { what: t('mkt.' + id) }), benefit: t('ns.mktSub', { p: Math.round(CONFIG.marketing.items[id].per * 100) }), cost: c });
       }
     // reclamecampagne (alleen als doel, anders te opdringerig)
     if (eco.campaignAvailable(state, 'flyers') && eco.campaignReady(state, 'flyers') && !eco.campaignActive(state, 'flyers'))

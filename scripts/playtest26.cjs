@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('http://localhost:4173/?debug&reset&start&hour=15');
+  await p.goto('http://localhost:4173/?debug&reset&start&nointro&hour=15');
   await p.waitForSelector('#start .st-card', { timeout: 60000 });
   await p.fill('#st-name', 'Zoet');
   const signTxt = await p.evaluate(() => document.querySelector('.pv-sign b').textContent);

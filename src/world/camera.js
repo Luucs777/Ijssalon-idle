@@ -150,6 +150,8 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     down = null;
   }
   dom.addEventListener('pointerup', (e) => end(e, false));
+  // geen "spookklik" na een tik met de vinger (die zou een net geopend paneel meteen weer sluiten)
+  dom.addEventListener('touchend', (e) => e.cancelable && e.preventDefault(), { passive: false });
   dom.addEventListener('pointercancel', (e) => end(e, true));
   dom.addEventListener(
     'wheel',

@@ -1,9 +1,10 @@
-// Stap voor stap ontgrendelen (niet alles tegelijk) + Sanne, de bedrijfsleider die kort uitlegt.
+// Stap voor stap ontgrendelen (niet alles tegelijk) + Fien, de oude ijsmaker die kort uitlegt.
 import { CONFIG } from '../config.js';
 import gsap from 'gsap';
 import { bus } from '../bus.js';
 import { t } from '../i18n.js';
 import * as eco from '../game/economy.js';
+import { FIEN } from './intro.js';
 
 // vanaf welk doel (index) iets zichtbaar wordt
 const FEATURES = {
@@ -28,7 +29,6 @@ export function featureOn(state, id) {
   return state.goal >= f.goal || (f.orBuilt && eco.isBuilt(state, f.orBuilt));
 }
 
-const AVATAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#8FB5A6"/><circle cx="20" cy="17" r="8" fill="#E6B997"/><path d="M11 15c1-7 17-8 18 0-3-2-6-3-9-3s-6 1-9 3z" fill="#4A3325"/><circle cx="17" cy="17" r="1" fill="#2A2422"/><circle cx="23" cy="17" r="1" fill="#2A2422"/><path d="M8 37c2-7 7-10 12-10s10 3 12 10" fill="#F3ECE0"/><path d="M16 28h8l-1 9h-6z" fill="#C4705A"/></svg>`;
 
 export function createFeatures({ state, hud, audio, menus }) {
   state.G.features = state.G.features || {};
@@ -36,7 +36,7 @@ export function createFeatures({ state, hud, audio, menus }) {
   const card = document.createElement('div');
   card.className = 'manager';
   card.hidden = true;
-  card.innerHTML = `<span class="mgr-ava">${AVATAR}</span><span class="mgr-txt"><b>${t('mgr.name')}</b><span id="mgr-say"></span></span><button class="mgr-ok">${t('mgr.ok')}</button>`;
+  card.innerHTML = `<span class="mgr-ava">${FIEN}</span><span class="mgr-txt"><b>${t('mgr.name')}</b><span id="mgr-say"></span></span><button class="mgr-ok">${t('mgr.ok')}</button>`;
   document.getElementById('hud').appendChild(card);
   const queue = [];
   let showing = false;
@@ -67,6 +67,8 @@ export function createFeatures({ state, hud, audio, menus }) {
   /** Eén keer een tip tonen (per sleutel). */
   function say(key, vars) {
     if (state.G.tips[key]) return;
+    // tijdens de tutorial praat alleen Fien via de stappenkaart
+    if (document.getElementById('hud').classList.contains('tut-on')) return;
     state.G.tips[key] = 1;
     queue.push(t('mgr.' + key, vars));
     next();

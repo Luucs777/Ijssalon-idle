@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
   const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 })).newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  await p.goto('http://localhost:4173/?debug&reset&start');
+  await p.goto('http://localhost:4173/?debug&reset&start&nointro');
   await p.waitForSelector('#start .st-card', { timeout: 60000 });
   await p.fill('#st-name', 'Gelato Lucas');
   await p.evaluate(() => document.querySelector('[data-c="munt"]').click());

@@ -12,6 +12,9 @@ const { chromium } = require('playwright');
   const st = await p.evaluate(() => ({ counters: window.__game.state.counters, visCnt: window.__game.world.counters.filter((g) => g.visible).length, visVit: window.__game.world.vitrines.filter((v) => v.group.visible).length }));
   console.log('bare', JSON.stringify(st));
   await p.evaluate(() => { window.__game.state.money = 5000; });
+  // een tweede kassa past pas in de grotere zaak
+  await p.evaluate(() => { const g = window.__game; const d = g.eco.buildDef('verbouw'); g.eco.payBuild(g.state, 'verbouw', d.cost); });
+  await p.waitForTimeout(800);
   const openBS = () => p.evaluate(() => [...document.querySelectorAll('#nav button')].find((x) => x.getAttribute('aria-label') === 'Bouwen').click());
   await openBS(); await p.waitForTimeout(800);
   await p.screenshot({ path: 'shots/bs-vit.png' });
