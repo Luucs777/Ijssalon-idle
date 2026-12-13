@@ -7,6 +7,7 @@ import { GROUNDS, groundCost } from '../game/ground.js';
 import { seasonId } from '../game/seasons.js';
 import { ICON } from './hud.js';
 import { CONFIG } from '../config.js';
+import * as F from '../game/floor.js';
 
 const CAT_ICON = {
   plant: `<svg viewBox="0 0 40 40"><path d="M14 26h12l-2 10h-8z" fill="#C4705A"/><circle cx="20" cy="18" r="9" fill="#6F9A6A"/></svg>`,
@@ -84,7 +85,11 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
     } else if (cat === 'ruimte') {
       const n = D.expansionCount(state);
       const c = D.expansionCost(state);
-      body = `<div class="eset wide"><b>${t('exp.title', { n: Math.min(n + 1, 3) })}</b><small>${!D.canExpand(state) ? t('exp.needHall') : c == null ? t('exp.all') : t('exp.sub', { n, max: 3 })}</small>
+      const [lo, hi] = F.doorRange(state);
+      const dx = F.SHOP_DOOR();
+      body = `<div class="eset wide door"><b>${t('door.title')}</b><small>${t('door.sub')}</small>
+        <span class="door-ctl"><button class="et-btn" data-door="-1" ${dx <= lo ? 'disabled' : ''} aria-label="${t('door.left')}">◀</button><button class="et-btn" data-door="1" ${dx >= hi ? 'disabled' : ''} aria-label="${t('door.right')}">▶</button></span></div>
+        <div class="eset wide"><b>${t('exp.title', { n: Math.min(n + 1, 3) })}</b><small>${!D.canExpand(state) ? t('exp.needHall') : c == null ? t('exp.all') : t('exp.sub', { n, max: 3 })}</small>
         ${D.canExpand(state) && c != null ? `<button class="row-buy ${state.money >= c ? 'can' : ''}" data-exp>${money(c)}</button>` : ''}</div>`;
     } else body = D.DECOR.filter((d) => d.cat === cat && (!d.hidden || (state.G.inventory?.[d.id] || 0) > 0) && (!d.limited || (state.G.inventory?.[d.id] || 0) > 0 || isSeason(d))).map(card).join('');
     tray.innerHTML = `<div class="ecats">${chips}</div><div class="eitems">${body}</div><p class="ehint">${t('edit.hint')}</p>`;
@@ -93,6 +98,19 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
         ed.setPaint(ed.paint === b.dataset.paint ? null : b.dataset.paint);
         audio.play('tap');
         if (ed.paint) hud.toast(t('ground.hint'));
+        renderTray();
+      }),
+    );
+    tray.querySelectorAll('[data-door]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const r = F.setDoor(state, F.SHOP_DOOR() + +b.dataset.door * 0.5);
+        if (!r.ok) {
+          audio.play('nope');
+          hud.toast(t('door.no.' + r.why));
+        } else {
+          audio.play('pop');
+          if (r.moved.length) hud.toast(t('door.stored', { n: r.moved.length }));
+        }
         renderTray();
       }),
     );

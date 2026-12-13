@@ -2,7 +2,7 @@
 // Decor staat per zaak in state.layout; gekochte stukken die niet geplaatst zijn liggen in G.inventory.
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
-import { LAYOUT } from '../world/layout.js';
+import { LAYOUT, SHOP } from '../world/layout.js';
 import { groundSfeer } from './ground.js';
 
 // r = straal van het vloeroppervlak (m), sfeer = Sfeer-punten, c = prijs in munten (× locatie), s = prijs in sprinkels
@@ -56,7 +56,6 @@ export const ZONES = {
 };
 // plekken waar niets mag staan (looproutes, gebouwtjes, bouwplekken)
 const BLOCKED = [
-  rect(4.7, 6.3, 1.8, 4.9), // looppad naar de deur (en de rij naar buiten)
   rect(0.8, 6.4, 0.5, 1.8), // de rij binnen, voor de vitrines
   rect(1.2, 3.2, 10.2, 11.8), // stoepbord
   rect(-3.8, -2.6, 9.3, 11.3), // ballonnenboog
@@ -67,6 +66,8 @@ const BLOCKED = [
 export function zoneAt(state, x, z) {
   const inR = (r) => x >= r.x1 && x <= r.x2 && z >= r.z1 && z <= r.z2;
   if (BLOCKED.some(inR)) return null;
+  // looppad naar de deur (en de rij naar buiten): schuift mee met de ingang
+  if (Math.abs(x - SHOP.door) < 0.8 && z >= 1.8 && z <= 4.9) return null;
   if (ZONES.out.some(inR)) return 'out';
   if (ZONES.in.some(inR)) return state.buildPaid && isHall(state) ? 'in' : null;
   // binnen in je eigen zaak (achter de toonbankzone) mag decor en een tafeltje

@@ -398,23 +398,31 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   };
   setBig(false);
 
-  // voorgevel: lage borstwering met kozijnen, deur rechts
+  // voorgevel: lage borstwering met kozijnen en de deur (de ingang kun je verplaatsen)
   const z = S.z2;
-  const dl = S.door - S.doorW / 2,
-    dr = S.door + S.doorW / 2;
-  const sill = (x1, x2) => {
-    if (x2 - x1 < 0.05) return;
-    g.add(M(rbox(x2 - x1, 0.6, 0.3, 0.05), brick, (x1 + x2) / 2, 0.3, z));
-    g.add(M(rbox(x2 - x1 + 0.04, 0.08, 0.36, 0.03), trim, (x1 + x2) / 2, 0.64, z));
-    // glas en stijlen tot heuphoogte (zodat je erover kijkt)
-    for (let x = x1 + 0.05; x <= x2 - 0.04; x += Math.max(0.6, (x2 - x1) / Math.round((x2 - x1) / 1.4))) g.add(M(new THREE.BoxGeometry(0.08, 0.55, 0.1), trim, x, 0.95, z));
-    g.add(M(new THREE.BoxGeometry(x2 - x1, 0.06, 0.1), trim, (x1 + x2) / 2, 1.22, z));
+  const front = new THREE.Group();
+  g.add(front);
+  const buildFront = () => {
+    front.traverse((o) => o.geometry?.dispose());
+    front.clear();
+    const dl = S.door - S.doorW / 2,
+      dr = S.door + S.doorW / 2;
+    const sill = (x1, x2) => {
+      if (x2 - x1 < 0.05) return;
+      front.add(M(rbox(x2 - x1, 0.6, 0.3, 0.05), brick, (x1 + x2) / 2, 0.3, z));
+      front.add(M(rbox(x2 - x1 + 0.04, 0.08, 0.36, 0.03), trim, (x1 + x2) / 2, 0.64, z));
+      // glas en stijlen tot heuphoogte (zodat je erover kijkt)
+      for (let x = x1 + 0.05; x <= x2 - 0.04; x += Math.max(0.6, (x2 - x1) / Math.round((x2 - x1) / 1.4))) front.add(M(new THREE.BoxGeometry(0.08, 0.55, 0.1), trim, x, 0.95, z));
+      front.add(M(new THREE.BoxGeometry(x2 - x1, 0.06, 0.1), trim, (x1 + x2) / 2, 1.22, z));
+    };
+    sill(S.x1, dl);
+    sill(dr, S.x2);
+    // deurpost, drempel en een deurmat
+    for (const x of [dl, dr]) front.add(M(new THREE.BoxGeometry(0.16, 3.0, 0.32), trim, x, 1.5, z));
+    front.add(M(new THREE.BoxGeometry(S.doorW, 0.04, 0.5), toon(0x8a8f93, { outline: false }), S.door, 0.02, z, { cast: false }));
+    front.add(M(rbox(1.1, 0.03, 0.6, 0.01), toon(0x8a6f5a, { outline: false }), S.door, 0.03, z + 0.55, { cast: false }));
   };
-  sill(S.x1, dl);
-  sill(dr, S.x2);
-  // deurpost en drempel
-  for (const x of [dl, dr]) g.add(M(new THREE.BoxGeometry(0.16, 3.0, 0.32), trim, x, 1.5, z));
-  g.add(M(new THREE.BoxGeometry(S.doorW, 0.04, 0.5), toon(0x8a8f93, { outline: false }), S.door, 0.02, z, { cast: false }));
+  buildFront();
   // hoekpilaren van baksteen
   for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, x, 1.95, z));
   // gevelbalk boven etalage en deur: hier hangt de luifel aan (daarboven is de gevel opengewerkt)
@@ -485,7 +493,7 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   };
 
   for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.kitchenZ - 0.05));
-  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha };
+  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront };
 }
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */

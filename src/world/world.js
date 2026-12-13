@@ -120,6 +120,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   setInterval(updateNight, 3000);
   bus.on('dayNight', updateNight);
   const pets = createPets(scene, CONFIG.loc?.theme);
+  F.applyDoor(state);
   const shop = buildShop(brandColor(state.G, 'awning'), state.G.brand?.name || 'Zoet');
   scene.add(shop.group);
   // vrije plattegrond: posities toepassen en looproutes via het rooster
@@ -261,6 +262,12 @@ export function createWorld(canvas, state, { audio, hud }) {
   // één doorlopende toonbank: opvulling tussen vitrines en kassa's
   const line = createCounterLine({ scene, state, counters, vitrines });
   bus.on('lineMove', () => line.refresh());
+  // ingang verplaatst: gevel opnieuw, decor dat in het looppad stond naar de opslag
+  bus.on('door', (x, moved) => {
+    shop.buildFront();
+    for (const p of moved || []) D.storeDecor(state, p);
+    fx.dust(new THREE.Vector3(x, 0, SHOPDEF.z2 + 0.4));
+  });
   shop.setBig(F.roomBig(state));
   setShopView(F.roomBig(state));
   const cash = createCashPiles(scene);

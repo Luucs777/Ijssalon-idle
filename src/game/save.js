@@ -148,6 +148,7 @@ export function cleanLoc(d) {
   s.counters = d.counters == null ? 3 : clamp(Math.floor(num(d.counters)), 1, 3);
   s.floorPos = {};
   for (const k of ['cnt', 'vit']) if (Array.isArray(d.floorPos?.[k])) s.floorPos[k] = d.floorPos[k].map((v) => (Array.isArray(v) ? [num(v[0]), num(v[1]), num(v[2])] : null));
+  s.doorX = typeof d.doorX === 'number' && isFinite(d.doorX) ? d.doorX : undefined;
   s.tablePos = {};
   for (const [k, v] of Object.entries(obj(d.tablePos))) if (Array.isArray(v)) s.tablePos[k] = [num(v[0]), num(v[1])];
   s.slots = Array.isArray(d.slots) ? d.slots.slice(0, 3) : [];

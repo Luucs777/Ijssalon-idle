@@ -67,18 +67,23 @@ export const lineX1 = (s) => roomX1(s) + HATCH;
 export const lineX2 = () => SHOPDEF.x2 - 0.15;
 
 /** Wachtrij: vanaf de eerste kassa langs de vitrines, en bij drukte buiten bij de deur. */
-const OUTSIDE_Q = [
-  [5.5, 2.85],
-  [5.5, 3.75],
-  [5.5, 4.65],
-  [6.3, 5.4],
-  [7.2, 5.8],
-  [8.1, 6.1],
-  [9.0, 6.3],
-  [9.9, 6.5],
-  [10.8, 6.6],
-  [11.7, 6.7],
-];
+// buiten de deur: eerst recht naar voren, dan schuin de stoep op (naar de kant met de meeste ruimte)
+const outsideQ = () => {
+  const d = SHOPDEF.door,
+    s = d > 0 ? 1 : -1;
+  return [
+    [d, 2.85],
+    [d, 3.75],
+    [d, 4.65],
+    [d + s * 0.8, 5.4],
+    [d + s * 1.7, 5.8],
+    [d + s * 2.6, 6.1],
+    [d + s * 3.5, 6.3],
+    [d + s * 4.4, 6.5],
+    [d + s * 5.3, 6.6],
+    [d + s * 6.2, 6.7],
+  ];
+};
 export function applyQueue(s) {
   const head = LAYOUT.spots[0].stand;
   const qz = head.z + 0.25;
@@ -91,7 +96,7 @@ export function applyQueue(s) {
     if (x < lo || x > hi) break;
     inside.push([x, qz]);
   }
-  const pts = [...inside, ...OUTSIDE_Q];
+  const pts = [...inside, ...outsideQ()];
   LAYOUT.queue.forEach((v, i) => v.set(pts[i][0], 0, pts[i][1]));
 }
 export function setCounter(s, i, x, z, rot) {
@@ -162,7 +167,7 @@ export function zoneFor(s, x, z) {
     if (x < x1 + 0.2 || x > SHOPDEF.x2 - 0.2 || z > SHOPDEF.z2 - 0.2) return null;
     if (z >= LINE_Z - 0.6 && z <= LINE_Z + 0.6) return x >= lineX1(s) - 0.05 ? 'front' : null;
     // klantzone: de strook voor de toonbank (wachtrij) en het pad naar de deur blijven vrij
-    if (z > LINE_Z + 0.6) return z > 0.75 && x < SHOPDEF.door - 0.85 ? 'shop' : null;
+    if (z > LINE_Z + 0.6) return z > 0.75 && Math.abs(x - SHOPDEF.door) > 0.85 ? 'shop' : null;
     return null;
   }
   return zoneAt(s, x, z);
@@ -475,6 +480,63 @@ export function findSpot(s, o, cx, cz, rot = 0) {
       if (r === 0) break;
     }
   return null;
+}
+
+/* ---------------- de ingang verplaatsen ---------------- */
+export const DOOR_DEFAULT = 5.5;
+export const SHOP_DOOR = () => SHOPDEF.door;
+/** Waar de deur mag zitten (in de voorgevel van de winkelruimte, 0,5 m-stapjes). */
+export function doorRange(s) {
+  return [Math.ceil((roomX1(s) + 1.0) * 2) / 2, Math.floor((SHOPDEF.x2 - 0.95) * 2) / 2];
+}
+/** Deur uit de save toepassen (bij het opstarten). */
+export function applyDoor(s) {
+  const [lo, hi] = doorRange(s);
+  let x = typeof s.doorX === 'number' ? s.doorX : DOOR_DEFAULT;
+  if (x < lo || x > hi) x = DOOR_DEFAULT;
+  SHOPDEF.door = x;
+  LAYOUT.door.x = x;
+}
+/** Deur verplaatsen. Decor in het looppad gaat naar de opslag; tafels in de weg of geblokkeerde routes: niet. */
+export function setDoor(s, x) {
+  const [lo, hi] = doorRange(s);
+  if (x < lo || x > hi) return { ok: false, why: 'range' };
+  const lane = (o) => circlesOf(o).some(([cx, cz, r]) => Math.abs(cx - x) < 0.8 + r && cz > 0.6 && cz < 5.0);
+  const objs = placedObjects(s);
+  if (objs.some((o) => (o.kind === 'table' || o.kind === 'obst') && lane(o))) return { ok: false, why: 'table' };
+  const old = SHOPDEF.door;
+  SHOPDEF.door = x;
+  markDirty();
+  // bereikbaarheid controleren (met het decor in het pad alvast weg)
+  const moved = objs.filter((o) => o.kind === 'decor' && lane(o)).map((o) => o.p);
+  const g = buildGrid(s, null, null);
+  for (const p of moved) for (const [cx, cz, r] of circlesOf({ kind: 'decor', item: p.item }, p.x, p.z)) unstamp(g, s, cx, cz, r);
+  const seen = reachableSet(g, cellOf(LAYOUT.entry[0].x, LAYOUT.entry[0].z));
+  const ok = mustReach(s).every((p) => {
+    const c = nearestFree(g, ...cellOf(p.x, p.z));
+    return c && seen[idx(...c)];
+  });
+  if (!ok) {
+    SHOPDEF.door = old;
+    markDirty();
+    return { ok: false, why: 'blocks' };
+  }
+  s.doorX = x;
+  LAYOUT.door.x = x;
+  applyQueue(s);
+  bus.emit('door', x, moved);
+  bus.emit('floor');
+  return { ok: true, moved };
+}
+function unstamp(g, s, cx, cz, rad) {
+  const rr = rad + 0.12;
+  const [c0, r0] = cellOf(cx - rr, cz - rr);
+  const [c1, r1] = cellOf(cx + rr, cz + rr);
+  for (let r = Math.max(0, r0); r <= Math.min(ROWS - 1, r1); r++)
+    for (let c = Math.max(0, c0); c <= Math.min(COLS - 1, c1); c++) {
+      const [x, z] = centerOf(c, r);
+      if (Math.hypot(x - cx, z - cz) < rr && !staticBlocked(s, x, z)) g[idx(c, r)] = 0;
+    }
 }
 
 export const _debug = { getGrid, COLS, ROWS, X0, Z0, CELL };

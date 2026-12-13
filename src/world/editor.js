@@ -21,6 +21,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
 
   /* ---- decor in de wereld ---- */
   function addMesh(p) {
+    if (meshes.has(p.uid)) return meshes.get(p.uid);
     const g = buildDecor3D(p.item);
     g.position.set(p.x, 0, p.z);
     g.rotation.y = p.rot || 0;
@@ -40,6 +41,16 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   }
   D.applyTablePositions(state);
   rebuild();
+  // decor dat ergens anders opgeborgen of toegevoegd is (bv. door de ingang te verplaatsen)
+  bus.on('layout', () => {
+    const live = new Set((state.layout || []).map((p) => p.uid));
+    for (const [uid, g] of meshes)
+      if (!live.has(uid)) {
+        root.remove(g);
+        meshes.delete(uid);
+      }
+    for (const p of state.layout || []) if (!meshes.has(p.uid)) addMesh(p);
+  });
 
   /* ---- rooster (alleen zichtbaar tijdens inrichten) ---- */
   const grid = new THREE.Group();

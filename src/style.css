@@ -3192,3 +3192,8 @@ body { -webkit-font-smoothing: antialiased; }
     transform: translateY(105vh) rotate(540deg);
   }
 }
+.eset.door { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.eset.door small { flex: 1 1 60%; }
+.door-ctl { display: flex; gap: 8px; }
+.door-ctl .et-btn { min-width: 48px; min-height: 44px; font-size: 18px; }
+.door-ctl .et-btn:disabled { opacity: 0.35; }
