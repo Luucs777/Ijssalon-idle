@@ -16,8 +16,8 @@ Naast de doelen is er elke dag iets anders:
 - **Dagcadeau** (7-dagenkalender) en 3 dagopdrachten.
 - **Weekevent** (vanaf Zaak vergroten): elke week een ander thema aan de gracht, op feestdagen een speciaal event. Drie beloningstreden: sprinkels, een exclusief decorstuk en nog meer sprinkels.
 - **Jouw eerste maand**: nieuwe dingen op dag 2, 3, 4, 5, 7, 10, 14, 21 en 30, met een vooruitblik ("morgen", "over 3 dagen").
-- **Bouwtijden** groeien van seconden (stoepbord 20 s) via minuten (verbouwing 30 min) en uren (binnenzaal 12 uur) naar maximaal 2 dagen (grand café). Er is altijd iets anders te doen, en versnellen kan met familiehulp (1× per dag gratis), sprinkels (1 per 5 min) of een vrijwillig filmpje.
-- **Offline-opbrengst**: 3 uur tegen 15% zonder kantoor; met kantoor, manager en lange klussen tot 16 uur en ruim 50%.
+- **Bouwtijden** groeien van seconden (stoepbord 20 s) via minuten (verbouwing 30 min) en uren (binnenzaal 12 uur) naar maximaal 2 dagen (grand café). Er is altijd iets anders te doen, en versnellen kan met familiehulp (1× per dag gratis), sprinkels (1 per begonnen 10 min) of een vrijwillig filmpje (−30 min, max 6× per dag).
+- **Offline-opbrengst** (keuze van Lucas): 4 uur tegen 70% bij de start; met kantoor, manager en lange klussen tot 12+ uur en 95%.
 
 ## Aandachtspunten
 - Na het grand café (dag 13–14 voor de snelste spelers) is vitrine 100 het laatste doel van deze zaak. Daarna is de volgende stap een **nieuwe zaak** ("Mijn zaken"). Om de periode van dag 14 tot 30 voor actieve spelers voller te maken, kunnen er extra mijlpalen komen (koffiehoek, chocolaterie, een tweede verdieping).
