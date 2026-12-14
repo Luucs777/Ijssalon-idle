@@ -74,6 +74,7 @@ async function boot() {
   if (!root.G.onboarded && ((state.stats?.served || 0) > 0 || state.served > 0)) root.G.onboarded = true;
   if (!root.G.onboarded && (!params.has('debug') || params.has('start'))) {
     document.getElementById('loader').style.opacity = '0';
+    document.getElementById('loader').style.pointerEvents = 'none';
     // eerst het verhaaltje (over te slaan), dan naam, kleuren en poppetje
     if (!root.G.introSeen && !params.has('nointro')) {
       await intro();
@@ -205,6 +206,7 @@ async function boot() {
   const loader = document.getElementById('loader');
   loader.style.transition = 'opacity .35s';
   loader.style.opacity = '0';
+  loader.style.pointerEvents = 'none';
   setTimeout(() => loader.remove(), 400);
 
   // offline spelen (PWA). In een omgeving zonder service workers gebeurt er gewoon niets.
