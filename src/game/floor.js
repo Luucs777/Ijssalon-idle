@@ -440,6 +440,11 @@ export function checkPlace(s, o, x, z, rot = 0) {
   const kind = o.kind;
   if ((kind === 'cnt' || kind === 'vit') && (Math.abs(z - LINE_Z) > 0.01 || Math.abs(rot) > 0.01)) return { ok: false, why: 'front' };
   if ((kind === 'cnt' || kind === 'vit') && x - (kind === 'cnt' ? 0.85 : 1.0) < lineX1(s) - 0.02) return { ok: false, why: 'front' };
+  // de eerste kassa hoort naast de eerste vitrine (daar rekent de klant af)
+  if (kind === 'cnt' && o.i === 0 && s.placed?.vit0 !== false) {
+    const [vx] = vitrinePos(s, 0);
+    if (Math.abs(x - vx) > 3.0) return { ok: false, why: 'nextToVit' };
+  }
   const circles = circlesOf(o, x, z, rot);
   // zone
   for (const [cx, cz] of circles) {

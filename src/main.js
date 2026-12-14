@@ -26,6 +26,7 @@ import { createBook } from './ui/book.js';
 import { createMilestones } from './ui/milestone.js';
 import { createWeekly } from './ui/weekly.js';
 import { createRoadmap } from './ui/roadmap.js';
+import { createOpening } from './ui/opening.js';
 import { seasonId } from './game/seasons.js';
 import * as F from './game/floor.js';
 import * as goals from './game/goals.js';
@@ -66,6 +67,12 @@ async function boot() {
   root.current = loc.id;
   applyLocation(loc);
   const state = hydrate(root);
+  // tests en debug: zaak meteen open en ingericht, tenzij je de lege start wilt zien (?tut of ?empty)
+  if (params.has('debug') && !params.has('tut') && !params.has('empty') && !state.opened) {
+    state.opened = true;
+    state.placed = { vit0: true, cnt0: true };
+    state.buildPaid.tafel1 = state.buildPaid.tafel1 || 1e9;
+  }
 
   const bar = document.getElementById('loader-bar');
   await loadAssets((k) => bar && (bar.style.width = Math.round(k * 100) + '%'));
@@ -147,6 +154,7 @@ async function boot() {
   const milestones = createMilestones({ state, hud, audio, world });
   const weekly = createWeekly({ state, hud, audio });
   const roadmap = createRoadmap({ state, hud, audio });
+  const opening = createOpening({ state, hud, audio, world });
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
@@ -186,7 +194,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly, roadmap };
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly, roadmap, opening };
 
   let last = performance.now();
   function frame(now) {

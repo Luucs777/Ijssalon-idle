@@ -94,6 +94,8 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     pan.x = THREE.MathUtils.clamp(p.target.x + pan.x, BOUNDS.x1, BOUNDS.x2) - p.target.x;
     pan.z = THREE.MathUtils.clamp(p.target.z + pan.z, BOUNDS.z1, BOUNDS.z2) - p.target.z;
   }
+  // tijdens de intro: niet rondkijken of zoomen (tikken mag wel)
+  let lockView = false;
   const worldPerPx = () => (2 * cur.dist * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) / (dom.clientHeight || innerHeight);
   dom.addEventListener('pointerdown', (e) => {
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -104,7 +106,7 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     }
     if (ptrs.size === 2) {
       const [a, b] = [...ptrs.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom };
+      if (!lockView) pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), zoom };
       if (overrideActive) override.up(e, true);
       overrideActive = false;
       down = null;
@@ -129,7 +131,7 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     if (overrideActive) return override.move(e);
     if (!down) return;
     down.moved = Math.max(down.moved, Math.hypot(e.clientX - down.x, e.clientY - down.y));
-    if (down.moved > 8) {
+    if (down.moved > 8 && !lockView) {
       const k = worldPerPx();
       pan.x -= (e.clientX - down.lx) * k;
       pan.z -= ((e.clientY - down.ly) * k) / Math.max(0.3, Math.sin(cur.elev));
@@ -157,6 +159,7 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
     'wheel',
     (e) => {
       e.preventDefault();
+      if (lockView) return;
       zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.0012), 0.45, 1.6);
     },
     { passive: false },
@@ -178,6 +181,10 @@ export function createCameraRig(camera, dom, views, { onTap, onStick }) {
   }
 
   return {
+    setLock(v) {
+      lockView = !!v;
+      if (v) { pinch = null; }
+    },
     fit,
     update,
     setView,

@@ -171,7 +171,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     const [x, z, rot] = F.counterPos(state, i);
     g.position.set(x, 0, z);
     g.rotation.y = rot;
-    g.visible = i < F.counterCount(state);
+    g.visible = i < F.counterCount(state) && (i > 0 || state.placed?.cnt0 !== false);
     g.userData.setLevel(eco.cntLvl(state, i));
     scene.add(g);
     return g;
@@ -316,16 +316,54 @@ export function createWorld(canvas, state, { audio, hud }) {
       const [x, z, rot] = F.counterPos(state, i);
       g.position.set(x, 0, z);
       g.rotation.y = rot;
-      g.visible = i < F.counterCount(state);
+      g.visible = i < F.counterCount(state) && (i > 0 || state.placed?.cnt0 !== false);
     });
     vitrines.forEach((v, i) => {
       v.moveTo(...F.vitrinePos(state, i));
-      v.group.visible = !!state.flavors[CONFIG.flavors[i].id]?.unlocked;
+      const vis = !!state.flavors[CONFIG.flavors[i].id]?.unlocked && (i > 0 || state.placed?.vit0 !== false);
+      v.group.visible = vis;
+      if (v.tag) v.tag.visible = vis && v.tag.visible;
+      if (v.badge) v.badge.visible = vis && v.badge.visible;
     });
     cash.reposition();
     line.refresh();
   }
   bus.on('floor', syncFloor);
+  syncFloor();
+  // "Te huur"-bord op de gevel tot je de zaak opent
+  const forRent = (() => {
+    const c = document.createElement('canvas');
+    c.width = 256;
+    c.height = 128;
+    const x = c.getContext('2d');
+    x.fillStyle = '#F5EEE3';
+    x.fillRect(0, 0, 256, 128);
+    x.strokeStyle = '#B23A2E';
+    x.lineWidth = 10;
+    x.strokeRect(6, 6, 244, 116);
+    x.fillStyle = '#B23A2E';
+    x.font = '700 54px Outfit, system-ui, sans-serif';
+    x.textAlign = 'center';
+    x.textBaseline = 'middle';
+    x.fillText('TE HUUR', 128, 66);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.8), new THREE.MeshBasicMaterial({ map: tex }));
+    g.add(board);
+    g.position.set(1.2, 1.6, LAYOUT.door.z + 0.2);
+    g.rotation.x = -0.25;
+    g.visible = state.opened === false;
+    scene.add(g);
+    return g;
+  })();
+  bus.on('shopOpened', () => {
+    gsap.to(forRent.position, { y: -0.5, duration: 0.7, ease: 'back.in(1.6)', onComplete: () => (forRent.visible = false) });
+    gsap.to(forRent.rotation, { z: 0.6, duration: 0.7 });
+    fx.dust(forRent.position.clone().setY(0.1));
+    fx.confetti(LAYOUT.door.clone().setY(2.4), 40);
+  });
+  bus.on('placedFirst', syncFloor);
   const sim = createSim({ scene, overlay, state, fx, audio, vitrines });
   const builds = createBuilds({
     scene,
@@ -457,6 +495,10 @@ export function createWorld(canvas, state, { audio, hud }) {
     v.setLevel(st.level);
     v.refreshSprites(overlay, { locked: false, level: st.level, cost: f.unlockCost, moneyText: money });
     if (!st.unlocked && v.badge) v.badge.visible = false;
+    if (i === 0 && state.placed?.vit0 === false) {
+      if (v.tag) v.tag.visible = false;
+      if (v.badge) v.badge.visible = false;
+    }
     const tap = { type: 'vitrine', index: i, id: f.id };
     if (v.tag) v.tag.userData.tap = tap;
     if (v.badge) v.badge.userData.tap = tap;

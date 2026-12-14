@@ -369,6 +369,7 @@ export function createHud(state, audio) {
   const openVitrine = (id) => openSheet({ kind: "vitrine", id });
   function closeSheet() {
     if (!sheet) return;
+    document.body.classList.remove('tut-settings');
     sheet = null;
     gsap.to("#sheet", {
       yPercent: 110,

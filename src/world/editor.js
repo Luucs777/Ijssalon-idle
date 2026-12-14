@@ -337,6 +337,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
           audio.play('nope');
           if (drag.why === 'blocks') toast(t('edit.blocks'));
           else if (drag.why === 'front') toast(t('edit.front'));
+          else if (drag.why === 'nextToVit') toast(t('edit.nextToVit'));
         }
       }
       drag = null;

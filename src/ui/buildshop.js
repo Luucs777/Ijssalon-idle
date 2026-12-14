@@ -50,7 +50,24 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
     if (tab === 'vit')
       return CONFIG.flavors.map((f, i) => {
         const b = CONFIG.builds.find((x) => x.kind === 'flavor' && x.flavorIndex === i);
-        const owned = !!state.flavors[f.id]?.unlocked;
+        const owned = !!state.flavors[f.id]?.unlocked && (i > 0 || state.placed?.vit0 !== false);
+        // lege start: de eerste vitrine krijg je van Fien, je zet hem zelf neer
+        if (i === 0 && !owned)
+          return {
+            key: 'vit0',
+            img: thumb('vit' + f.id, () => {
+              const v = buildVitrine(0, f);
+              v.setLocked(false);
+              v.setLevel(10);
+              return v.group;
+            }),
+            name: t('obj.vit', { f: t('flavor.' + f.id) }),
+            sub: t('bs.firstGift'),
+            owned: false,
+            label: t('bs.free'),
+            can: true,
+            buy: () => placeFirst('vit'),
+          };
         return {
           key: 'vit' + i,
           img: thumb('vit' + f.id, () => {
@@ -71,7 +88,21 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
     if (tab === 'cnt') {
       const out = [];
       for (let i = 0; i < F.MAX_COUNTERS; i++) {
-        const owned = i < F.counterCount(state);
+        const owned = i < F.counterCount(state) && (i > 0 || state.placed?.cnt0 !== false);
+        if (i === 0 && !owned) {
+          out.push({
+            key: 'cnt0',
+            img: thumb('cnt', () => buildCounterPiece(0)),
+            name: t('obj.cnt', { n: 1 }),
+            sub: state.placed?.vit0 === false ? t('bs.cntFirstVit') : t('bs.firstGift'),
+            owned: false,
+            label: t('bs.free'),
+            can: state.placed?.vit0 !== false,
+            locked: state.placed?.vit0 === false ? t('bs.cntFirstVit') : null,
+            buy: () => placeFirst('cnt'),
+          });
+          continue;
+        }
         out.push({
           key: 'cnt' + i,
           img: thumb('cnt', () => buildCounterPiece(0)),
@@ -308,6 +339,15 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
       ed.placeNew('stoepbord');
       hud.toast(t('bs.placeHint'));
     }, 250);
+    return true;
+  }
+  /** Lege start: eerste vitrine of kassa uit de doos en zelf neerzetten. */
+  function placeFirst(kind) {
+    if (kind === 'cnt' && state.placed?.vit0 === false) return false;
+    state.placed = { ...(state.placed || {}), [kind + '0']: true };
+    audio.play('upgrade');
+    bus.emit('placedFirst', kind);
+    place(kind, 0);
     return true;
   }
   function buyCounter() {

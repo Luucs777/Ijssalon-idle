@@ -3524,3 +3524,17 @@ body { -webkit-font-smoothing: antialiased; }
 .title-load { position: absolute; left: 0; right: 0; bottom: calc(var(--safe-b) + 9vh); text-align: center; color: #fff8ee; font-weight: 600; font-size: 15px; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.25); }
 .title-load .loadbar { margin: 10px auto 0; width: 180px; }
 .set-vol input[type='range'] { width: 46%; accent-color: var(--candy, #d27b63); }
+.open-door { pointer-events: auto; position: absolute; transform: translate(-50%, -100%); display: flex; align-items: center; gap: 6px; padding: 10px 16px; border: 0; border-radius: 999px; font: inherit; font-weight: 700; font-size: 16px; color: #fffaf3; background: linear-gradient(180deg, var(--candy-l), var(--candy)); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 3px 0 var(--candy-d), 0 6px 14px rgba(0, 0, 0, 0.2); white-space: nowrap; z-index: 5; }
+.open-door::after { content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: var(--candy); }
+/* intro: alleen het doel is aan te tikken; de rest is gedimd (spotlight op het doel) */
+body.tut-lock button:not(.guide),
+body.tut-lock #scrim,
+body.tut-lock input,
+body.tut-lock .bs-tab { pointer-events: none !important; }
+body.tut-lock .guide { pointer-events: auto !important; z-index: 6; }
+.tut-dim { position: absolute; inset: 0; z-index: 0; pointer-events: auto; background: radial-gradient(circle var(--tr, 0px) at var(--tx, 50%) var(--ty, 50%), transparent 0 96%, rgba(30, 20, 12, 0.3) 100%); transition: background 0.2s; }
+.tut-dim.pass { pointer-events: none; background: radial-gradient(circle var(--tr, 0px) at var(--tx, 50%) var(--ty, 50%), transparent 0 96%, rgba(30, 20, 12, 0.1) 100%); }
+.tut-card { pointer-events: none; }
+.set-skip { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 14px; background: #efe6d8; font: inherit; font-weight: 600; color: var(--choc); }
+body.tut-lock #settings-btn { pointer-events: auto !important; }
+body.tut-settings .set-skip, body.tut-settings .sheet-close, body.tut-settings .set-sw, body.tut-settings input { pointer-events: auto !important; }

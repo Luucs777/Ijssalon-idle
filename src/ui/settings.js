@@ -27,7 +27,12 @@ export function createSettings({ state, hud, audio }) {
     api.$('sheet-buy').hidden = true;
     const vol = G.settings.vol || { music: 0.5, fx: 0.55, amb: 0.5 };
     const slider = (ch) => `<label class="set-row set-vol"><span><b>${t('set.vol.' + ch)}</b></span><input type="range" min="0" max="100" step="5" value="${Math.round((vol[ch] ?? 0.5) * 100)}" data-vol="${ch}"></label>`;
-    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}</div>`;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}</div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}`;
+    body.querySelector('#set-skip')?.addEventListener('click', () => {
+      if (!confirm(t('tut.skipAsk'))) return;
+      bus.emit('skipTutorial');
+      api.closeSheet();
+    });
     body.querySelectorAll('[data-vol]').forEach((i) =>
       i.addEventListener('input', () => {
         audio.setVolume(i.dataset.vol, +i.value / 100);
@@ -49,6 +54,7 @@ export function createSettings({ state, hud, audio }) {
   }
   btn.addEventListener('click', () => {
     audio.play('tap');
+    document.body.classList.add('tut-settings');
     hud.openSheet({ kind: 'settings', render });
   });
   // directe voelbare feedback op elke knop

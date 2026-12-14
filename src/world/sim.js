@@ -596,6 +596,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   const inQueue = () => customers.filter((c) => c.state === 'toQueue' || c.state === 'queue');
 
   function spawn(near = false, opts = {}) {
+    if (state.opened === false) return null; // lege zaak: nog dicht
     const q = inQueue().length;
     if (q >= LAYOUT.queue.length) return null;
     const side = opts.side ?? (Math.random() < 0.5 ? 0 : 1);

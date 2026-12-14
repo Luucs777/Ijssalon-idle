@@ -48,7 +48,9 @@ export function createLocState() {
     staffUpg: { speed: 0, capacity: 0 },
     managerLvl: 0, // 0 = nog geen kantoor
     counterCash: Array.from({ length: CONFIG.counterSpots }, () => 0),
-    buildPaid: { tafel1: 1e9 }, // het tafeltje bij het raam staat er al
+    buildPaid: {}, // leeg pand: alles zet je zelf neer
+    opened: false, // de zaak gaat pas open als vitrine en kassa staan en jij de deur opent
+    placed: { vit0: false, cnt0: false }, // eerste vitrine en kassa: nog in de doos
     dirty: Array(CONFIG.tables).fill(false), // vieze tafels (terras + binnen)
     tableTips: Array(CONFIG.tables).fill(0),
     menu: {}, // id -> niveau (0 = niet op de kaart)

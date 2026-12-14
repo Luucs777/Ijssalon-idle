@@ -29,9 +29,32 @@ export function createTutorial({ state, hud, audio, world, menus }) {
   const sheetOpen = (kind) => hud.sheetKind() === kind;
   const lvl0 = () => state.flavors[CONFIG.flavors[0].id]?.level || 1;
   let mark = 0; // telt gebeurtenissen per stap
+  let seenEd = false; // is de inrichtmodus deze stap al open geweest?
   const bump = () => mark++;
 
+  const placed = (k) => state.placed?.[k] !== false;
+  const openShop = (tab) => bus.emit('openBuildShop', tab);
   const STEPS = [
+    // lege start: zelf de vitrine en de kassa neerzetten, dan de deur open
+    { id: 'key', dom: () => menus.buttons.build, done: () => sheetOpen('buildshop') || placed('vit0') },
+    {
+      id: 'buyVit',
+      enter: () => !sheetOpen('buildshop') && openShop('vit'),
+      dom: () => q('.bs-card[data-key="vit0"] [data-n]'),
+      done: () => placed('vit0'),
+      reopen: () => !sheetOpen('buildshop') && !ed.active && !placed('vit0') && openShop('vit'),
+    },
+    { id: 'placeVit', dom: () => q('.edit-top [data-et="done"]'), done: () => placed('vit0') && seenEd && !ed.active, canvas: true },
+    { id: 'build2', dom: () => menus.buttons.build, done: () => sheetOpen('buildshop') || placed('cnt0') },
+    {
+      id: 'buyCnt',
+      enter: () => openShop('cnt'),
+      dom: () => q('.bs-card[data-key="cnt0"] [data-n]'),
+      done: () => placed('cnt0'),
+      reopen: () => !sheetOpen('buildshop') && !ed.active && !placed('cnt0') && openShop('cnt'),
+    },
+    { id: 'placeCnt', dom: () => q('.edit-top [data-et="done"]'), done: () => placed('cnt0') && seenEd && !ed.active, canvas: true },
+    { id: 'open', dom: () => q('.open-door:not([hidden])'), done: () => state.opened !== false },
     {
       id: 'serve',
       world: () => {
@@ -40,6 +63,7 @@ export function createTutorial({ state, hud, audio, world, menus }) {
       },
       done: () => mark > 0,
       on: 'playerServed',
+      canvas: true,
     },
     {
       id: 'cash',
@@ -49,6 +73,7 @@ export function createTutorial({ state, hud, audio, world, menus }) {
       },
       done: () => mark > 0 || (state.counterCash.every((a) => a <= 0) && state.money > 0),
       on: 'counterCash',
+      canvas: true,
       when: (spot, now, delta) => delta < 0,
       after: () => topUp(boardDef()?.cost ?? 0, 'board'),
     },
@@ -63,11 +88,13 @@ export function createTutorial({ state, hud, audio, world, menus }) {
     {
       // Joop timmert het bord in elkaar: korte wachttijd, ondertussen gewoon klanten helpen
       id: 'boardWait',
+      canvas: true,
       world: () => world.construction?.pos('board')?.setY(2.4) ?? null,
       done: () => eco.isBuilt(state, 'board'),
     },
     {
       id: 'placeBoard',
+      canvas: true,
       dom: () => q('.edit-top [data-et="done"]'),
       done: () => !ed.active && (state.layout || []).some((p) => p.item === 'stoepbord'),
       reopen: () => {
@@ -79,6 +106,7 @@ export function createTutorial({ state, hud, audio, world, menus }) {
     },
     {
       id: 'vitrine',
+      canvas: true,
       enter: () => topUp(eco.upgradeCost(state, CONFIG.flavors[0].id), 'upgrade'),
       world: () => {
         const v = world.vitrines[0];
@@ -109,6 +137,7 @@ export function createTutorial({ state, hud, audio, world, menus }) {
     },
     {
       id: 'decorPlace',
+      canvas: true,
       dom: () => q('.edit-top [data-et="done"]'),
       done: () => !ed.active,
       after: () => {
@@ -116,25 +145,13 @@ export function createTutorial({ state, hud, audio, world, menus }) {
         G.features.edit = 1;
       },
     },
-    { id: 'editOpen', dom: () => menus.buttons.edit, done: () => ed.active },
-    {
-      id: 'editPick',
-      world: () => {
-        const p = (state.layout || []).find((x) => x.item === 'bankje') || (state.layout || [])[0];
-        return p ? new THREE.Vector3(p.x, 0.9, p.z) : null;
-      },
-      done: () => !!ed.selection,
-      reopen: () => !ed.active && ed.enter(),
-    },
-    { id: 'editMove', done: () => mark > 0, on: 'placed', reopen: () => !ed.active && ed.enter() },
-    { id: 'editSave', dom: () => q('.edit-top [data-et="done"]'), done: () => !ed.active },
   ];
   const N = STEPS.length;
 
   // ---- de kaart van Fien en de wijzer ----
   const card = document.createElement('div');
   card.className = 'tut-card';
-  card.innerHTML = `<span class="tut-ava">${FIEN}</span><div class="tut-body"><b>${t('tut.who')} <em class="tut-n"></em></b><p class="tut-txt"></p></div><button class="tut-skip">${t('tut.skip')}</button>`;
+  card.innerHTML = `<span class="tut-ava">${FIEN}</span><div class="tut-body"><b>${t('tut.who')} <em class="tut-n"></em></b><p class="tut-txt"></p></div>`;
   const hand = document.createElement('div');
   hand.className = 'tut-hand';
   hand.innerHTML = HAND;
@@ -155,6 +172,8 @@ export function createTutorial({ state, hud, audio, world, menus }) {
     if (n >= N) return finish();
     cur = STEPS[n];
     mark = 0;
+    seenEd = ed.active;
+    lockFor(cur);
     if (cur.on) {
       const f = (...a) => (!cur.when || cur.when(...a)) && bump();
       off = bus.on(cur.on, f);
@@ -182,6 +201,9 @@ export function createTutorial({ state, hud, audio, world, menus }) {
       const r = el.getBoundingClientRect();
       x = r.left + r.width / 2;
       y = r.top + r.height / 2;
+      dim.style.setProperty('--tx', x + 'px');
+      dim.style.setProperty('--ty', y + 'px');
+      dim.style.setProperty('--tr', Math.max(r.width, r.height) * 0.75 + 14 + 'px');
     } else if (cur.world) {
       const p = cur.world();
       if (p && !(hud.sheetKind() && cur.id !== 'vitrine')) {
@@ -198,6 +220,7 @@ export function createTutorial({ state, hud, audio, world, menus }) {
   }
   function tick() {
     if (!cur) return;
+    if (ed.active) seenEd = true;
     if (cur.done()) {
       audio.play('pop');
       go(i + 1);
@@ -214,6 +237,8 @@ export function createTutorial({ state, hud, audio, world, menus }) {
 
   function finish() {
     cur = null;
+    lockFor(null);
+    dim.remove();
     clearInterval(iv);
     cancelAnimationFrame(raf);
     card.remove();
@@ -248,17 +273,37 @@ export function createTutorial({ state, hud, audio, world, menus }) {
     });
   }
 
-  card.querySelector('.tut-skip').addEventListener('click', () => {
-    audio.play('tap');
-    if (!confirm(t('tut.skipAsk'))) return;
+  // overslaan kan alleen via Instellingen (voor terugkerende spelers)
+  bus.on('skipTutorial', () => {
+    if (!cur) return;
     off?.();
     lastDom?.classList.remove('guide');
     finish();
   });
 
+  // ---- vergrendeling: alleen het doel is aan te tikken, de rest is gedimd ----
+  const dim = document.createElement('div');
+  dim.className = 'tut-dim';
+  dim.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    // ernaast getikt: het doel even laten oplichten
+    const el = lastDom;
+    if (el) gsap.fromTo(el, { scale: 1 }, { scale: 1.12, duration: 0.14, yoyo: true, repeat: 1, ease: 'power2.out' });
+    audio.play('tick');
+  });
+  function lockFor(step) {
+    const canvas = !!step?.canvas;
+    document.body.classList.toggle('tut-lock', !!step);
+    document.body.classList.toggle('tut-canvas', canvas);
+    dim.classList.toggle('pass', canvas);
+    world.rig?.setLock?.(!!step && !step.camera);
+  }
+
   /** Starten (of verdergaan waar je was). */
   function start() {
     document.getElementById('hud').classList.add('tut-on');
+    document.getElementById('hud').prepend(dim);
     go(Math.min(N - 1, G.tutStep || 0));
     iv = setInterval(tick, 200);
     loop();
