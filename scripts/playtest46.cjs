@@ -25,6 +25,11 @@ const { chromium } = require('playwright');
   }
   await p.waitForTimeout(2500);
   await p.screenshot({ path: 'shots/pet-stray.png' });
+  // eerst openstaande kaartjes (cadeaus van de eerste maand) wegklikken: pop-ups stapelen nooit
+  for (let k = 0; k < 8 && (await p.$('#rm-ok')); k++) {
+    await p.evaluate(() => [...document.querySelectorAll('#rm-ok')].pop().click());
+    await p.waitForTimeout(900);
+  }
   await p.evaluate(() => window.__game.bus.emit('strayTap'));
   await p.waitForTimeout(900);
   await p.screenshot({ path: 'shots/pet-ask.png' });

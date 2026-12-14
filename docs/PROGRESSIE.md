@@ -22,3 +22,27 @@ Naast de doelen is er elke dag iets anders:
 ## Aandachtspunten
 - Na het grand café (dag 13–14 voor de snelste spelers) is vitrine 100 het laatste doel van deze zaak. Daarna is de volgende stap een **nieuwe zaak** ("Mijn zaken"). Om de periode van dag 14 tot 30 voor actieve spelers voller te maken, kunnen er extra mijlpalen komen (koffiehoek, chocolaterie, een tweede verdieping).
 - De bot koopt geen decor; echte spelers geven daar geld aan uit, en dat vertraagt de grote aankopen een beetje (bedoeld).
+
+
+## Per tijdsblok (met Lucas' keuzes: offline 70%, 4 uur bij de start)
+
+Gemeten aan het begin van elke sessie (na de offline-opbrengst). "Te koop" telt alle soorten aankopen: vitrines, bouwen,
+terras, lange klussen, toonbankniveaus, menukaart, personeel, eigen vaardigheden, reclame en manager.
+
+| Dag | Saldo bij start (gem.) | Inkomen/min (actief) | Wachten tot volgende aankoop | Te koop bij start | Volgend groot doel |
+|---|---|---|---|---|---|
+| 1 | € 27.690 | € 300 | 0 min | 18,5 | kantoor |
+| 2 | € 160.651 | € 854 | 0 min | 22,8 | – |
+| 3 | € 304.584 | € 1.207 | 0 min | 19,8 | binnenzaal (dag 6) |
+| 5 | € 610.943 | € 1.583 | 0 min | 17,5 | – |
+| 7 | € 733.369 | € 1.813 | 0 min | 17,3 | binnentafels |
+| 10 | € 1,9 mln | € 6.576 | 0 min | 11,3 | binnentafels 5–6 |
+| 14 | € 11,2 mln | € 16.535 | 0 min | 7,5 | grand café (± dag 17) |
+| 21 | € 12,7 mln | € 26.574 | 0 min | 4,0 | vitrine 100 |
+| 30 | € 41 mln | € 36.609 | 0 min | 2,0 | – (tijd voor een tweede zaak) |
+
+Grote doelen (zeer actieve bot): zaak vergroten dag 1, kantoor dag 2, binnenzaal dag 6, binnentafels dag 7–11, grand café ± dag 17.
+Een gewone speler zit 1,5–2× langzamer, dus het grand café rond dag 25–30.
+
+Conclusie: tot het grand café is er bij elke sessie iets te kopen of te starten en komt er elke 1–2 dagen een groot doel.
+Na het grand café blijven vooral vitrines over en loopt het geld op; daar hoort de stap naar een tweede zaak.
