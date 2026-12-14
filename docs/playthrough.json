@@ -3,39 +3,39 @@
   "klantenVoorOpen": 0,
   "eersteKlant": {
    "aantal": 1,
-   "naam": "Bram",
-   "eerste": false
+   "naam": "Daan",
+   "eerste": true
   },
   "opbouw": [
    {
     "sec": 30,
-    "klanten": 3,
+    "klanten": 0,
     "geholpen": 2,
-    "geld": 15.95
+    "geld": 14
    },
    {
     "sec": 60,
-    "klanten": 1,
-    "geholpen": 5,
-    "geld": 21.8
+    "klanten": 0,
+    "geholpen": 2,
+    "geld": 14
    },
    {
     "sec": 90,
     "klanten": 3,
-    "geholpen": 7,
-    "geld": 25.7
+    "geholpen": 4,
+    "geld": 17.9
    },
    {
     "sec": 120,
-    "klanten": 4,
-    "geholpen": 10,
-    "geld": 31.75
+    "klanten": 2,
+    "geholpen": 4,
+    "geld": 17.9
    },
    {
     "sec": 150,
-    "klanten": 1,
-    "geholpen": 13,
-    "geld": 37.6
+    "klanten": 5,
+    "geholpen": 8,
+    "geld": 25.9
    }
   ]
  },
@@ -193,10 +193,10 @@
    "stap": "tut-build",
    "file": "shots/eval/15-tut-build.png",
    "tut": "build",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
-   "geholpen": 1,
-   "geld": 6,
+   "geholpen": 2,
+   "geld": 7.84,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -205,10 +205,10 @@
    "stap": "tut-buyBoard",
    "file": "shots/eval/16-tut-buyBoard.png",
    "tut": "buyBoard",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
-   "geholpen": 1,
-   "geld": 6,
+   "geholpen": 2,
+   "geld": 7.84,
    "panelen": [],
    "tekstwolk": "🪙 6"
   },
@@ -217,10 +217,10 @@
    "stap": "tut-boardWait",
    "file": "shots/eval/17-tut-boardWait.png",
    "tut": "boardWait",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
-   "geholpen": 1,
-   "geld": 0,
+   "geholpen": 2,
+   "geld": 1.84,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -231,8 +231,8 @@
    "tut": "placeBoard",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
-   "geld": 0,
+   "geholpen": 2,
+   "geld": 1.84,
    "panelen": [],
    "tekstwolk": "Klaar"
   },
@@ -243,7 +243,7 @@
    "tut": "vitrine",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 2,
    "geld": 8,
    "panelen": [],
    "tekstwolk": ""
@@ -255,7 +255,7 @@
    "tut": "upgrade",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 2,
    "geld": 8,
    "panelen": [],
    "tekstwolk": "+1 niveau🪙 8"
@@ -267,7 +267,7 @@
    "tut": "decorShop",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 2,
    "geld": 6,
    "panelen": [],
    "tekstwolk": ""
@@ -279,7 +279,7 @@
    "tut": "decorBuy",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 2,
    "geld": 6,
    "panelen": [],
    "tekstwolk": "🪙 6"
@@ -291,7 +291,7 @@
    "tut": "decorPlace",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 2,
    "geld": 6,
    "panelen": [],
    "tekstwolk": "Klaar"
@@ -303,7 +303,7 @@
    "tut": "klaar",
    "klanten": 0,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 2,
    "geld": 14,
    "panelen": [
     "tut-final"
@@ -315,13 +315,11 @@
    "stap": "na-3-min",
    "file": "shots/eval/25-na-3-min.png",
    "tut": "klaar",
-   "klanten": 1,
+   "klanten": 5,
    "open": true,
-   "geholpen": 13,
-   "geld": 37.6,
-   "panelen": [
-    "tut-final"
-   ],
+   "geholpen": 8,
+   "geld": 25.9,
+   "panelen": [],
    "tekstwolk": ""
   },
   {
@@ -329,27 +327,59 @@
    "stap": "scherm-bouwen",
    "file": "shots/eval/26-scherm-bouwen.png",
    "tut": "klaar",
-   "klanten": 1,
+   "klanten": 4,
    "open": true,
-   "geholpen": 13,
-   "geld": 37.6,
-   "panelen": [
-    "tut-final"
-   ],
+   "geholpen": 9,
+   "geld": 28.05,
+   "panelen": [],
    "tekstwolk": ""
   },
   {
    "n": 27,
-   "stap": "scherm-boek",
-   "file": "shots/eval/27-scherm-boek.png",
+   "stap": "scherm-inrichten",
+   "file": "shots/eval/27-scherm-inrichten.png",
    "tut": "klaar",
-   "klanten": 1,
+   "klanten": 3,
    "open": true,
-   "geholpen": 13,
-   "geld": 37.6,
-   "panelen": [
-    "tut-final"
-   ],
+   "geholpen": 9,
+   "geld": 28.05,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 28,
+   "stap": "scherm-sterrenwinkel",
+   "file": "shots/eval/28-scherm-sterrenwinkel.png",
+   "tut": "klaar",
+   "klanten": 3,
+   "open": true,
+   "geholpen": 9,
+   "geld": 28.05,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 29,
+   "stap": "scherm-smakenatelier",
+   "file": "shots/eval/29-scherm-smakenatelier.png",
+   "tut": "klaar",
+   "klanten": 4,
+   "open": true,
+   "geholpen": 10,
+   "geld": 30,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 30,
+   "stap": "scherm-dagelijks",
+   "file": "shots/eval/30-scherm-dagelijks.png",
+   "tut": "klaar",
+   "klanten": 4,
+   "open": true,
+   "geholpen": 10,
+   "geld": 30,
+   "panelen": [],
    "tekstwolk": ""
   }
  ],

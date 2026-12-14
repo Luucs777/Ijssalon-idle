@@ -84,13 +84,15 @@ const fs = require('fs');
         await p.waitForTimeout(2600);
         checks.eersteKlant = await p.evaluate(() => {
           const c = window.__game.world.sim.customers[0];
-          return { aantal: window.__game.world.sim.customers.length, naam: c?.extra?.firstName || c?.firstName || null, eerste: !!c?.extra?.first };
+          return { aantal: window.__game.world.sim.customers.length, naam: c?.firstName || null, eerste: !!c?.first };
         });
         await shot('eerste-klant');
       }
     }
   }
   await shot('tutorial-klaar');
+  await p.evaluate(() => document.querySelector('.tut-final .tf-go')?.click());
+  await p.waitForTimeout(800);
   // daarna rustig opbouwen: klanten per halve minuut tellen (2,5 min spelen, in tijd versneld met de echte klok)
   const ramp = [];
   for (let k = 0; k < 5; k++) {
@@ -101,17 +103,14 @@ const fs = require('fs');
   checks.opbouw = ramp;
   await shot('na-3-min');
   // een paar schermen uit het eerste uur
-  const sheets = [
-    ['bouwen', () => p.evaluate(() => document.querySelector('#nav button[aria-label="Bouwen"]')?.click())],
-    ['boek', () => p.evaluate(() => document.querySelector('#nav button[aria-label="Verzamelboek"], #book-btn, .book-btn')?.click())],
-  ];
-  for (const [name, fn] of sheets) {
-    await fn();
-    await p.waitForTimeout(900);
-    await shot('scherm-' + name);
+  const navs = await p.evaluate(() => [...document.querySelectorAll('#nav button')].map((b) => b.getAttribute('aria-label')));
+  for (const label of navs.slice(0, 5)) {
+    await p.evaluate((l) => [...document.querySelectorAll('#nav button')].find((b) => b.getAttribute('aria-label') === l)?.click(), label);
+    await p.waitForTimeout(1100);
+    await shot('scherm-' + label.toLowerCase().replace(/[^a-z]+/g, '-'));
     await p.evaluate(() => window.__game.hud.closeSheet?.());
     await p.keyboard.press('Escape');
-    await p.waitForTimeout(500);
+    await p.waitForTimeout(600);
   }
   const out = { checks, stappen: log, fouten: errs };
   fs.writeFileSync('docs/playthrough.json', JSON.stringify(out, null, 1));

@@ -231,6 +231,12 @@ const MIN = +(process.env.MIN || 6);
     });
     T.push({ day, ...r });
     console.log(day, JSON.stringify(r));
+    // momentopname voor de evaluatie (SHOTS=1): de zaak zoals de bot hem op dag 3/7/14/30 heeft
+    if (process.env.SHOTS && [3, 7, 14, 30].includes(day)) {
+      await p.evaluate(() => (window.__game.hud.closeSheet?.(), document.querySelectorAll('.modal .btn, .guide-ok, .tut-final button').forEach((x) => x.click())));
+      await p.waitForTimeout(1500);
+      await p.screenshot({ path: `shots/eval/sim-dag${day}.png` });
+    }
   }
   // tabel per tijdsblok
   console.log('\nDAG | saldo bij start (gem) | inkomen/min (actief) | wachten tot volgende aankoop | te koop bij start | volgend bouwdoel');
