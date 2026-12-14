@@ -1,0 +1,182 @@
+# IJssalon Zoet: game design-plan v1 (ter goedkeuring)
+
+Doel: een gezellige ijssalon-tycoon die mensen **wekenlang** speelt, in korte sessies (3–6× per dag, een paar minuten), met altijd een klein doel binnen één sessie én een groot doel voor de komende dagen. Dit plan bevat nog geen code. Na akkoord van Lucas bouwen we het in de volgorde onderaan.
+
+---
+
+## 1. Wat we nu hebben en wat er schuurt
+
+| Onderwerp | Nu (v31) | Probleem |
+|---|---|---|
+| Tempo | Doel 22 rond minuut 12, ~€31k verdiend na 30 min | Veel te snel: na een uur is "alles" gezien |
+| Bouwtijd | Een paar grote dingen hebben bouwtijd (zaak vergroten 1,5 min, binnenzaal 15 min) | De meeste upgrades zijn direct; er gaat geen tijd overheen |
+| Bouwers | 1 bouwer voor "lange klussen" | Geen systeem dat bij het verhaal past |
+| Begin | Tutorial ~3 min, daarna snel vrij spel | Voelt dun ("de opstart was 1 minuut") |
+| Offline | 2 uur, met kantoor tot 12 uur | Prima basis |
+| Content | 7 locaties, 45 doelen per locatie, decor, thema's, events | Komt te snel vrij; geen pijplijn per week |
+
+---
+
+## 2. Benchmark: genre-richtwaarden en waar wij op mikken
+
+Richtwaarden voor mobiele idle/tycoon (zoals doorgegeven vanuit branchebronnen):
+
+| Tijdsblok | Genre-patroon | Retentie-richtwaarde | Nu bij ons | Plan |
+|---|---|---|---|---|
+| Eerste sessie | Rijk, belonend, veel kleine "wins"; bouwtijden in seconden | D1 45–50% | 3 min tutorial, daarna te snel | 15–20 min geleide maar rijke opbouw (zie §6) met een verhaalmoment |
+| Eerste uur | Bouwtijden in minuten; eerste manager/personeel | | Doel 22 in 12 min | Doel ~8–10; eerste personeel, eerste smaak in ontwikkeling |
+| Dag 1–3 | Uren-bouwtijden beginnen; 2 bouwers | D3 ~35% | Na 30 min "uitgespeeld" | Zaak vergroten, terras, 2e smaak, eerste dagkistjes |
+| Week 1–2 | Grote uitbreidingen van 1–2 dagen; managers als idle-motor | D7 ~20%, D14 ~15% | (n.v.t.) | Binnenzaal/Te huur-pand, thema's, team van 3–4 |
+| Week 2–4 | Nieuwe locatie of grote mijlpaal per 1–2 weken | D30 5–10% | (n.v.t.) | Strand (2e zaak), zaak 1 blijft verdienen |
+| Maand 1–3 | Doorlopende contentpijplijn | | (n.v.t.) | Stad; wekelijkse events; nieuwe smaken/apparaten |
+| Maanden+ | Eindspel-doel | | (n.v.t.) | De Maan pas na meerdere maanden |
+
+Les uit genre-analyses: veel spelers haken af tussen dag 7 en 30 door **content-tekort** en een **te vroege muur**. Daarom:
+1. Vertraging komt **geleidelijk** (bouwtijden groeien per niveau), nooit als harde muur.
+2. Er komt **elke week iets nieuws** vrij (§8).
+
+---
+
+## 3. Kernlussen per tijdschaal
+
+| Schaal | Wat doe je | Wat krijg je |
+|---|---|---|
+| **Per minuut** | Klanten helpen (tikken = sneller + fooi), geld ophalen, combo opbouwen, tafels afruimen, de kat aaien | Geld, combo-bonus, Sfeer-reacties |
+| **Per sessie** (3–6 min) | Doel ophalen, een klus starten (bouwers), recept starten, geld uitgeven aan upgrades/decor, inrichten | Zichtbare groei; iets staat te wachten voor de volgende keer |
+| **Per dag** | Dagkistje (kalender), 3 dagopdrachten + dagkistje, De Grachtkrant (offline-rapport), familie-hulp (1× gratis versnellen) | Sprinkels, ingrediënten, decor; reden om morgen terug te komen |
+| **Per week** | Weekevent (Koningsdag, regenweek, kermis, kerstmarkt…), grote uitbreiding (1–2 dagen bouwtijd), recensent-week | Event-decor/kleding, grote sprong in omzet |
+| **Per maand** | Nieuwe locatie (strand → stad → … → maan), seizoenswissel (muziek, decor, menu) | Nieuwe zaak met eigen smaken en sfeer; oude zaken blijven verdienen |
+
+---
+
+## 4. Economie
+
+### Valuta
+- **Geld (€):** verdien je met verkopen. Je geeft het uit aan upgrades, bouwen, decor en personeel. Grote getallen worden later afgekort (1,2K / 3,4M).
+- **Sprinkels (✦):** premium valuta. Te verdienen met doelen, het dagkistje, het verzamelboek, recensies, events en een filmpje (plaatshouder). Later ook te koop. Gebruik: versnellen, stijl/thema's, extra bouwer.
+- **Ingrediënten:** voor smaakmeesters (recepten) en toppings. Komen uit dagtaken, kistjes en leveranciers (later).
+
+### Curves (richtlijn, vrij te tunen)
+- **Prijs per bolletje:** groeit ~+8% per vitrineniveau, met mijlpaal-multipliers (niv. 10/25/50/100 → ×2).
+- **Upgradekosten:** stijgen ~+13% per niveau. Kosten groeien dus sneller dan de opbrengst, waardoor elke volgende stap iets langer duurt (geleidelijk, geen muur).
+- **Bouwkosten per "tier"** (zaak vergroten, terras, binnenzaal, Te huur-pand…): ×2,5 per tier. Bouwtijd ×2–3 per tier.
+- **Offline:** start 4 uur, met kantoor + kluis tot 8–12 uur. Opbrengst 60–80% van actief.
+- **Mijlpaal-multipliers** (bijvoorbeeld 100 klanten, 1.000 klanten) geven een blijvende bonus: het "idle-gevoel".
+
+### Geld-sinks
+Upgrades per vitrine en kassa; terras (4 onderdelen, meerdere niveaus); decorthema's; wanddecor; stijl; personeel en training; ambachtslui inhuren; recepten; leveranciers (later); nieuwe locaties.
+
+### Inkomen-doelcurve (gemiddelde speler, actief + offline)
+| Moment | Inkomen | Grootste aankoop op dat moment |
+|---|---|---|
+| 10 min | €10–20 / min | Stoepbord, 1e upgrade |
+| Einde dag 1 | €100–150 / min | Zaak vergroten (bouwtijd 1 uur) |
+| Dag 3 | ~€400 / min | Terras + 3e vitrine |
+| Dag 7 | ~€1,5K / min | Binnenzaal (1 dag bouwen) |
+| Dag 14 | ~€6K / min | Te huur-pand / grand café-route |
+| Dag 30 | ~€30K / min (zaak 1) + strand | Stad-vergunning |
+
+---
+
+## 5. De "bouwers": vier groepen met elk een eigen rol (keuze Lucas: alle vier)
+
+**1. Ambachtslui uit de buurt = de bouw- en upgradeklussen**
+- Timmerman **Joop** (meubels, toonbank, terras), schilder **Fatima** (gevel, thema's, muren), elektricien **Kees** (licht, neon, apparaten).
+- Je start met 2 (Joop en Fatima). Kees komt erbij na het eerste hoofdstuk. Een 4e en 5e ambachtsman huur je voor geld of Sprinkels.
+- Elke klus heeft een bouwtijd en neemt één ambachtsman in beslag. Je ziet ze echt aan het werk in je zaak (zagen, verven, ladder).
+- Tijden: eerste klussen 10–30 seconden → eerste uur 1–5 minuten → dag 1–7 15 min tot 4 uur → grote uitbreidingen 8 uur tot 2 dagen.
+
+**2. Smaakmeesters in de keuken = nieuwe smaken, coupes en recepten**
+- Eigen wachtrij, los van de ambachtslui.
+- Een recept ontwikkelen kost tijd: 5 min → 1 uur → 8 uur.
+- Als het klaar is volgt een **onthul-moment**: proeverij, sterren en een naam. Het recept komt dan op de kaart en in het verzamelboek.
+- Start met 1 smaakmeester (Fien zelf helpt de eerste keer). Een 2e huur je later in.
+
+**3. Bakfiets-koeriers = aanvoer van materialen en apparaten**
+- Grote klussen hebben eerst **levering** nodig. De koerier fietst zichtbaar over de gracht en straat en laadt uit bij de deur. Daarna begint de bouwtijd.
+- Meer of snellere bakfietsen geven een kortere aanlevertijd.
+- Later komen de **fietsorders** erbij: bezorgen bij klanten in de buurt.
+
+**4. Familie & vrienden = af en toe gratis hulp**
+- Bijvoorbeeld oma Riet, neef Daan en buurvrouw Ans: elk een eigen grapje of verhaaltje.
+- 1× per dag gratis een klus versnellen (–1 uur of –50%).
+- Op drukke momenten (events, recensent) helpen ze gratis een uurtje mee achter de toonbank.
+
+**Versnellen (alle wachttijden)**
+- **Sprinkels:** 1 ✦ per begonnen 5 minuten restant (minimaal 1). Klussen korter dan 1 minuut zijn gratis af te maken.
+- **Filmpje (plaatshouder, later AdMob):** –30 minuten, maximaal 6× per dag.
+- **Familie:** 1× per dag gratis.
+- Nooit verplicht: alles is ook gewoon af te wachten. Wachten = "kom straks terug".
+
+---
+
+## 6. De eerste 30–60 minuten (rijk maar geleid)
+
+| Min | Wat gebeurt er | Nieuw gevoel |
+|---|---|---|
+| 0–1 | Intro: Fien geeft je de sleutel. Startscherm: naam, kleuren, poppetje | Eigenaarschap |
+| 1–3 | Eerste klanten helpen, zelf afrekenen, eerste combo | Het spel voelt levendig |
+| 3–5 | **Eerste klus met Joop:** stoepbord maken (20 sec). Je ziet hem zagen | Bouwers bestaan |
+| 5–8 | Vitrine verbeteren (direct, kleine upgrades blijven snel). Fatima schildert het uithangbord in jouw kleur (30 sec) | Mijn zaak |
+| 8–12 | Inrichten-tutorial (plantje plaatsen, bankje verschuiven) | Vrijheid |
+| 12–15 | **Smaakmeester-moment:** Fien leert je je eerste eigen smaak maken (2 min). Onthulling met proeverij | Ontdekken |
+| 15–20 | Eerste personeelslid aannemen (kiezen uit 3 kandidaten met karakter). Eerste dagopdrachten zichtbaar | Team |
+| 20–30 | Tweede vitrine bestellen: koerier brengt hem (1 min) + Joop bouwt (2 min). Ondertussen: wanddecor, eerste recensent | Wachten met iets te doen |
+| 30–45 | "Zaak vergroten" komt in zicht (bordje in de opslag, ~€600, 15 min bouwen) | Groot doel |
+| 45–60 | Eerste Grachtkrant-tip, familie stelt zich voor ("ik help je morgen"), uitleg offline-opbrengst | Reden om terug te komen |
+
+Na het eerste uur: doel ~10 van 45, 2 vitrines, 1 personeelslid, 1 recept, zaak vergroten in aanbouw.
+
+---
+
+## 7. Progressietabel (gemiddelde speler: 3–5 sessies van 3–6 min per dag)
+
+| Moment | Ontgrendeld | Volgend klein doel (deze sessie) | Groot doel (komende dagen) |
+|---|---|---|---|
+| **Dag 1** | Hoofdstuk 1: kraam → 2 vitrines, stoepbord, 1 personeelslid, 1 recept, zaak vergroten (in bouw) | Terrastafel, wandklok, dagkistje | Grote zaak + 3e vitrine |
+| **Dag 3** | Grote zaak, 3 vitrines, 2e kassa, terras-overkapping, Kees (elektricien), 2 personeelsleden | Lichtslingers, recept 2, thema "Gelateria" | Binnenzaal (te huur-pand naast je) |
+| **Dag 7** | Binnenzaal (1 dag bouwen), menukaart met coupes, 3–4 personeelsleden, 1e weekevent gespeeld | Binnentafels, kantoor (offline 8 uur) | Grand café (2 dagen) en vergunning strand |
+| **Dag 14** | Grand café, 4 ambachtslui, alle thema's van locatie 1 deels, 2e weekevent | Smaakmeester 2, terras niv. 2 | **Strand** (2e zaak) |
+| **Dag 30** | Strand loopt (eigen smaken: mango, kokos, citroen), zaak 1 verdient door, 4 events gespeeld, verzamelboek ~50% | Strandtent inrichten, koerier-upgrade | **Stad** (maand 1–3) |
+| Maand 2–3 | Stad (drukker, hogere prijzen), fietsorders | Stadsthema's | Volgende locaties → **Maan** na meerdere maanden |
+
+---
+
+## 8. Contentpijplijn (tegen het "dag 7–30 gat")
+
+| Week | Nieuw |
+|---|---|
+| 1 | Hoofdstuk 1–2, terras, wanddecor, eerste event |
+| 2 | Binnenzaal + menukaart (coupes), thema Pastel, smaakmeester 2 |
+| 3 | Grand café, apparaten (milkshakemachine, wafelijzer-upgrade) |
+| 4 | Strand: nieuwe smaken, strandthema, zeemeeuw-event |
+| 5–6 | Fietsorders (koeriers bezorgen in de buurt), leveranciers (boer, markt) |
+| 7–8 | Stad: grotere zaak, stadsthema, catering-opdrachten (verjaardag, schoolfeest) |
+| daarna | Elke week een event, elke maand een seizoen met eigen decor, muziek en smaken; elke 3–6 weken een nieuwe locatie |
+
+---
+
+## 9. Retentie-haakjes
+
+- **Altijd iets klaar om op te halen:** klus af, recept klaar, kistje, Grachtkrant.
+- **Dagritme:** dagkistje-kalender (7 dagen), 3 dagopdrachten + kistje, familie-hulp.
+- **Weekritme:** weekevent met eigen decor en kleding; de recensent komt elke week langs.
+- **Seizoenen:** muziek, gevels (sneeuw, bloemen), smaken en limited decor.
+- **Melding (later, met toestemming):** "Joop is klaar met je terras".
+
+---
+
+## 10. Wat er in de code verandert (na akkoord)
+
+1. **Klus-systeem:** wachtrij per groep (ambachtslui, smaakmeesters, koeriers), bouwers als poppetjes in de wereld, versnellen met Sprinkels, filmpje of familie.
+2. **Balans:** nieuwe kosten- en inkomenscurves, bouwtijden per tier, doelen herverdeeld over hoofdstukken (dag 1 / 3 / 7 / 14), offline-cap 4 → 12 uur.
+3. **Rijkere eerste sessie:** tutorial uitbreiden met eerste klus, eerste recept en eerste personeel (§6).
+4. **Familie & vrienden:** dagelijkse hulp met eigen teksten.
+5. **Langetermijn-simulatie:** dag 1/3/7/14/30 met 3–5 sessies per dag, vergeleken met §7. Daarna bijstellen.
+6. Daarna fase 2: strand, fietsorders, events, ranglijst, leveranciers.
+
+**Openstaande keuzes voor Lucas**
+- **(a) Versnelprijs:** 1 ✦ per 5 min (voorstel). Of goedkoper/duurder?
+- **(b) Ambachtslui:** maximaal 5? De 3e via doel, de 4e voor geld, de 5e voor Sprinkels?
+- **(c) Offline-opbrengst:** 70% van actief, maximaal 4 uur bij de start?
+- **(d) Bestaande saves:** voortgang houden en alleen de nieuwe tempo's laten gelden (voorstel), of opnieuw beginnen?
