@@ -1,4 +1,4 @@
-# IJssalon Zoet: game design-plan v1 (ter goedkeuring)
+# Scoop Empire (IJssalon Zoet): game design-plan v1
 
 Doel: een gezellige ijssalon-tycoon die mensen **wekenlang** speelt, in korte sessies (3–6× per dag, een paar minuten), met altijd een klein doel binnen één sessie én een groot doel voor de komende dagen. Dit plan bevat nog geen code. Na akkoord van Lucas bouwen we het in de volgorde onderaan.
 
@@ -64,7 +64,7 @@ Les uit genre-analyses: veel spelers haken af tussen dag 7 en 30 door **content-
 - **Mijlpaal-multipliers** (bijvoorbeeld 100 klanten, 1.000 klanten) geven een blijvende bonus: het "idle-gevoel".
 
 ### Geld-sinks
-Upgrades per vitrine en kassa; terras (4 onderdelen, meerdere niveaus); decorthema's; wanddecor; stijl; personeel en training; ambachtslui inhuren; recepten; leveranciers (later); nieuwe locaties.
+Upgrades per vitrine en kassa; terras (4 onderdelen, meerdere niveaus); decorthema's; wanddecor; stijl; personeel en training; ambachtslui inhuren; recepten; leveranciers (later); nieuwe locaties. Na het grand café: de koffiehoek (+15% op alles) en de luxe kade in vijf stappen (bloembakken, lantaarns, loungebank, fontein, gouden ijsbeeld; elk +8%). Later: chocolaterie, tweede verdieping en een tweede zaak.
 
 ### Inkomen-doelcurve (gemiddelde speler, actief + offline)
 | Moment | Inkomen | Grootste aankoop op dat moment |
@@ -184,3 +184,39 @@ Na het eerste uur: doel ~10 van 45, 2 vitrines, 1 personeelslid, 1 recept, zaak 
 - **(b) Ambachtslui:** maximaal 5. Er zijn er 2 bij de start (Joop, Fatima); de 3e komt via een doel (Kees, na Zaak vergroten), de 4e is voor geld (Mo) en de 5e voor Sprinkels (Lotte).
 - **(c) Offline-opbrengst:** 70% van de gemeten verkoop, maximaal 4 uur bij de start. Met kantoor, manager en lange klussen loopt dat op tot 12 uur en 95%. De gemeten verkoop telt alleen echte verkopen (geen offline-geld, doelen of cadeaus).
 - **(d) Savegames:** iedereen begint opnieuw (save-versie 7), met de melding "Nieuwe versie: je begint opnieuw".
+
+## 11. Ontwerpprincipes (toets voor elke nieuwe functie)
+
+1. **Eenvoud eerst.** Een nieuwe speler moet in 5 seconden snappen wat hij op een scherm kan doen. Lukt dat niet, dan is het scherm te druk.
+2. **Maximaal ±5 hoofdknoppen** in beeld (nu: Bouwen, Boek, Personeel/klussen, Winkel, Instellingen). Nieuwe functies komen onder een bestaande knop, niet ernaast.
+3. **Eén hoofdactie per scherm.** Elk paneel heeft één grote knop (kopen, plaatsen, innen); de rest is uitleg of klein.
+4. **Pop-ups blokkeren niet.** Hooguit één venster tegelijk; meldingen zijn toasts of een badge.
+5. **Elke aankoop zegt wat hij doet** (een effect-chip: "+1 klant per minuut", "alles +8% waard").
+6. **Altijd een volgend doel in beeld**, met hoeveel je nog moet sparen.
+7. **Rustig en gezellig.** Zachte kleuren en geluiden, geen knipperende verkoopschermen, geen tijdsdruk die geld kost.
+8. **Eerlijke monetisatie.** Geen betaalde loot boxes; filmpjes zijn altijd vrijwillig en geven een duidelijke beloning.
+
+**Genre, wat we overnemen:** groeien dat je ziet (het pand wordt echt groter), offline doorverdienen, korte sessies met een duidelijk doel, zelf inrichten.
+**Genre, wat we bewust laten liggen:** energie-meters, wachtrijen die je met geld moet overslaan, tientallen valuta, een vol scherm met knoppen, harde prestige-resets (wij reizen verder in plaats van opnieuw beginnen).
+
+Elk verslag noemt wat er bewust **niet** is toegevoegd of juist is versimpeld.
+
+## 12. De wereldreis (volgorde van locaties)
+
+| # | Locatie | Eigen gebouwen | Smaken | Muziekaccent |
+|---|---------|----------------|--------|--------------|
+| 1 | Hollandse gracht | grachtenpanden, bruggen, woonboten | stroopwafel, vanille, aardbei | lofi met accordeon |
+| 2 | Hollandse kust | strandtenten, duinen, vuurtoren | zeezout-karamel, citroen | lofi met golven en meeuwen |
+| 3 | Italiaans plein | fontein, terracotta gevels, Vespa's | pistache, stracciatella | mandoline |
+| 4 | Parijs | zinken daken, boulevards, bistrostoeltjes | macaron, crème brûlée | musette-accordeon |
+| 5 | Tokio | lampionnen, kersenbloesem, smalle steegjes | matcha, sesam, yuzu | koto en zachte synth |
+| 6 | New York | brownstones, brandtrappen, gele taxi's | cheesecake, pecan | jazzpiano |
+| 7 | De maan | koepels, kraters, raketten | sterrenstof, kosmisch blauw | ruimtelijke pads |
+
+Elke locatie brengt een eigen mechaniek (zie `MECHANIC_GOAL` in `goals.js`) en een eigen ijscokar-variant.
+
+## 13. Talen
+
+Alle tekst staat in `src/locales/*.js` en gaat via `t()`. Nu: Nederlands en Engels (volledig), automatisch op de taal van het toestel, te wisselen in Instellingen. Meervoud via `{ one, other }`. Spelgeld heeft een munticoon in plaats van €. Testtaal `?lang=pseudo` maakt alles ±35% langer met ş/ğ/ı/ã/ç (Duits is ±30% langer dan Engels).
+Volgende talen: DE, FR, ES, PT-BR, ID, TR; daarna JA/KO/ZH (die vragen een ander lettertype).
+Mag Nederlands blijven: namen van personages, Nederlandse smaaknamen, en winkelborden op de gevels (met een icoon erbij) — die horen bij de gracht.

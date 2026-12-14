@@ -1,4 +1,4 @@
-# Stijlgids: IJssalon aan de gracht
+# Stijlgids: Scoop Empire, ijssalon aan de gracht
 
 Eén zin: **een warm Nederlands miniatuur-diorama**. Alsof je van bovenaf naar een handgemaakt maquettestraatje kijkt, op een zonnige middag, met een ijssalon die van jou is.
 
