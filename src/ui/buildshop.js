@@ -24,6 +24,7 @@ const TERRACE_IC = {
   lights: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c10 10 22 10 32 0" stroke="#2F2A26" stroke-width="2" fill="none"/>${[8, 14, 20, 26, 32].map((x, i) => `<circle cx="${x}" cy="${13 + Math.sin((i / 4) * Math.PI) * 4}" r="3" fill="#FFD36E" stroke="#2F2A26" stroke-width="1.5"/>`).join('')}</svg>`,
   planters: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="22" width="30" height="10" rx="2" fill="#6B4A36" stroke="#2F2A26" stroke-width="2.5"/><circle cx="12" cy="19" r="5" fill="#6F9F6A"/><circle cx="20" cy="17" r="6" fill="#86B77A"/><circle cx="28" cy="19" r="5" fill="#6F9F6A"/><circle cx="16" cy="14" r="2" fill="#E8465F"/><circle cx="25" cy="14" r="2" fill="#F2C14E"/></svg>`,
 };
+const fmtMin = (m) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} u`.replace('.', ',') : `${m} min`);
 const TABS = ['vit', 'cnt', 'table', 'terras', 'thema', 'bld', 'decor'];
 const V0 = () => new THREE.Vector3();
 
@@ -136,13 +137,19 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
           img: '',
           icon: TERRACE_IC[id],
           name: t('terras.' + id) + (max > 1 ? ` (${lvl}/${max})` : ''),
-          sub: t('terras.' + id + '.sub'),
+          sub: t('terras.' + id + '.sub') + (c != null ? ' · ⏱ ' + fmtMin(TR.terraceMinutes(state, id)) : ''),
           owned: c == null,
+          busy: TR.terraceBusy(state, id),
           price: c,
           buy: () => {
-            if (!TR.buyTerrace(state, id)) return false;
-            audio.play('upgrade');
-            hud.toast(t('terras.done', { what: t('terras.' + id) }));
+            const r = TR.buyTerrace(state, id);
+            if (r === 'busy') {
+              hud.toast(t('crew.allBusy'));
+              return true;
+            }
+            if (!r) return false;
+            audio.play('hire');
+            hud.toast(t('terras.started', { what: t('terras.' + id) }));
             hud.closeSheet();
             return true;
           },
@@ -262,8 +269,13 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
       hud.toast(t('bs.placeHint'));
     }, 250);
   }
+  const needCrew = (b) => b.buildTime && !new URLSearchParams(location.search).has('instant') && !eco.crewFree(state);
   function buyBuild(b, fixed = false) {
     if (!b || !eco.buildAvailable(state, b) || state.money < left(b)) return false;
+    if (needCrew(b)) {
+      hud.toast(t('crew.allBusy'));
+      return true;
+    }
     eco.payBuild(state, b.id, left(b));
     audio.play('upgrade');
     if (fixed || eco.underConstruction(state, b.id)) {
@@ -277,9 +289,19 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
   // stoepbord: kopen en zelf op het terras zetten (geen vaste plek)
   function buyBoard(b) {
     if (!eco.buildAvailable(state, b) || state.money < left(b)) return false;
+    if (needCrew(b)) {
+      hud.toast(t('crew.allBusy'));
+      return true;
+    }
     eco.payBuild(state, b.id, left(b));
     audio.play('upgrade');
-    D.addToInventory(state.G, 'stoepbord');
+    // Joop timmert het bord eerst in elkaar; als het af is zet je het zelf neer
+    if (eco.underConstruction(state, b.id)) {
+      hud.closeSheet();
+      hud.toast(t('board.making'));
+      return true;
+    }
+    if (!(state.G.inventory?.stoepbord > 0) && !(state.layout || []).some((p) => p.item === 'stoepbord')) D.addToInventory(state.G, 'stoepbord');
     hud.closeSheet();
     setTimeout(() => {
       ed.enter();
@@ -317,5 +339,15 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
   };
   menus.addNav('build', HAMMER, t('bs.title'), () => open());
   bus.on('openBuildShop', (k) => open(k));
+  // stoepbord klaar (na de klus van Joop): in je opslag en meteen neerzetten
+  bus.on('built', (id) => {
+    if (id !== 'board' || (state.layout || []).some((p) => p.item === 'stoepbord') || (state.G.inventory?.stoepbord || 0) > 0) return;
+    D.addToInventory(state.G, 'stoepbord');
+    hud.toast(t('board.ready'));
+    setTimeout(() => {
+      ed.enter();
+      ed.placeNew('stoepbord');
+    }, 600);
+  });
   return { open };
 }

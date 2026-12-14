@@ -3354,3 +3354,16 @@ body { -webkit-font-smoothing: antialiased; }
   line-height: 56px;
   height: 56px;
 }
+/* ambachtslui in het Klussen-scherm */
+.crew-list { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 8px; }
+.crew-card { display: flex; align-items: center; gap: 10px; padding: 7px 9px; border-radius: 14px; background: rgba(255,255,255,.55); }
+.crew-card.off { opacity: .8; }
+.crew-ava { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 700; flex: none; box-shadow: inset 0 -3px 0 rgba(0,0,0,.15); }
+.crew-card .row-txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.crew-card .row-txt small { opacity: .7; }
+.crew-st { font-size: 13px; border: 0; border-radius: 10px; padding: 6px 9px; background: #efe6d8; color: inherit; font: inherit; text-align: right; max-width: 52%; }
+.crew-st.free { background: #d9eedb; color: #2f6b3a; }
+.crew-st.lock { background: transparent; opacity: .7; font-size: 12px; }
+.crew-st.busy { display: flex; flex-direction: column; background: #fff1d6; cursor: pointer; }
+.crew-st.busy em { font-style: normal; font-weight: 700; }
+.fam-line { margin-top: 2px; }

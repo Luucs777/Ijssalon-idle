@@ -6,45 +6,56 @@ import * as eco from './economy.js';
 
 // type, waarde(n), beloning: money (× mult), optioneel ingrediënten en sprinkels
 const TEMPLATE = [
+  // Hoofdstuk 1 (eerste speeldag): je ijskraampje leren kennen, eerste klussen, groot doel: zaak vergroten
   { t: 'selfServe', n: 3, r: { money: 15 } },
   { t: 'build', id: 'board', r: { money: 15 } },
-  { t: 'build', id: 'tafel2', r: { money: 20 } },
+  { t: 'level', f: 0, n: 3, r: { money: 20 } },
   { t: 'stat', key: 'placed', n: 1, r: { money: 15, sprinkles: 2 } },
-  { t: 'level', f: 0, n: 3, r: { money: 25 } },
-  { t: 'serve', n: 12, r: { money: 30 } },
+  { t: 'crea', n: 1, r: { money: 25, ing: { kers: 1 } } },
+  { t: 'serve', n: 15, r: { money: 30 } },
   { t: 'build', id: 'staff', r: { money: 30 } },
   { t: 'hire', n: 1, r: { money: 40, ing: { kers: 1 } } },
-  { t: 'stat', key: 'campaigns', n: 1, r: { money: 50 } },
-  { t: 'serve', n: 25, r: { money: 60 } },
-  { t: 'build', id: 'flavor2', r: { money: 80, ing: { slagroom: 1 } } },
-  { t: 'sell', f: 1, n: 15, r: { money: 100 } },
-  { t: 'build', id: 'verbouw', r: { money: 120 } },
-  { t: 'counters', n: 2, r: { money: 120 } },
-  { t: 'level', f: 0, n: 10, r: { money: 150, ing: { hagelslag: 2 } } },
-  { t: 'build', id: 'tafel2', r: { money: 150 } },
-  { t: 'clean', n: 10, r: { money: 200 } },
-  { t: 'staffUpg', id: 'speed', n: 1, r: { money: 250, ing: { karamel: 1 } } },
-  { t: 'mkt', id: 'balloons', n: 1, r: { money: 300 } },
+  { t: 'build', id: 'flavor2', r: { money: 60, ing: { slagroom: 1 } } },
+  { t: 'level', f: 0, n: 10, r: { money: 80, sprinkles: 3 } },
+  { t: 'serve', n: 40, r: { money: 90 } },
+  { t: 'build', id: 'tafel2', r: { money: 100 } },
+  { t: 'build', id: 'verbouw', r: { money: 200, sprinkles: 10 } },
+  // Hoofdstuk 2 (dag 2–3): grote zaak, terras, derde smaak, team
+  { t: 'counters', n: 2, r: { money: 150 } },
+  { t: 'terrace', n: 1, r: { money: 150 } },
+  { t: 'sell', f: 1, n: 25, r: { money: 180 } },
+  { t: 'build', id: 'flavor3', r: { money: 300, ing: { nootjes: 1 } } },
   { t: 'hire', n: 2, r: { money: 300 } },
-  { t: 'build', id: 'flavor3', r: { money: 400, ing: { nootjes: 1 } } },
-  { t: 'build', id: 'office', r: { money: 500, ing: { wafeltje: 1 } } },
-  { t: 'menu', id: 'coupe', n: 1, r: { money: 400 } },
-  { t: 'build', id: 'tafel3', r: { money: 500 } },
-  { t: 'stat', key: 'menuServed', n: 10, r: { money: 600, ing: { slagroom: 1 } } },
-  { t: 'level', f: 1, n: 10, r: { money: 700 } },
-  { t: 'sell', f: 2, n: 25, r: { money: 900, ing: { chocosaus: 1 } } },
-  { t: 'staffUpg', id: 'capacity', n: 1, r: { money: 1200 } },
-  { t: 'serve', n: 200, r: { money: 1500, ing: { munt: 1 }, sprinkles: 5 } },
-  { t: 'build', id: 'hall', r: { money: 1500, sprinkles: 5 } },
+  { t: 'clean', n: 10, r: { money: 250 } },
+  { t: 'staffUpg', id: 'speed', n: 1, r: { money: 300, ing: { karamel: 1 } } },
+  { t: 'terrace', n: 3, r: { money: 400, sprinkles: 5 } },
+  { t: 'mkt', id: 'balloons', n: 1, r: { money: 400 } },
+  { t: 'level', f: 1, n: 10, r: { money: 500 } },
+  { t: 'build', id: 'office', r: { money: 600, ing: { wafeltje: 1 } } },
+  // Hoofdstuk 3 (dag 4–7): menukaart, binnenzaal (grote klus van een halve dag)
+  { t: 'build', id: 'tafel3', r: { money: 700 } },
+  { t: 'crea', n: 3, r: { money: 800, sprinkles: 5 } },
+  { t: 'stat', key: 'campaigns', n: 1, r: { money: 600 } },
+  { t: 'menu', id: 'coupe', n: 1, r: { money: 900 } },
+  { t: 'level', f: 0, n: 25, r: { money: 1200, ing: { kers: 1, slagroom: 1 } } },
+  { t: 'build', id: 'hall', r: { money: 2000, sprinkles: 15 } },
   { t: 'build', id: 'binnen2', r: { money: 1800 } },
   { t: 'rating', n: 4, r: { money: 2000, ing: { kers: 1 } } },
-  { t: 'level', f: 2, n: 10, r: { money: 2000 } },
-  { t: 'earn', n: 20000, r: { money: 3000, ing: { honing: 1 } } },
-  { t: 'hire', n: 3, r: { money: 4000 } },
-  { t: 'level', f: 0, n: 25, r: { money: 6000, ing: { kers: 1, slagroom: 1 } } },
-  { t: 'manager', n: 2, r: { money: 8000, sprinkles: 10 } },
+  // Hoofdstuk 4 (week 2): team en terras compleet
+  { t: 'terrace', n: 6, r: { money: 2500 } },
+  { t: 'hire', n: 3, r: { money: 3000 } },
+  { t: 'level', f: 2, n: 10, r: { money: 3000 } },
+  { t: 'staffUpg', id: 'capacity', n: 1, r: { money: 3500 } },
+  { t: 'serve', n: 1500, r: { money: 4000, ing: { munt: 1 }, sprinkles: 5 } },
+  { t: 'manager', n: 2, r: { money: 5000, sprinkles: 10 } },
+  { t: 'build', id: 'tafel4', r: { money: 5000 } },
+  { t: 'earn', n: 60000, r: { money: 6000, ing: { honing: 1 } } },
+  // Hoofdstuk 5–6 (week 2–3): grand café en de weg naar het strand
+  { t: 'level', f: 1, n: 25, r: { money: 8000, ing: { kers: 1, slagroom: 1 } } },
   { t: 'menu', id: 'wafel', n: 1, r: { money: 9000 } },
-  { t: 'build', id: 'grandcafe', r: { money: 15000, sprinkles: 15 } },
+  { t: 'build', id: 'grandcafe', r: { money: 20000, sprinkles: 20 } },
+  { t: 'level', f: 0, n: 50, r: { money: 25000, sprinkles: 15 } },
+  { t: 'serve', n: 5000, r: { money: 30000, sprinkles: 20 } },
 ];
 
 // extra doel per locatie-mechaniek (komt op plek 12)
@@ -112,6 +123,10 @@ export function goalProgress(s, g) {
       return { cur: eco.menuLevel(s, g.id), target: g.n };
     case 'counters':
       return { cur: s.counters ?? 3, target: g.n };
+    case 'crea':
+      return { cur: Object.keys(s.G?.creations || {}).length, target: g.n };
+    case 'terrace':
+      return { cur: Object.values(s.terrace || {}).reduce((a, v) => a + v, 0), target: g.n };
     case 'rating':
       return { cur: Math.floor((s.rating ?? 0) * 10) / 10, target: g.n };
   }

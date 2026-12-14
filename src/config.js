@@ -18,9 +18,9 @@ export const CONFIG = {
   /* ---------------- vitrines (A4) ---------------- */
   vitrine: {
     maxLevel: 100,
-    upgradeGrowth: 1.13, // kosten × dit per niveau
+    upgradeGrowth: 1.15, // kosten × dit per niveau (sneller dan de opbrengst: geleidelijk trager, geen muur)
     upgradeBase: [20, 45, 140], // kosten niveau 1→2 per vitrine
-    pricePerLevel: 0.12, // +12% basisprijs per niveau
+    pricePerLevel: 0.1, // +10% basisprijs per niveau
     milestones: [10, 25, 50, 75, 100], // bij elk: prijs ×2 en de vitrine wordt mooier
     milestoneMult: 1.8,
     scoopTime: 1.5, // seconden scheppen op niveau 1
@@ -35,7 +35,7 @@ export const CONFIG = {
     handOverTime: 0.3,
     ownerQueueMax: 3,
     maxWorkers: 4,
-    hireCosts: [50, 250, 1200, 6000], // prijs medewerker 1..4 (× mult)
+    hireCosts: [80, 700, 3500, 15000], // prijs medewerker 1..4 (× mult)
     // upgrades in de personeelsruimte: [kosten per niveau (× mult)], effect per niveau
     // taken: 'all' = iedereen doet alles; of vaste taken met een voordeel
     roles: {
@@ -54,13 +54,13 @@ export const CONFIG = {
   /* ---------------- manager & offline (A5) ---------------- */
   manager: {
     // niveau 1 = bij het bouwen van het kantoor
-    capHours: [2, 4, 6, 8, 12],
-    efficiency: [0.4, 0.55, 0.7, 0.85, 1],
+    capHours: [6, 8, 10, 12, 12],
+    efficiency: [0.6, 0.7, 0.8, 0.9, 1],
     upgradeCosts: [900, 4500, 20000, 90000], // naar niveau 2..5 (× mult)
     minAwaySeconds: 60,
     // zonder kantoor verdien je ook een beetje als je weg bent
-    baseHours: 1,
-    baseEfficiency: 0.25,
+    baseHours: 4,
+    baseEfficiency: 0.5,
   },
 
   /* ---------------- zelf tikken ---------------- */
@@ -160,32 +160,34 @@ export const CONFIG = {
 
 // Sjabloon bouwplekken (posities gelden voor elke locatie)
 const BUILD_TEMPLATE = [
-  { id: 'board', kind: 'marketing', cost: 15, pos: [2.2, 11.0], size: [1.8, 1.3] },
+  // buildTime in seconden: seconden (eerste minuten) → minuten (eerste uur) → uren (dag 1–7) → 1–2 dagen
+  { id: 'board', kind: 'marketing', cost: 15, pos: [2.2, 11.0], size: [1.8, 1.3], buildTime: 20 },
   { id: 'tafel1', kind: 'table', table: 0, cost: 25, pos: [-0.15, 1.3], size: [2.9, 1.9] },
-  { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 90, pos: [1.0, -1.0], size: [1.9, 0.85] },
+  { id: 'flavor2', kind: 'flavor', flavorIndex: 1, cost: 120, pos: [1.0, -1.0], size: [1.9, 0.85], buildTime: 120 },
   // de opslag links erbij trekken: langere toonbank en meer zitplekken bij het raam
-  { id: 'verbouw', kind: 'room', cost: 220, after: 'flavor2', pos: [-4.0, -0.4], size: [3.0, 1.8], buildTime: 90 },
-  { id: 'staff', kind: 'staffroom', cost: 60, after: 'tafel1', pos: [-8.0, 4.4], size: [2.3, 1.8] },
-  { id: 'tafel2', kind: 'table', table: 1, cost: 120, after: 'tafel1', pos: [2.4, 4.8], size: [2.9, 1.9] },
-  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 400, after: 'verbouw', pos: [-1.5, -1.0], size: [1.9, 0.85], buildTime: 60 },
-  { id: 'office', kind: 'office', cost: 600, after: 'staff', pos: [-8.0, 8.6], size: [2.3, 1.8], buildTime: 180 },
+  { id: 'verbouw', kind: 'room', cost: 1500, after: 'flavor2', pos: [-4.0, -0.4], size: [3.0, 1.8], buildTime: 1800 },
+  { id: 'staff', kind: 'staffroom', cost: 150, after: 'tafel1', pos: [-8.0, 4.4], size: [2.3, 1.8], buildTime: 300 },
+  { id: 'tafel2', kind: 'table', table: 1, cost: 300, after: 'tafel1', pos: [2.4, 4.8], size: [2.9, 1.9], buildTime: 600 },
+  { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 2500, after: 'verbouw', pos: [-1.5, -1.0], size: [1.9, 0.85], buildTime: 3600 },
+  { id: 'office', kind: 'office', cost: 4000, after: 'staff', pos: [-8.0, 8.6], size: [2.3, 1.8], buildTime: 7200 },
   // fase 2: groter terras
-  { id: 'tafel3', kind: 'table', table: 2, cost: 280, after: 'tafel2', pos: [-2.0, 7.0], size: [2.5, 1.6], phase: 2 },
-  { id: 'tafel4', kind: 'table', table: 3, cost: 360, after: 'tafel3', pos: [2.2, 7.4], size: [2.5, 1.6], phase: 2 },
+  { id: 'tafel3', kind: 'table', table: 2, cost: 1500, after: 'tafel2', pos: [-2.0, 7.0], size: [2.5, 1.6], phase: 2, buildTime: 1200 },
+  { id: 'tafel4', kind: 'table', table: 3, cost: 6000, after: 'tafel3', pos: [2.2, 7.4], size: [2.5, 1.6], phase: 2, buildTime: 2400 },
   // fase 3: binnenzaal (rechts van het plein)
-  { id: 'hall', kind: 'hall', cost: 1500, after: 'tafel3', pos: [12.2, 3.4], size: [3.0, 1.8], phase: 3, buildTime: 900 },
+  { id: 'hall', kind: 'hall', cost: 15000, after: 'tafel3', pos: [12.2, 3.4], size: [3.0, 1.8], phase: 3, buildTime: 43200 },
   ...[0, 1, 2, 3, 4, 5].map((i) => ({
     id: 'binnen' + (i + 1),
     kind: 'table',
     table: 4 + i,
-    cost: [500, 750, 1100, 1600, 2400, 3500][i],
+    cost: [4000, 6000, 9000, 13000, 19000, 28000][i],
+    buildTime: [1800, 2700, 3600, 5400, 7200, 10800][i],
     after: i ? 'binnen' + i : 'hall',
     pos: [[9.2, 12.2, 15.2][i % 3], i < 3 ? -2.9 : 0.0],
     size: [2.5, 1.6],
     phase: 3,
   })),
   // fase 4: grand café (kroonluchters, piano, gouden luifel: alles op de kaart is meer waard)
-  { id: 'grandcafe', kind: 'phase', cost: 15000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 2400 },
+  { id: 'grandcafe', kind: 'phase', cost: 120000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 172800 },
 ];
 
 // fases van de zaak (voor de titel en "Mijn zaken")

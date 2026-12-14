@@ -4,7 +4,8 @@ import { CONFIG, PHASES } from '../config.js';
 import { bus } from '../bus.js';
 import { STAR_SHOP, RECIPES } from './metadata.js';
 import { decorEffects } from './decor.js';
-import { longBonus } from './longjobs.js';
+import { longBonus, longBusy } from './longjobs.js';
+import * as CREW from './crew.js';
 
 /* ================= staat ================= */
 
@@ -149,10 +150,52 @@ export function upgradeCostN(s, id, n) {
 }
 export const upgradeCost = (s, id) => upgradeCostN(s, id, 1);
 export const isMaxLevel = (s, id) => s.flavors[id].level >= CONFIG.vitrine.maxLevel;
+/** Kan er nu een gewone upgrade (niet geblokkeerd door een verbouwing)? */
+export const canUpgradeNow = (s, id) => !isMaxLevel(s, id) && s.flavors[id].level < levelCap(s, id);
+
+/* ---- mijlpalen: de vitrine verbouwen (klus voor een ambachtsman) voor je verder kunt ---- */
+export const GATE_SECONDS = { 10: 180, 25: 2700, 50: 14400, 75: 43200, 100: 86400 };
+export const gateKey = (id, m) => `vit.${id}.${m}`;
+/** Tot welk niveau je nu mag upgraden (vóór de volgende mijlpaal moet de vitrine verbouwd worden). */
+export function levelCap(s, id) {
+  const m = nextMilestone(s.flavors[id].level);
+  if (!m || (s.vitGate?.[id] || 0) >= m) return CONFIG.vitrine.maxLevel;
+  return m - 1;
+}
+/** Wacht deze vitrine op een verbouwing? Geeft het mijlpaalniveau terug. */
+export function gatePending(s, id) {
+  const lvl = s.flavors[id].level;
+  const m = nextMilestone(lvl);
+  return m && lvl === m - 1 && (s.vitGate?.[id] || 0) < m ? m : null;
+}
+export const gateCost = (s, id) => Math.round(upgradeCostN(s, id, 1) * 4 * 100) / 100;
+export function startVitGate(s, id) {
+  const m = gatePending(s, id);
+  if (!m || s.construction?.[gateKey(id, m)]) return false;
+  if (!crewFree(s)) return 'busy';
+  if (!spend(s, gateCost(s, id))) return false;
+  const quick = new URLSearchParams(location.search).has('instant');
+  if (quick) {
+    finishGate(s, id, m);
+    return true;
+  }
+  CREW.startJob(s, gateKey(id, m), GATE_SECONDS[m] * 1000, { longBusy: longBusy(s) });
+  return true;
+}
+function finishGate(s, id, m) {
+  s.vitGate = { ...(s.vitGate || {}), [id]: m };
+  const before = milestonesReached(s.flavors[id].level);
+  s.flavors[id].level = Math.max(s.flavors[id].level, m);
+  bus.emit('upgrade', id, s.flavors[id].level, milestonesReached(s.flavors[id].level) > before);
+}
+bus.on('jobDone', (key, s) => {
+  const mm = /^vit\.(.+)\.(\d+)$/.exec(key);
+  if (mm && s?.flavors?.[mm[1]]) finishGate(s, mm[1], +mm[2]);
+});
 
 /** Hoeveel niveaus je wilt kopen bij keuze 1 | 10 | 'max' (begrensd door max-niveau en, bij max, je geld). */
 export function upgradeAmount(s, id, choice) {
-  const left = CONFIG.vitrine.maxLevel - s.flavors[id].level;
+  const left = levelCap(s, id) - s.flavors[id].level;
   if (left <= 0) return 0;
   if (choice !== 'max') return Math.min(choice, left);
   let n = 0;
@@ -162,7 +205,8 @@ export function upgradeAmount(s, id, choice) {
 
 export function upgradeFlavor(s, id, n = 1) {
   if (!s.flavors[id].unlocked || isMaxLevel(s, id) || n < 1) return false;
-  n = Math.min(n, CONFIG.vitrine.maxLevel - s.flavors[id].level);
+  n = Math.min(n, levelCap(s, id) - s.flavors[id].level);
+  if (n < 1) return false;
   if (!spend(s, upgradeCostN(s, id, n))) return false;
   const before = milestonesReached(s.flavors[id].level);
   s.flavors[id].level += n;
@@ -174,7 +218,7 @@ export function upgradeFlavor(s, id, n = 1) {
 
 /** Gratis 1 niveau (plaatshouder beloningsvideo). */
 export function freeUpgrade(s, id) {
-  if (!s.flavors[id].unlocked || isMaxLevel(s, id)) return false;
+  if (!s.flavors[id].unlocked || !canUpgradeNow(s, id)) return false;
   const before = milestonesReached(s.flavors[id].level);
   s.flavors[id].level++;
   bus.emit('upgrade', id, s.flavors[id].level, milestonesReached(s.flavors[id].level) > before);
@@ -230,12 +274,17 @@ export const buildAvailable = (s, b) => !isBuilt(s, b.id) && !underConstruction(
 
 /* ---- verbouwingen met bouwtijd (reden om terug te komen) ---- */
 export const constructionLeft = (s, id) => Math.max(0, (s.construction?.[id] || 0) - Date.now());
-export const skipCost = (s, id) => Math.max(1, Math.ceil(constructionLeft(s, id) / 60000 / 8)); // sprinkels: 1 per 8 minuten
+export const skipCost = (s, id) => CREW.skipPrice(constructionLeft(s, id)); // 1 Sprinkel per begonnen 5 minuten
+/** Is er een ambachtsman vrij voor een nieuwe klus? */
+export const crewFree = (s) => !!CREW.freeCraft(s, longBusy(s));
 export function tickConstruction(s) {
   for (const [id, until] of Object.entries(s.construction || {})) {
     if (Date.now() >= until) {
       delete s.construction[id];
-      completeBuild(s, buildDef(id));
+      if (s.crewJob) delete s.crewJob[id];
+      const b = buildDef(id);
+      if (b) completeBuild(s, b);
+      else bus.emit('jobDone', id, s);
     }
   }
 }
@@ -268,9 +317,12 @@ export function payBuild(s, id, amount) {
   if (s.buildPaid[id] >= b.cost - 1e-6) {
     s.buildPaid[id] = b.cost;
     if (b.buildTime && !new URLSearchParams(location.search).has('instant')) {
-      s.construction = s.construction || {};
-      s.construction[id] = Date.now() + b.buildTime * 1000;
-      bus.emit('construction', id);
+      // een ambachtsman pakt de klus op (eventueel eerst levering per bakfiets)
+      if (!CREW.startJob(s, id, b.buildTime * 1000, { longBusy: longBusy(s) })) {
+        s.construction = s.construction || {};
+        s.construction[id] = Date.now() + b.buildTime * 1000;
+        bus.emit('construction', id);
+      }
     } else completeBuild(s, b);
   }
   return a;

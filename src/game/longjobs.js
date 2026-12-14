@@ -2,6 +2,7 @@
 // Pure logica; tijd is echte klok (Date.now), dus ze lopen ook door als je weg bent.
 import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
+import { hired } from './crew.js';
 
 const H = 3600;
 export const LONG = [
@@ -15,8 +16,10 @@ export const longDef = (id) => LONG.find((l) => l.id === id);
 export const longLevel = (s, id) => s.long?.[id]?.lvl || 0;
 export const longMax = (id) => longDef(id).cost.length;
 export const longRunning = (s, id) => (s.long?.[id]?.until || 0) > 0;
-export const builders = (G) => 1 + (G?.perks?.builder ? 1 : 0);
-export const busyBuilders = (s) => LONG.filter((l) => longRunning(s, l.id)).length;
+// lange klussen worden ook door je ambachtslui gedaan (zie crew.js)
+export const builders = (G, s) => (s ? hired(s).length : 2) + (G?.perks?.builder ? 1 : 0);
+export const longBusy = (s) => LONG.filter((l) => longRunning(s, l.id)).length;
+export const busyBuilders = (s) => longBusy(s) + Object.keys(s.construction || {}).length;
 export const longCost = (s, id) => {
   const l = longLevel(s, id);
   return l < longMax(id) ? longDef(id).cost[l] * CONFIG.mult : null;
@@ -33,7 +36,7 @@ export function longBonus(s, kind) {
 
 export function canStart(s, id) {
   const c = longCost(s, id);
-  return c != null && !longRunning(s, id) && busyBuilders(s) < builders(s.G) && s.money >= c;
+  return c != null && !longRunning(s, id) && busyBuilders(s) < builders(s.G, s) && s.money >= c;
 }
 
 /** Start een klus; geld wordt via spend() van de economie afgeschreven. */

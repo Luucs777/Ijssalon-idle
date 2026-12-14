@@ -74,13 +74,16 @@ const { chromium } = require('playwright');
         const sel = await p.evaluate(() => {
           const g = window.__game;
           const s = g.world.editor.selection;
-          if (!s || s.kind !== 'decor') return null;
+          if (!s) return null;
+          if (s.kind !== 'decor') return { kind: s.kind };
           return g.world.toScreen(new g.world.V3(s.p.x, 0, s.p.z));
         });
-        if (sel) {
+        if (sel && sel.kind) R.steps.push({ selKind: sel.kind });
+        if (sel && !sel.kind) {
           await p.mouse.move(sel.x, sel.y);
           await p.mouse.down();
-          for (let j = 1; j <= 8; j++) await p.mouse.move(sel.x + j * 7, sel.y + j * 2);
+          const dx = [7, -7, 0, 0][k % 4], dy = [0, 0, 5, -5][k % 4];
+          for (let j = 1; j <= 8; j++) await p.mouse.move(sel.x + j * dx, sel.y + j * dy);
           await p.mouse.up();
         }
       } else await tapHand();
@@ -88,7 +91,7 @@ const { chromium } = require('playwright');
     }
   }
   await p.waitForTimeout(800);
-  R.final = await p.evaluate(() => ({ shown: !!document.querySelector('.tut-final'), done: window.__game.root.G.tutDone, sprinkles: window.__game.root.G.sprinkles, board: window.__game.state.layout.some((q) => q.item === 'stoepbord'), lvl: window.__game.state.flavors[Object.keys(window.__game.state.flavors)[0]].level }));
+  R.final = await p.evaluate(() => ({ tut: window.__tut?.id, edit: window.__game.world.editor.active, sel: window.__game.world.editor.selection?.kind, shown: !!document.querySelector('.tut-final'), done: window.__game.root.G.tutDone, sprinkles: window.__game.root.G.sprinkles, board: window.__game.state.layout.some((q) => q.item === 'stoepbord'), lvl: window.__game.state.flavors[Object.keys(window.__game.state.flavors)[0]].level }));
   await shot('15-final');
   await tapEl('.tf-go');
   await p.waitForTimeout(1200);

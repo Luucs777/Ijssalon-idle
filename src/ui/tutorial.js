@@ -57,8 +57,14 @@ export function createTutorial({ state, hud, audio, world, menus }) {
       id: 'buyBoard',
       enter: () => bus.emit('openBuildShop', 'bld'),
       dom: () => q('.bs-card[data-key="board"] [data-n]'),
+      done: () => eco.isBuilt(state, 'board') || eco.underConstruction(state, 'board'),
+      reopen: () => !sheetOpen('buildshop') && !ed.active && !eco.buildPaid(state, 'board') && bus.emit('openBuildShop', 'bld'),
+    },
+    {
+      // Joop timmert het bord in elkaar: korte wachttijd, ondertussen gewoon klanten helpen
+      id: 'boardWait',
+      world: () => world.construction?.pos('board')?.setY(2.4) ?? null,
       done: () => eco.isBuilt(state, 'board'),
-      reopen: () => !sheetOpen('buildshop') && !ed.active && !eco.isBuilt(state, 'board') && bus.emit('openBuildShop', 'bld'),
     },
     {
       id: 'placeBoard',

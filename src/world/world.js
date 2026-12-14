@@ -781,6 +781,10 @@ export function createWorld(canvas, state, { audio, hud }) {
         const c = sim.customers.find((q) => q.state === 'waiting' && !q.tapped);
         return c ? toScreen(c.p.root.position.clone().setY(3.1)) : null;
       }
+      case 'terrace':
+        return navTarget('Bouwen');
+      case 'crea':
+        return navTarget(t('lab.title'));
       case 'counters':
         return state.money >= (CONFIG.floor.counterCost[(state.counters ?? 3) - 1] ?? Infinity) * CONFIG.mult ? navTarget('Bouwen') : null;
       case 'mkt':
@@ -895,7 +899,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     return renderer.domElement.toDataURL('image/png');
   }
   const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
-  return { pets, pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { construction, pets, pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

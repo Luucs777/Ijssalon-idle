@@ -138,6 +138,12 @@ export function cleanLoc(d) {
   s.leftAt = num(d.leftAt);
   s.construction = {};
   for (const [k, v] of Object.entries(obj(d.construction))) if (num(v) > 0) s.construction[k] = num(v);
+  // klussen: wie doet wat, en voortgang van vitrine-verbouwingen en ingehuurde ambachtslui
+  s.crewJob = {};
+  for (const [k, v] of Object.entries(obj(d.crewJob))) if (s.construction[k] && v && typeof v === 'object') s.crewJob[k] = { who: String(v.who || ''), start: num(v.start), delivery: num(v.delivery), build: num(v.build), label: String(v.label || k) };
+  s.crew = { hired: obj(d.crew?.hired), bikes: clamp(Math.floor(num(d.crew?.bikes)), 0, 5) };
+  s.vitGate = {};
+  for (const [k, v] of Object.entries(obj(d.vitGate))) s.vitGate[k] = clamp(Math.floor(num(v)), 0, CONFIG.vitrine.maxLevel);
   s.menu = {};
   for (const [k, v] of Object.entries(obj(d.menu))) s.menu[k] = clamp(Math.floor(num(v)), 0, CONFIG.menu.maxLevel);
   s.rating = clamp(num(d.rating) || CONFIG.rating.start, 1, 5);

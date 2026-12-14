@@ -2,6 +2,7 @@
 import gsap from "gsap";
 import { CONFIG } from "../config.js";
 import * as eco from "../game/economy.js";
+import * as CREW from "../game/crew.js";
 import * as goals from "../game/goals.js";
 import * as store from "../game/store.js";
 import { decorEffects } from "../game/decor.js";
@@ -188,6 +189,10 @@ export function createHud(state, audio) {
         return t("goal.level", { flavor: fid(g.f), n: g.n });
       case "hire":
         return t("goal.hire", { n: g.n });
+      case "crea":
+        return t("goal.crea", { n: g.n });
+      case "terrace":
+        return t("goal.terrace", { n: g.n });
       case "clean":
         return t("goal.clean", { n: g.n });
       case "staffUpg":
@@ -410,6 +415,13 @@ export function createHud(state, audio) {
     $("sheet-swatch").innerHTML = iconHtml;
   }
 
+  function fmtLeft(ms) {
+    const sec = Math.ceil(ms / 1000);
+    const h = Math.floor(sec / 3600),
+      m = Math.floor((sec % 3600) / 60),
+      ss = sec % 60;
+    return h ? `${h}u ${String(m).padStart(2, "0")}m` : `${m}:${String(ss).padStart(2, "0")}`;
+  }
   function renderVitrine(id) {
     const f = eco.flavorDef(id);
     const st = state.flavors[id];
@@ -467,7 +479,30 @@ export function createHud(state, audio) {
           renderSheet();
         }),
       );
-    if (max) {
+    const gate = eco.gatePending(state, id);
+    if (gate) {
+      // mijlpaal: eerst de vitrine laten verbouwen door een ambachtsman
+      const key = eco.gateKey(id, gate);
+      const busy = state.construction?.[key];
+      const mins = Math.round(eco.GATE_SECONDS[gate] / 60);
+      $("sheet-body").insertAdjacentHTML(
+        "afterbegin",
+        `<p class="sheet-text gate-note">${busy ? t("gate.busy", { n: gate }) : t("gate.text", { n: gate, t: mins >= 60 ? t("gate.hours", { h: Math.round(mins / 60) }) : t("gate.mins", { m: mins }) })}</p>`,
+      );
+      if (busy) {
+        buy.innerHTML = `<span>${t("gate.view")}</span><b>${fmtLeft(eco.constructionLeft(state, key))}</b>`;
+        buy.dataset.action = "gateView";
+        buy.dataset.key = key;
+        buy.disabled = false;
+        buy.classList.add("can");
+      } else {
+        const gc = eco.gateCost(state, id);
+        buy.innerHTML = `<span>${t("gate.start", { n: gate })}</span><b>${money(gc)}</b>`;
+        buy.dataset.action = "gate";
+        buy.disabled = false;
+        buy.classList.toggle("can", state.money >= gc && eco.crewFree(state));
+      }
+    } else if (max) {
       buy.innerHTML = `<span>${t("sheet.max")}</span>`;
       buy.disabled = true;
       buy.classList.remove("can");
@@ -613,42 +648,52 @@ export function createHud(state, audio) {
   }
 
   /* ---- verbouwing (bouwtijd) ---- */
+  /** Naam van een klus (gebouw, terras-onderdeel of vitrine-verbouwing). */
+  function jobName(key) {
+    const vm = /^vit\.(.+)\.(\d+)$/.exec(key);
+    if (vm) return t("gate.jobName", { f: t("flavor." + vm[1]), n: vm[2] });
+    if (key.startsWith("terras.")) return t("terras." + key.slice(7));
+    return t("build." + key);
+  }
   function renderConstruction() {
     const id = sheet.id;
     const left = eco.constructionLeft(state, id);
     if (!eco.underConstruction(state, id)) return closeSheet();
-    const fmt = (ms) => {
-      const s = Math.ceil(ms / 1000);
-      const h = Math.floor(s / 3600),
-        m = Math.floor((s % 3600) / 60),
-        sec = s % 60;
-      return h
-        ? `${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`
-        : `${m}:${String(sec).padStart(2, "0")}`;
-    };
-    setHead(
-      t("build.title", { what: t("build." + id) }),
-      t("build.sub"),
-      "#E9E0D2",
-      ICON.clock,
-    );
+    setHead(t("build.title", { what: jobName(id) }), t("build.sub"), "#E9E0D2", ICON.clock);
     $("sheet-buy").hidden = true;
-    const def = eco.buildDef(id);
-    const pct = Math.round((1 - left / (def.buildTime * 1000)) * 100);
+    const job = state.crewJob?.[id];
+    const total = CREW.jobTotal(state, id) || left || 1;
+    const pct = Math.max(0, Math.min(100, Math.round((1 - left / total) * 100)));
+    const phase = CREW.jobPhase(state, id);
+    const who = job?.who ? t("crew." + job.who) : null;
     const adOk = store.adsLeft(state.G, "speed") > 0;
     const sk = eco.skipCost(state, id);
+    const fam = CREW.familyOfDay();
+    const famOk = CREW.familyReady(state.G);
+    const status = phase === "delivery" ? t("crew.delivering") : who ? t("crew.working", { who, trade: t("crew.trade." + CREW.craft(job.who).trade) }) : t("build.text");
     $("sheet-body").innerHTML =
-      `<div class="build-timer"><b>${fmt(left)}</b><i><em style="width:${pct}%"></em></i></div>
-      <p class="sheet-text">${t("build.text")}</p>
+      `<div class="build-timer"><b>${fmtLeft(left)}</b><i><em style="width:${pct}%"></em></i></div>
+      <p class="sheet-text">${status}</p>
       <div class="rows">
+        ${famOk ? `<div class="row"><span class="row-ic">🫶</span><span class="row-txt"><b>${t("fam.help", { who: t("fam." + fam.id) })}</b><small>${t("fam.line." + fam.id)}</small></span><button class="row-buy can" data-speed="fam">${t("fam.free")}</button></div>` : ""}
         <div class="row"><span class="row-ic">${ICON.boot}</span><span class="row-txt"><b>${t("build.ad")}</b><small>${t("build.adSub")}</small></span>${adOk ? `<button class="row-buy can ad" data-speed="ad">${store.noAds(state.G) ? t("shop.free") : "▶ " + t("shop.watch")}</button>` : `<span class="row-done small">${t("shop.tomorrow")}</span>`}</div>
-        <div class="row"><span class="row-ic">${ICON.sprinkle}</span><span class="row-txt"><b>${t("build.skip")}</b><small>${t("build.skipSub")}</small></span><button class="row-buy ${state.G.sprinkles >= sk ? "can" : ""}" data-speed="skip">${sk} ${ICON.sprinkle}</button></div>
+        <div class="row"><span class="row-ic">${ICON.sprinkle}</span><span class="row-txt"><b>${t("build.skip")}</b><small>${t("build.skipSub")}</small></span><button class="row-buy ${state.G.sprinkles >= sk ? "can" : ""}" data-speed="skip">${sk ? sk + " " + ICON.sprinkle : t("shop.free")}</button></div>
       </div>`;
+    $("sheet-body")
+      .querySelector('[data-speed="fam"]')
+      ?.addEventListener("click", () => {
+        if (CREW.useFamily(state, id)) {
+          audio.play("hire");
+          toast(t("fam.thanks", { who: t("fam." + fam.id) }));
+          eco.tickConstruction(state);
+        }
+        if (sheet?.kind === "construction") renderConstruction();
+      });
     $("sheet-body")
       .querySelector('[data-speed="ad"]')
       ?.addEventListener("click", () =>
         watchAd("speed", () => {
-          eco.speedUp(state, id, 15 * 60 * 1000);
+          eco.speedUp(state, id, 30 * 60 * 1000);
           audio.play("hire");
           toast(t("build.faster"));
           if (sheet?.kind === "construction") renderConstruction();
@@ -838,6 +883,22 @@ export function createHud(state, audio) {
     if (sheet?.kind !== "vitrine") return;
     const id = sheet.id;
     const name = t("flavor." + id);
+    if ($("sheet-buy").dataset.action === "gateView") {
+      openSheet({ kind: "construction", id: $("sheet-buy").dataset.key });
+      return;
+    }
+    if ($("sheet-buy").dataset.action === "gate") {
+      const r = eco.startVitGate(state, id);
+      if (r === true) {
+        audio.play("hire");
+        toast(t("gate.started"));
+        renderSheet();
+      } else {
+        audio.play("nope");
+        toast(r === "busy" ? t("crew.allBusy") : t("toast.notEnough"));
+      }
+      return;
+    }
     if ($("sheet-buy").dataset.action === "goto") {
       const b = eco.buildForFlavor(id);
       closeSheet();
