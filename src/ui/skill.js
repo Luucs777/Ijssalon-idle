@@ -30,22 +30,13 @@ export function createSkill({ state, hud, audio, world }) {
     const cash = Math.round(eco.priceOf(state, CONFIG.flavors[0].id) * 40 * score);
     const stars = Array.from({ length: 5 }, (_, i) => `<i class="${score >= i + 1 ? 'on' : score >= i + 0.5 ? 'half' : ''}">★</i>`).join('');
     const line = t('review.q' + Math.min(4, Math.floor(score - 1)));
+    // geen pop-up meer: beloning meteen bijschrijven, de recensie komt in het archief (boek, krantje)
     setTimeout(() => {
-      const m = hud.openModal(`
-        <div class="modal-card review">
-          <small>${t('review.kicker')}</small>
-          <h2>${t('review.title')}</h2>
-          <div class="rv-stars">${stars}</div>
-          <p class="rv-q">“${line}”</p>
-          <p>${t('review.tip')}</p>
-          <button class="buy can" id="rv-claim" data-default><span>${t('review.claim')}</span><b>✦ ${spr} + ${money(cash)}</b></button>
-        </div>`);
-      document.getElementById('rv-claim').addEventListener('click', () => {
-        G.sprinkles = (G.sprinkles || 0) + spr;
-        eco.earn(state, cash, 'review');
-        audio.play('cash');
-        m.close();
-      });
+      G.sprinkles = (G.sprinkles || 0) + spr;
+      bus.emit('sprinkles', G.sprinkles);
+      eco.earn(state, cash, 'review');
+      bus.emit('review', { score, speed: score, clean: score, lvl: Math.max(0, Math.round(score) - 1), weekly: true, spr, cash });
+      hud.toast(t('review.toast', { s: spr, m: money(cash) }));
     }, 2200);
   }
 

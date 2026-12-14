@@ -937,6 +937,8 @@ export default {
   'mgr.story.crew.lotte': 'Lotte strijkt elke muur glad als slagroom. Fijn dat ze er is.',
   'mgr.story.creation': 'Je eerste eigen smaak! Zet hem op de kaart: klanten betalen er graag meer voor.',
   'mgr.story.weekly': 'Deze week is er iets te doen aan de gracht! Kijk rechtsboven wat je kunt verdienen.',
+  'review.toast': 'Weekrecensie in De Grachtkrant: +{s} sprinkels en {m}. Lees hem in je boek.',
+  'rv.inbox': '📰 Nieuwe recensie in De Grachtkrant! Lees hem in je boek.',
   'pet.seen1': 'Er zit een klein katje bij je deur. Het kijkt nieuwsgierig naar binnen…',
   'pet.seen2': 'Daar is dat katje weer! Het lijkt je zaak wel gezellig te vinden.',
   'pet.seen3': 'Het katje is er weer en wil niet meer weg. Tik er eens op.',

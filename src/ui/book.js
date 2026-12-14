@@ -81,7 +81,7 @@ export function createBook({ state, hud, audio, menus }) {
         (B.reviews || [])
           .slice()
           .reverse()
-          .map((s) => `<div class="bk-card"><span class="bk-em">📰</span><small>${'★'.repeat(Math.floor(s))}${s % 1 ? '½' : ''}</small></div>`)
+          .map((s, k) => `<button class="bk-card bk-paper" data-paper="${(B.reviews || []).length - 1 - k}"><span class="bk-em">📰</span><small>${'★'.repeat(Math.floor(s))}${s % 1 ? '½' : ''}</small></button>`)
           .join('') || `<p class="sheet-text small">${t('book.revEmpty')}</p>`;
     const p = P[tab];
     const ms = nextMilestone(tab, p.have);
@@ -90,6 +90,17 @@ export function createBook({ state, hud, audio, menus }) {
       ms ? `<button class="row-buy can" data-claim>${t('book.claim')} +${ms} ${ICON.sprinkle}</button>` : `<small>${nextGoal ? t('book.next', { n: nextGoal }) : t('book.done')}</small>`
     }</div>`;
     body.innerHTML = `<div class="bs-tabs">${tabs}</div>${bar}<div class="bk-grid">${grid}</div>`;
+    body.querySelectorAll('[data-paper]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const r = (B.papers || [])[+b.dataset.paper];
+        audio.play('tap');
+        if (r) openReview(r);
+      }),
+    );
+    if (tab === 'reviews' && G.paperUnread) {
+      G.paperUnread = 0;
+      menus.buttons.book?.querySelector('.dot')?.setAttribute('hidden', '');
+    }
     body.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => ((tab = b.dataset.tab), audio.play('tap'), render(body, api))));
     body.querySelector('[data-claim]')?.addEventListener('click', () => {
       B.claimed[tab] = ms;
@@ -101,13 +112,25 @@ export function createBook({ state, hud, audio, menus }) {
       render(body, api);
     });
   }
-  menus.addNav('book', BOOK_IC, t('book.title'), () => hud.openSheet({ kind: 'book', render }));
+  menus.addNav('book', BOOK_IC, t('book.title'), () => {
+    if (G.paperUnread) tab = 'reviews';
+    hud.openSheet({ kind: 'book', render });
+  });
 
-  // recensie in De Grachtkrant
-  bus.on('review', ({ score, speed, clean, lvl }) => {
+  // recensie in De Grachtkrant: niet meer als pop-up, maar in het archief (badge op het boek)
+  bus.on('review', (r) => {
+    const B = book();
+    B.papers = [...(B.papers || []), { ...r, at: Date.now() }].slice(-20);
+    G.paperUnread = 1;
+    menus.buttons.book?.querySelector('.dot')?.removeAttribute('hidden');
+    hud.toast(t('rv.inbox'));
+    audio.play('tap');
+  });
+  if (G.paperUnread) setTimeout(() => menus.buttons.book?.querySelector('.dot')?.removeAttribute('hidden'), 500);
+  function openReview({ score, speed, clean, lvl }) {
     const stars = (n) => '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '');
     const shop = G.brand?.name || 'Zoet';
-    setTimeout(() => {
+    {
       const m = hud.openModal(`
         <div class="modal-card welcome paper">
           <div class="np-head"><span>${t('np.review')}</span><b>${t('np.name')}</b><span>${t('np.price')}</span></div>
@@ -122,8 +145,8 @@ export function createBook({ state, hud, audio, menus }) {
       gsap.fromTo('.paper', { rotate: -8, scale: 0.7 }, { rotate: 0, scale: 1, duration: 0.6, ease: 'back.out(1.8)' });
       audio.play(score >= 4 ? 'upgrade' : 'tap');
       document.getElementById('rv-ok').addEventListener('click', () => m.close());
-    }, 900);
-  });
+    }
+  }
   return { pages };
 }
 void money;

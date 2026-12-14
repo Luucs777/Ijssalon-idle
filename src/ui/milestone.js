@@ -51,7 +51,9 @@ export function createMilestones({ state, hud, audio, world }) {
     if (G.party[id]) return;
     G.party[id] = Date.now();
     party();
-    setTimeout(() => paper(id), 1400);
+    // nooit twee pop-ups over elkaar: wachten tot de vorige dicht is
+    const whenFree = () => (document.querySelector('#modal:not([hidden])') || document.querySelector('.tut-final') ? setTimeout(whenFree, 1500) : paper(id));
+    setTimeout(whenFree, 1400);
   });
   return { paper, party };
 }

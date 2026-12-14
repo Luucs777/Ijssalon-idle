@@ -217,11 +217,18 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   let groupId = 0;
   function specialTick(dt) {
     for (const k of Object.keys(timers)) timers[k] -= dt;
+    // de recensent komt zelden: de eerste keer na een dag spelen, daarna hooguit één keer per week
     if (timers.critic <= 0) {
-      if (sim.spawn(false, { extra: { critic: true, hat: 'beret', patience: 16, payMult: 3, arrivedAt: Date.now() } })) {
-        hud.toast(t('critic.arrives'));
+      timers.critic = 30;
+      const G = state.G;
+      if (!G.criticNext) G.criticNext = Date.now() + 864e5;
+      const force = new URLSearchParams(location.search).has('critic');
+      if ((force || Date.now() >= G.criticNext) && G.tutDone && state.opened !== false) {
+        if (sim.spawn(false, { extra: { critic: true, hat: 'beret', patience: 16, payMult: 3, arrivedAt: Date.now() } })) {
+          hud.toast(t('critic.arrives'));
+          G.criticNext = Date.now() + 7 * 864e5;
+        }
       }
-      timers.critic = rand(170, 240);
     }
     if (timers.kid <= 0) {
       void makeKid; // kinderen als speciale gast: uitgezet (doelgroep 13+)

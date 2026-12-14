@@ -41,7 +41,7 @@ export function createPet({ state, hud, audio, world }) {
   setInterval(check, 5000);
 
   function ask() {
-    if (P.adopted || P.sightings < 3 || document.querySelector('.pet-card')) return;
+    if (P.adopted || P.sightings < 3 || document.querySelector('.pet-card') || document.querySelector('#modal:not([hidden])')) return;
     let basket = BASKETS[0];
     const m = hud.openModal(`
       <div class="modal-card pet-card">

@@ -114,16 +114,20 @@ Upgrades per vitrine en kassa; terras (4 onderdelen, meerdere niveaus); decorthe
 
 | Min | Wat gebeurt er | Nieuw gevoel |
 |---|---|---|
-| 0–1 | Intro: Fien geeft je de sleutel. Startscherm: naam, kleuren, poppetje | Eigenaarschap |
-| 1–3 | Eerste klanten helpen, zelf afrekenen, eerste combo | Het spel voelt levendig |
-| 3–5 | **Eerste klus met Joop:** stoepbord maken (20 sec). Je ziet hem zagen | Bouwers bestaan |
-| 5–8 | Vitrine verbeteren (direct, kleine upgrades blijven snel). Fatima schildert het uithangbord in jouw kleur (30 sec) | Mijn zaak |
-| 8–12 | Inrichten-tutorial (plantje plaatsen, bankje verschuiven) | Vrijheid |
-| 12–15 | **Smaakmeester-moment:** Fien leert je je eerste eigen smaak maken (2 min). Onthulling met proeverij | Ontdekken |
-| 15–20 | Eerste personeelslid aannemen (kiezen uit 3 kandidaten met karakter). Eerste dagopdrachten zichtbaar | Team |
-| 20–30 | Tweede vitrine bestellen: koerier brengt hem (1 min) + Joop bouwt (2 min). Ondertussen: wanddecor, eerste recensent | Wachten met iets te doen |
-| 30–45 | "Zaak vergroten" komt in zicht (bordje in de opslag, ~€600, 15 min bouwen) | Groot doel |
-| 45–60 | Eerste Grachtkrant-tip, familie stelt zich voor ("ik help je morgen"), uitleg offline-opbrengst | Reden om terug te komen |
+| 0–1 | Intro: Fien geeft je de sleutel van een **leeg, stoffig pand** (kale vloer, "Te huur"-bord). Startscherm: naam, kleuren, poppetje | Eigenaarschap |
+| 1–2 | **Zelf inrichten (verplichte tikken):** hamer → vitrine (cadeau van Fien) → neerzetten op de toonbanklijn → hamer → kassa naast de vitrine → neerzetten → op de deur tikken: zaak open, het bord gaat eraf | Dit is mijn zaak |
+| 2–3 | Eerste klant komt binnen, zelf scheppen en afrekenen (eerste verkoop binnen ± 2 min) | Het werkt! |
+| 3–5 | **Eerste klus met Joop:** stoepbord maken (20 sec), dan zelf buiten neerzetten | Bouwers bestaan |
+| 5–8 | Vitrine verbeteren, plantje kopen en neerzetten. Daarna is de intro klaar (beloning) | Vrijheid |
+| 8–15 | Eigen smaak maken in het atelier, eerste personeelslid kiezen | Ontdekken, team |
+| 15–30 | Tweede vitrine (koerier + Joop), dagopdrachten verschijnen, eerste tafel kopen | Wachten met iets te doen |
+| 30–60 | "Zaak vergroten" komt in zicht (± 25 min spelen + 30 min bouwen), feest met voorpagina | Groot doel |
+
+Regels voor de intro: alleen het doel is aan te tikken (de rest gedimd, spotlight), geen Volgende-knop, de camera ligt vast, ernaast tikken laat het doel oplichten, en na herladen ga je verder bij dezelfde stap. Overslaan kan alleen via Instellingen.
+
+**Winkelkat:** niet bij de start. Vanaf dag 2 (na Zaak vergroten of 100 klanten) zit er een paar keer een zwerfkatje bij de deur; de derde keer tik je erop: "Mag hij blijven?", met een naam en een mandje. Kleding voor de kat komt daarna vrij bij Stijl. Later mogelijk andere huisdieren (hond, papegaai).
+
+**Pop-ups:** grote pop-ups alleen bij echte mijlpalen (zaak vergroten, binnenzaal, grand café), de kat, en het offline-rapport. Nooit twee tegelijk. Recensies (hooguit 1× per week) komen als bericht met een badge op het boek; je leest ze door zelf te tikken.
 
 Na het eerste uur: doel ~10 van 45, 2 vitrines, 1 personeelslid, 1 recept, zaak vergroten in aanbouw.
 
