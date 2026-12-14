@@ -7,7 +7,7 @@ import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
 import { orderBubbleTexture, menuBubbleTexture, spriteFrom, creationBubbleTexture } from './sprites.js';
 import { makeMenuItem } from './hall.js';
 import { decorEffects } from '../game/decor.js';
-import { counterCount } from '../game/floor.js';
+import { counterCount, inWall } from '../game/floor.js';
 import * as ST from '../game/staff.js';
 import * as CR from '../game/creations.js';
 import * as SEA from '../game/seasons.js';
@@ -638,7 +638,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     for (const c of inQueue()) {
       c.qi--;
       const target = LAYOUT.queue[c.qi];
-      const path = c.state === 'toQueue' && c.p.path.length > 1 ? [...c.p.path.slice(0, -1), target] : [target];
+      // altijd een echte route (van buiten de rij naar binnen gaat via de deur, nooit door de gevel)
+      const path = route(c.p.root.position, target);
       c.state = 'toQueue';
       c.p.setPath(path, () => arriveQueue(c));
     }
@@ -1018,6 +1019,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const ppl = [owner.p, ...workers.map((w) => w.p)];
     for (const c of customers) if (c.state !== 'sitting' && c.p.pose !== 'sit') ppl.push(c.p);
     for (const p of ppl) progress(p, dt);
+    const before = ppl.map((p) => [p.root.position.x, p.root.position.z]);
     for (let i = 0; i < ppl.length; i++)
       for (let j = i + 1; j < ppl.length; j++) {
         const pa = ppl[i],
@@ -1052,6 +1054,14 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
         b.x += dx * push * (wb / (wa + wb)) * 2 + sx;
         b.z += dz * push * (wb / (wa + wb)) * 2 + sz;
       }
+    // nooit in een muur duwen: dan blijft iemand staan waar hij stond
+    ppl.forEach((p, i) => {
+      const r = p.root.position;
+      if (inWall(state, r.x, r.z) && !inWall(state, before[i][0], before[i][1])) {
+        r.x = before[i][0];
+        r.z = before[i][1];
+      }
+    });
   }
   // waakhond: een klant die 'geclaimd' is door iemand die niets meer doet, wordt weer vrijgegeven
   // (anders wacht de hele rij op een vergeten bestelling)
@@ -1204,7 +1214,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     sendAway(c) {
       const side = c.p.root.position.x < 0 ? 0 : 1;
       c.p.pose = 'idle';
-      c.p.setPath([LAYOUT.exitVia[side], LAYOUT.exit[side]], () => despawn(c));
+      c.p.setPath([...route(c.p.root.position, LAYOUT.exitVia[side]), LAYOUT.exit[side]], () => despawn(c));
     },
     setStack(api) {
       stack = api;

@@ -1,6 +1,6 @@
 import './style.css';
 import { CONFIG, applyLocation } from './config.js';
-import { loadSave, writeSave, clearSave, createRoot, hydrate } from './game/save.js';
+import { loadSave, writeSave, clearSave, createRoot, hydrate, wasReset } from './game/save.js';
 import { LOCATIONS, locationById } from './game/locations.js';
 import * as eco from './game/economy.js';
 import { createAudio } from './audio.js';
@@ -85,6 +85,7 @@ async function boot() {
   }
   const audio = createAudio(state, { season: seasonId() });
   const hud = createHud(state, audio);
+  if (wasReset()) setTimeout(() => hud.toast(t('save.fresh')), 1500);
   let world;
   try {
     world = createWorld(document.getElementById('scene'), state, { audio, hud });

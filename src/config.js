@@ -3,7 +3,7 @@
 
 export const CONFIG = {
   moneyScale: 0.4, // schaal van alle bedragen (prijzen, kosten, beloningen)
-  saveVersion: 6,
+  saveVersion: 7,
   save: { key: (typeof window !== 'undefined' && window.__SAVE_KEY__) || 'ijssalon-idle-save', intervalSec: 5 },
 
   startMoney: 0,
@@ -54,13 +54,13 @@ export const CONFIG = {
   /* ---------------- manager & offline (A5) ---------------- */
   manager: {
     // niveau 1 = bij het bouwen van het kantoor
-    capHours: [4, 5, 6, 8, 10],
-    efficiency: [0.2, 0.25, 0.3, 0.35, 0.4],
+    capHours: [5, 6, 8, 10, 12],
+    efficiency: [0.75, 0.8, 0.85, 0.9, 0.95],
     upgradeCosts: [20000, 150000, 1500000, 8000000], // naar niveau 2..5 (× mult)
     minAwaySeconds: 60,
     // zonder kantoor verdien je ook een beetje als je weg bent
-    baseHours: 3,
-    baseEfficiency: 0.15,
+    baseHours: 4,
+    baseEfficiency: 0.7,
   },
 
   /* ---------------- zelf tikken ---------------- */

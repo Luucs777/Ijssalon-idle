@@ -455,14 +455,22 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     if (Math.abs(a - bandA) < 0.02 && !g.userData.bandDirty) return;
     g.userData.bandDirty = false;
     bandA = a;
+    // kijk je de zaak in, dan rolt de luifel in: hij hangt dan niet meer over de klanten in de rij
+    const roll = THREE.MathUtils.clamp((a - 0.34) / 0.66, 0, 1);
+    awning.userData.baseRot = 0.45 + (1 - roll) * 1.0;
+    awning.rotation.x = awning.userData.baseRot;
+    awning.scale.z = 0.35 + roll * 0.65;
     for (const m of band) {
       if (!m.material.userData.frontClone) {
         m.material = m.material.clone();
         m.material.userData.frontClone = true;
         m.material.transparent = true;
       }
-      m.material.opacity = a;
-      m.material.depthWrite = a > 0.95;
+      // inkijken = doorsnede: balk en luifel verdwijnen, uitgezoomd komen ze terug
+      const op = THREE.MathUtils.clamp((a - 0.36) / 0.6, 0, 1);
+      m.material.opacity = op;
+      m.visible = op > 0.03;
+      m.material.depthWrite = op > 0.95;
       m.castShadow = a > 0.6;
       m.material.userData.outlineParameters = { ...(m.material.userData.outlineParameters || {}), visible: a > 0.6 };
     }

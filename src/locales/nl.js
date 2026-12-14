@@ -927,6 +927,7 @@ export default {
   'mgr.story.crew.lotte': 'Lotte strijkt elke muur glad als slagroom. Fijn dat ze er is.',
   'mgr.story.creation': 'Je eerste eigen smaak! Zet hem op de kaart: klanten betalen er graag meer voor.',
   'mgr.story.weekly': 'Deze week is er iets te doen aan de gracht! Kijk rechtsboven wat je kunt verdienen.',
+  'save.fresh': 'Nieuwe versie: je begint opnieuw met een frisse zaak!',
   'rm.day': 'Dag {n} in je zaak',
   'rm.claim': 'Ophalen',
   'rm.soon': 'Komt eraan',

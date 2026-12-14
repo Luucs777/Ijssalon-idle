@@ -865,7 +865,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     pets.update(vdt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     const wind = specials.weather === 'rain' ? 2.2 : 1;
-    shop.awning.rotation.x = 0.45 + Math.sin(time * 1.3) * 0.02 * wind + Math.sin(time * 3.1) * 0.006 * wind;
+    shop.awning.rotation.x = (shop.awning.userData.baseRot ?? 0.45) + Math.sin(time * 1.3) * 0.02 * wind + Math.sin(time * 3.1) * 0.006 * wind;
     for (const o of swayers) o.rotation.x = o.userData.awnSway.base + Math.sin(time * 1.6 + o.userData.awnSway.ph) * 0.03 * wind;
     canal?.userData.update(vdt);
     // grachtgeluiden af en toe: meeuwen (overdag) en een bootje

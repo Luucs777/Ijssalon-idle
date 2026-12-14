@@ -12,11 +12,21 @@ export function createRoot() {
   return { v: CONFIG.saveVersion, current: 'dorpsplein', G: createGlobal(), locs: {}, savedAt: Date.now() };
 }
 
+let freshStart = false;
+/** Was er een oude save die we niet meer gebruiken? (voor de melding "Nieuwe versie") */
+export const wasReset = () => freshStart;
 export function loadSave() {
   try {
     const raw = localStorage.getItem(CONFIG.save.key);
     if (!raw) return null;
-    return migrate(JSON.parse(raw));
+    const d = JSON.parse(raw);
+    // v7: nieuw ontwerp, iedereen begint opnieuw (oude saves worden niet omgezet)
+    if (d && typeof d.v === 'number' && d.v < 7) {
+      freshStart = true;
+      localStorage.removeItem(CONFIG.save.key);
+      return null;
+    }
+    return migrate(d);
   } catch {
     return null;
   }

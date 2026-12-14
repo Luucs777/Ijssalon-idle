@@ -217,8 +217,8 @@ function staticBlocked(s, x, z) {
   // zijmuren
   if (z < S.z2 + 0.1 && inBand(x, S.x1)) return true;
   if (z < S.z2 + 0.1 && inBand(x, S.x2)) return !(hallOn && Math.abs(z - H.door.z) < 0.75);
-  // voorgevel met deur
-  if (inBand(z, S.z2) && x > S.x1 && x < S.x2 && Math.abs(x - S.door) > S.doorW / 2) return true;
+  // voorgevel met deur; binnen een halve meter vrij van de pui (anders steken klanten erdoorheen)
+  if (z > S.z2 - 0.55 && z < S.z2 + 0.3 && x > S.x1 && x < S.x2 && Math.abs(x - S.door) > S.doorW / 2 - 0.3) return true;
   // gebouwtjes (personeelsruimte, kantoor)
   for (const id of ['staff', 'office']) {
     const b = CONFIG.builds.find((q) => q.id === id);
@@ -227,6 +227,13 @@ function staticBlocked(s, x, z) {
   return false;
 }
 const gardenGate = () => false;
+/** Staat dit punt in een muur van de zaak (voorgevel buiten de deur, zijmuren)? Voor het opzij-duwen van mensen. */
+export function inWall(s, x, z) {
+  const S = SHOPDEF;
+  const front = Math.abs(z - S.z2) < 0.32 && x > S.x1 - 0.2 && x < S.x2 + 0.2 && Math.abs(x - S.door) > S.doorW / 2 - 0.1;
+  const side = z < S.z2 + 0.2 && z > S.z1 && (Math.abs(x - S.x1) < 0.3 || (Math.abs(x - S.x2) < 0.3 && !(built(s, 'hall') && Math.abs(z - LAYOUT.hall.door.z) < 0.75)));
+  return front || side;
+}
 
 function buildGrid(s, extra = null, ignoreKey = null) {
   const g = new Uint8Array(COLS * ROWS);
@@ -351,17 +358,26 @@ function lineFree(g, ax, az, bx, bz) {
 }
 
 /** Looproute van a naar b (lijst punten, b als laatste). Valt terug op een rechte lijn. */
+// noodroute als er geen pad is: nooit dwars door de gevel, altijd via de deur
+function viaDoor(from, to) {
+  const S = SHOPDEF;
+  const inShop = (p) => p.z < S.z2 && p.x > S.x1 && p.x < S.x2;
+  if (inShop(from) === inShop(to)) return [to.clone()];
+  const out = new THREE.Vector3(S.door, 0, S.z2 + 0.7),
+    inn = new THREE.Vector3(S.door, 0, S.z2 - 0.8);
+  return inShop(from) ? [inn, out, to.clone()] : [out, inn, to.clone()];
+}
 export function findPath(s, from, to) {
   const g = getGrid(s);
   const a0 = cellOf(from.x, from.z),
     b0 = cellOf(to.x, to.z);
   const inside = (c) => c[0] >= 0 && c[1] >= 0 && c[0] < COLS && c[1] < ROWS;
-  if (!inside(a0) || !inside(b0)) return [to.clone()];
+  if (!inside(a0) || !inside(b0)) return viaDoor(from, to);
   const a = nearestFree(g, ...a0),
     b = nearestFree(g, ...b0);
-  if (!a || !b) return [to.clone()];
+  if (!a || !b) return viaDoor(from, to);
   const cells = astar(g, a, b);
-  if (!cells) return [to.clone()];
+  if (!cells) return viaDoor(from, to);
   const pts = cells.map((i) => centerOf(i % COLS, Math.floor(i / COLS)));
   // vereenvoudigen
   const out = [];

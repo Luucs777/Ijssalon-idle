@@ -92,7 +92,8 @@ export const jobTotal = (s, key) => {
 };
 
 /* ---------------- versnellen ---------------- */
-export const skipPrice = (ms) => (ms <= 60e3 ? 0 : Math.ceil(ms / (5 * 60e3)));
+// versnellen: 1 sprinkel per begonnen 10 minuten (laatste minuut gratis)
+export const skipPrice = (ms) => (ms <= 60e3 ? 0 : Math.ceil(ms / (10 * 60e3)));
 export function familyReady(G) {
   const today = new Date().toISOString().slice(0, 10);
   return (G.family?.day || '') !== today;
