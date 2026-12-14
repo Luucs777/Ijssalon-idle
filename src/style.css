@@ -3538,3 +3538,8 @@ body.tut-lock .guide { pointer-events: auto !important; z-index: 6; }
 .set-skip { margin-top: 12px; width: 100%; padding: 12px; border: 0; border-radius: 14px; background: #efe6d8; font: inherit; font-weight: 600; color: var(--choc); }
 body.tut-lock #settings-btn { pointer-events: auto !important; }
 body.tut-settings .set-skip, body.tut-settings .sheet-close, body.tut-settings .set-sw, body.tut-settings input { pointer-events: auto !important; }
+.pet-card { text-align: left; }
+.pet-baskets { display: flex; gap: 10px; margin: 6px 0 14px; }
+.pet-b { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12); }
+.pet-b.on { border-color: var(--choc); }
+.pet-no { width: 100%; margin-top: 8px; padding: 10px; border: 0; background: transparent; font: inherit; color: rgba(47, 42, 38, 0.7); }

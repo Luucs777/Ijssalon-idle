@@ -379,7 +379,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     api.$('sheet-swatch').style.background = '#FFE4F0';
     api.$('sheet-swatch').innerHTML = NAV_ICON.wardrobe;
     api.$('sheet-buy').hidden = true;
-    const slots = ['hat', 'staff', 'pet', 'gevel', 'awning', 'pattern', 'sign', 'wall', 'floor'].map((slot) => {
+    const slots = ['hat', 'staff', ...(state.G.pet?.adopted ? ['pet'] : []), 'gevel', 'awning', 'pattern', 'sign', 'wall', 'floor'].map((slot) => {
       const items = COSMETICS.filter((c) => c.slot === slot)
         .map((c) => {
           const own = owns(G, c.id);

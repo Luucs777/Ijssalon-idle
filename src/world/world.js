@@ -152,6 +152,12 @@ export function createWorld(canvas, state, { audio, hud }) {
       return d - 1.0 > x1 + 1.5 ? { x1, x2: d - 1.0 } : { x1: d + 1.0, x2: SHOPDEF.x2 - 0.5 };
     },
   });
+  // de winkelkat moet je eerst vrijspelen (zwerfkatje → "mag hij blijven?")
+  if (pets.setCatMode) {
+    const pet = state.G.pet || {};
+    pets.setCatMode(pet.adopted ? 'home' : 'hidden', LAYOUT.door);
+    if (pet.adopted && pet.basket) pets.setBasket(pet.basket);
+  }
   F.applyDoor(state);
   const shop = buildShop(brandColor(state.G, 'awning'), state.G.brand?.name || 'Zoet');
   scene.add(shop.group);
@@ -667,6 +673,9 @@ export function createWorld(canvas, state, { audio, hud }) {
     } else if (tap.type === 'menu') {
       audio.play('tap');
       hud.openMenu();
+    } else if (tap.type === 'pet' && pets._list?.[tap.index]?.mode === 'stray') {
+      bus.emit('strayTap');
+      pets.hold(tap.index, 2, camera.position);
     } else if (tap.type === 'pet') {
       // aaien: even stilstaan, blij huppeltje, hartjes
       const pp = pets.pos(tap.index);

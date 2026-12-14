@@ -176,8 +176,36 @@ export function createPets(scene, theme, { shopZone = null } = {}) {
     shopCat.target.copy(shopCat.o.position);
     shopCat.home = true;
   }
+  // mandje (na adoptie): de kat slaapt er graag in
+  let basket = null;
+  function setBasket(color) {
+    if (!shopCat) return;
+    if (basket) scene.remove(basket);
+    basket = null;
+    if (color == null) return;
+    const z = shopZone();
+    basket = new THREE.Group();
+    const wicker = toon(0xb98a55);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.06, 8, 20), wicker);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.16;
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.27, 0.16, 18), wicker);
+    bowl.position.y = 0.08;
+    const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 18), toon(color));
+    pillow.position.y = 0.15;
+    basket.add(bowl, rim, pillow);
+    basket.position.set(z.x2 - 0.7, 0, 1.35);
+    basket.traverse((o) => o.isMesh && (o.castShadow = true));
+    scene.add(basket);
+  }
   function catTarget(p) {
     const z = shopZone();
+    if (basket && Math.random() < 0.3) {
+      p.sill = false;
+      p.inBasket = true;
+      return basket.position.clone();
+    }
+    p.inBasket = false;
     if (Math.random() < 0.35) {
       // in de etalage: op de vensterbank
       p.sill = true;
@@ -234,7 +262,7 @@ export function createPets(scene, theme, { shopZone = null } = {}) {
     from.crossFadeTo(to, 0.25, false);
   };
   return {
-    hits: () => pets.map((p) => p.hit),
+    hits: () => pets.filter((p) => p.o.visible).map((p) => p.hit),
     /** Even stilstaan en naar iemand kijken (geaaid worden). */
     hold(i, t, face) {
       const p = pets[i];
@@ -244,6 +272,27 @@ export function createPets(scene, theme, { shopZone = null } = {}) {
       p.target.copy(p.o.position);
     },
     pos: (i) => pets[i]?.o.position,
+    setBasket,
+    /** Kat: 'hidden' (nog niet vrijgespeeld), 'stray' (zwerfkatje bij de deur) of 'home' (woont in je zaak). */
+    setCatMode(mode, door) {
+      if (!shopCat) return;
+      shopCat.mode = mode;
+      shopCat.o.visible = mode !== 'hidden';
+      shopCat.hit.visible = false;
+      shopCat.home = mode === 'home';
+      if (mode === 'stray') {
+        shopCat.stray = door.clone();
+        shopCat.o.position.set(door.x + (Math.random() < 0.5 ? -4 : 4), 0, door.z + 1.6);
+        shopCat.target.set(door.x + 0.7, 0, door.z + 0.9);
+        shopCat.wait = 6;
+      } else shopCat.stray = null;
+      if (mode === 'home') {
+        const z = shopZone();
+        shopCat.o.position.set((z.x1 + z.x2) / 2, 0, 1.3);
+        shopCat.target.copy(shopCat.o.position);
+      }
+    },
+    catMode: () => shopCat?.mode || 'home',
     find: (id) => pets.findIndex((p) => p.id === id),
     setAccessory,
     _list: pets,
@@ -261,7 +310,7 @@ export function createPets(scene, theme, { shopZone = null } = {}) {
           p.o.position.y = Math.abs(Math.sin(p.hold * 9)) * 0.05;
           continue;
         }
-        if (!p.sill || p.moving) p.o.position.y = 0;
+        if (!(p.sill || p.inBasket) || p.moving) p.o.position.y = 0;
         const d = p.target.clone().sub(p.o.position);
         d.y = 0;
         const len = d.length();
@@ -269,9 +318,14 @@ export function createPets(scene, theme, { shopZone = null } = {}) {
           setMoving(p, false);
           // aangekomen op de vensterbank: hupje omhoog en lekker liggen
           if (p.home && p.sill && p.o.position.y < 0.01) gsap.to(p.o.position, { y: 0.68, duration: 0.35, ease: 'power2.out' });
+          if (p.home && p.inBasket && p.o.position.y < 0.01) p.o.position.y = 0.13;
           p.wait -= dt;
           if (p.wait <= 0) {
-            if (p.home) {
+            if (p.stray) {
+              // zwerfkatje: blijft rond de deur hangen, kijkt naar binnen
+              p.target.set(p.stray.x + rnd(-0.9, 0.9), 0, p.stray.z + rnd(0.7, 1.4));
+              p.wait = rnd(4, 9);
+            } else if (p.home) {
               if (p.sill) gsap.to(p.o.position, { y: 0, duration: 0.3, ease: 'power2.in' });
               p.target.copy(catTarget(p));
               p.wait = p.sill ? rnd(10, 18) : rnd(3, 7);
