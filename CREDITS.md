@@ -25,3 +25,9 @@ De Kenney/Quaternius-bestanden komen uit `@netforge/asset-library-files` (geopti
 ## Zelfgemaakt
 De ijssalon zelf (toonbank, vitrines, luifel, bord), mascotte Bolle, de personeelsruimte en het kantoor,
 alle geluidseffecten en het muziekje zijn origineel voor dit project en in code gemaakt.
+
+## Muziek
+
+De lofi-muziek (`public/music/lofi-dag.mp3`, `lofi-avond.mp3`, `lofi-regen.mp3`) is volledig zelf opgewekt met
+`scripts/make_lofi.py`: geen samples, geen bestaande nummers. Elektrische-piano-akkoorden, bas, drums, vinylgekraak
+en regen zijn in code gesynthetiseerd. Vrij te gebruiken binnen deze game (eigen werk, geen rechten van derden).

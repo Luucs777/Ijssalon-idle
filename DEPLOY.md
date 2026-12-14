@@ -27,6 +27,9 @@ idlegame.blomsoftware.nl {
 	# gehashte bestanden mogen lang in de cache
 	@assets path /assets/*
 	header @assets Cache-Control "public, max-age=31536000, immutable"
+	# lofi-muziek (wordt pas na de eerste tik geladen)
+	@music path /music/*
+	header @music Cache-Control "public, max-age=604800"
 	file_server
 }
 ```
@@ -78,9 +81,27 @@ Er staan geen wachtwoorden of sleutels in deze repo; die blijven op je pc.
 
 Je voortgang staat in de browser van je telefoon (localStorage) en blijft bewaard bij updates.
 
+## 6. GitHub Pages (tweede adres, automatisch)
+
+Bij elke push naar `main` bouwt GitHub Actions (`.github/workflows/deploy.yml`) de game en zet hem op GitHub Pages:
+https://luucs777.github.io/Ijssalon-idle/
+
+Eenmalig aanzetten (alleen de eigenaar van de repo kan dit): op GitHub, Settings → Pages → bij "Source" kies **GitHub Actions**. Daarna gaat het vanzelf; de voortgang zie je onder het tabblad Actions.
+
+Let op: de voortgang wordt per adres bewaard. Wie op de VPS speelt en daarna op GitHub Pages, begint daar opnieuw.
+
+## Wat zit er in dist/
+
+- `index.html`, `assets/` (code en stijl, met hash in de naam), `sw.js` en `manifest.webmanifest` (offline spelen)
+- `models/` (3D-modellen), `music/` (drie lofi-loops van ± 430 KB, zelf opgewekt met `scripts/make_lofi.py`)
+- iconen voor het beginscherm
+
+`dist/` wordt bij elke oplevering opnieuw gebouwd en mee gecommit, zodat de VPS hem zonder build-stap kan serveren.
+
 ## Nieuwe build maken (alleen voor ontwikkelaars)
 
 ```
 npm install
 npm run build        # maakt dist/ opnieuw
+python3 scripts/make_lofi.py   # alleen als je de muziek opnieuw wilt opwekken (ffmpeg + numpy nodig)
 ```

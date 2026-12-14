@@ -183,6 +183,37 @@ export function createAudio(state, { season = 'lente' } = {}) {
   let musicHowl = null,
     waterHowl = null,
     musicStarted = false;
+  const LOFI = { dag: 'lofi-dag.mp3', avond: 'lofi-avond.mp3', regen: 'lofi-regen.mp3' };
+  const BASE = (import.meta.env?.BASE_URL || './') + 'music/';
+  const tracks = {};
+  let mood = 'dag';
+  let fellBack = false;
+  const musicVol = () => (musicOn() ? MUSIC_BASE * V().music : 0);
+  function fallback() {
+    if (fellBack) return;
+    fellBack = true;
+    musicHowl = new Howl({ src: [toWavUrl(music(season))], format: ['wav'], loop: true, volume: musicVol() });
+    musicHowl.play();
+  }
+  /** Muziek bij de stemming: 'dag', 'avond' of 'regen' (zachte crossfade van 4 s). */
+  function setMood(m, force = false) {
+    if (!LOFI[m]) return;
+    if (m === mood && !force && musicHowl) return;
+    mood = m;
+    if (!musicStarted || fellBack) return;
+    let h = tracks[m];
+    if (!h) {
+      h = tracks[m] = new Howl({ src: [BASE + LOFI[m]], loop: true, volume: 0, onloaderror: fallback, onplayerror: fallback });
+    }
+    const old = musicHowl;
+    musicHowl = h;
+    if (old && old !== h) {
+      old.fade(old.volume(), 0, 4000);
+      setTimeout(() => old !== musicHowl && old.pause(), 4100);
+    }
+    if (!h.playing()) h.play();
+    h.fade(h.volume(), musicVol(), old && old !== h ? 4000 : 1500);
+  }
   Howler.mute(!!state.muted);
 
   // master: zachte compressor/limiter zodat snelle combo's nooit optellen tot een schelle piek
@@ -210,8 +241,9 @@ export function createAudio(state, { season = 'lente' } = {}) {
     musicStarted = true;
     masterChain();
     setTimeout(() => {
-      musicHowl = new Howl({ src: [toWavUrl(music(season))], format: ['wav'], loop: true, volume: musicOn() ? MUSIC_BASE * V().music : 0 });
-      musicHowl.play();
+      // lofi-loops (zelf opgewekt, scripts/make_lofi.py); pas laden na de eerste tik. Lukt laden niet,
+      // dan het oude deuntje van het seizoen.
+      setMood(mood, true);
       waterHowl = new Howl({ src: [toWavUrl(waterLoop())], format: ['wav'], loop: true, volume: AMB_BASE * V().amb });
       waterHowl.play();
     }, 120);
@@ -255,6 +287,7 @@ export function createAudio(state, { season = 'lente' } = {}) {
     setMusic(on) {
       musicHowl?.volume(on ? MUSIC_BASE * V().music : 0);
     },
+    setMood,
     /** Volume per kanaal: 'music' | 'fx' | 'amb' (0..1). */
     setVolume(ch, v) {
       V()[ch] = v;

@@ -301,6 +301,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   let evT = 0;
   const HEAT_COL = new THREE.Color(0xffd9a8);
   let steamT = 0;
+  let lastMood = null;
   // één doorlopende toonbank: opvulling tussen vitrines en kassa's
   const line = createCounterLine({ scene, state, counters, vitrines });
   bus.on('lineMove', () => line.refresh());
@@ -903,6 +904,14 @@ export function createWorld(canvas, state, { audio, hud }) {
       eventDecor.set(WEEK.active(state));
     }
     eventDecor.update(vdt);
+    // muziek bij de stemming: regen, avond of dag
+    {
+      const m = specials.weather === 'rain' ? 'regen' : nightK > 0.5 ? 'avond' : 'dag';
+      if (m !== lastMood) {
+        lastMood = m;
+        audio.setMood?.(m);
+      }
+    }
     if ((steamT -= vdt) <= 0) {
       steamT = 0.45;
       for (const c of sim.customers) if (c.dish?.userData.warm && c.dish.parent) fx.steam(c.dish.position.clone().setY(c.dish.position.y + 0.18));
