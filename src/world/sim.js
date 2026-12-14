@@ -982,30 +982,106 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   }
 
   let cleanT = 0;
-  // niet door elkaar heen lopen: wie loopt, schuift zachtjes opzij voor wie er staat of ook loopt
+  // niet door elkaar heen lopen: wie loopt, schuift zachtjes opzij voor wie er staat of ook loopt.
+  // Tegenliggers houden rechts aan; wie langer dan ~1 s geen meter opschiet, mag er even doorheen
+  // (zo kan een drukke deur nooit muurvast komen te zitten).
   const SEP = 0.52;
+  let sepClock = 0;
+  function progress(p, dt) {
+    const tg = p.path?.[0];
+    if (!tg || !p.walking) {
+      p._stuck = 0;
+      p._best = Infinity;
+      return;
+    }
+    const d = Math.hypot(tg.x - p.root.position.x, tg.z - p.root.position.z);
+    if (d < (p._best ?? Infinity) - 0.05 || p._tg !== tg) {
+      p._best = d;
+      p._tg = tg;
+      p._stuck = 0;
+    } else if ((p._stuck = (p._stuck || 0) + dt) > 1.1) {
+      p._ghost = sepClock + 1.6;
+      p._stuck = 0;
+      p._best = d;
+    }
+  }
   function separate(dt) {
+    sepClock += dt;
     const ppl = [owner.p, ...workers.map((w) => w.p)];
     for (const c of customers) if (c.state !== 'sitting' && c.p.pose !== 'sit') ppl.push(c.p);
+    for (const p of ppl) progress(p, dt);
     for (let i = 0; i < ppl.length; i++)
       for (let j = i + 1; j < ppl.length; j++) {
-        const a = ppl[i].root.position,
-          b = ppl[j].root.position;
+        const pa = ppl[i],
+          pb = ppl[j];
+        if ((pa._ghost || 0) > sepClock || (pb._ghost || 0) > sepClock) continue;
+        const a = pa.root.position,
+          b = pb.root.position;
         const dx = b.x - a.x,
           dz = b.z - a.z;
         const d = Math.hypot(dx, dz);
         if (d >= SEP || d < 1e-4) continue;
-        const wa = ppl[i].walking ? 1 : 0.15,
-          wb = ppl[j].walking ? 1 : 0.15;
+        const wa = pa.walking ? 1 : 0.15,
+          wb = pb.walking ? 1 : 0.15;
         const push = Math.min((SEP - d) * 0.5, dt * 2.2) / d;
-        a.x -= dx * push * (wa / (wa + wb)) * 2;
-        a.z -= dz * push * (wa / (wa + wb)) * 2;
-        b.x += dx * push * (wb / (wa + wb)) * 2;
-        b.z += dz * push * (wb / (wa + wb)) * 2;
+        // tegenliggers: een zijwaarts zetje (allebei naar hun eigen rechterkant)
+        let sx = 0,
+          sz = 0;
+        if (pa.walking && pb.walking) {
+          const ta = pa.path?.[0],
+            tb = pb.path?.[0];
+          if (ta && tb) {
+            const ax = ta.x - a.x, az = ta.z - a.z, bx = tb.x - b.x, bz = tb.z - b.z;
+            const la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+            if ((ax * bx + az * bz) / (la * lb) < -0.2) {
+              sx = (-dz / d) * dt * 0.9;
+              sz = (dx / d) * dt * 0.9;
+            }
+          }
+        }
+        a.x -= dx * push * (wa / (wa + wb)) * 2 + sx;
+        a.z -= dz * push * (wa / (wa + wb)) * 2 + sz;
+        b.x += dx * push * (wb / (wa + wb)) * 2 + sx;
+        b.z += dz * push * (wb / (wa + wb)) * 2 + sz;
       }
+  }
+  // waakhond: een klant die 'geclaimd' is door iemand die niets meer doet, wordt weer vrijgegeven
+  // (anders wacht de hele rij op een vergeten bestelling)
+  let watchT = 0;
+  function watchdog(dt) {
+    watchT += dt;
+    if (watchT < 1) return;
+    watchT = 0;
+    for (const c of customers) {
+      if (c.state !== 'waiting' || !c.claimedBy) {
+        c._orphan = 0;
+        continue;
+      }
+      const s = c.claimedBy;
+      const busy = s.task || s.wait || s.p.path?.length || (s.state && s.state !== 'idle');
+      if (busy) {
+        c._orphan = 0;
+        continue;
+      }
+      c._orphan = (c._orphan || 0) + 1;
+      if (s === owner && owner.queue.includes(c) && c._orphan < 3) {
+        nextTask(owner);
+        continue;
+      }
+      if (c._orphan >= 2) {
+        if (s === owner) owner.queue = owner.queue.filter((q) => q !== c);
+        if (s.tasks?.includes(c)) {
+          s.tasks = s.tasks.filter((q) => q !== c);
+          if (!s.tasks.length) clearCones(s);
+        }
+        unclaim(c);
+        c._orphan = 0;
+      }
+    }
   }
   function update(dt) {
     separate(dt);
+    watchdog(dt);
     time += dt;
     cleanT -= dt;
     if (cleanT <= 0) {

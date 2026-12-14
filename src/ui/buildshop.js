@@ -54,7 +54,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
           sub: t('bs.vitSub'),
           owned,
           busy: b && eco.underConstruction(state, b.id),
-          locked: b && !owned && b.after && !eco.isBuilt(state, b.after) ? t('bs.after', { what: t('bs.prev') }) : null,
+          locked: b && !owned && b.after && !eco.isBuilt(state, b.after) ? (b.after === 'verbouw' ? t('bs.needRoom') : t('bs.after', { what: t('bs.prev') })) : null,
           price: owned || !b ? null : left(b),
           buy: () => buyBuild(b),
         };

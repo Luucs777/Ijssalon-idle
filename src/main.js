@@ -166,7 +166,10 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F };
+  if (params.has('debug')) {
+    const [goals, staff] = await Promise.all([import('./game/goals.js'), import('./game/staff.js')]);
+    window.__game = { state, world, root, hud, eco, bus, F, goals, staff };
+  }
 
   let last = performance.now();
   function frame(now) {
