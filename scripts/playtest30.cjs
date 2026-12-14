@@ -64,7 +64,7 @@ const { chromium } = require('playwright');
   let n = 0;
   for (const id of ORDER) {
     n++;
-    const ok = await waitStep(id, 20000);
+    const ok = await waitStep(id, id === 'placeBoard' ? 45000 : 20000);
     await p.waitForTimeout(900);
     await note(id + (ok ? '' : ' (niet bereikt)'));
     await shot(n + '-' + id);

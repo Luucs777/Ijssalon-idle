@@ -139,7 +139,17 @@ export function createFeatures({ state, hud, audio, menus }) {
     if (id === 'board') say('board');
   });
   bus.on('hire', () => say('hired'));
-  bus.on('construction', () => say('construction'));
+  bus.on('construction', (key) => {
+    say('construction');
+    if (key === 'verbouw') say('story.verbouw');
+    if (String(key).startsWith('vit.')) say('story.gate');
+    if (String(key).startsWith('terras.')) say('story.terras');
+    if (Object.keys(state.construction || {}).length >= 2) say('story.twoJobs');
+  });
+  bus.on('jobDone', (key) => String(key).startsWith('vit.') && say('story.gateDone'));
+  bus.on('crewHired', (id) => say('story.crew.' + id));
+  bus.on('creation', () => say('story.creation'));
+  bus.on('weeklyStart', () => say('story.weekly'));
   bus.on('chapter', (ch) => {
     hud.chapterDone?.(ch);
     say('chapter.' + ch.key);
