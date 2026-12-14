@@ -1,5 +1,6 @@
 // Binnenzaal (fase 3) rechts van het plein, met dessertbar; plus de grand-café-versie (fase 4).
 import * as THREE from 'three';
+import { buildCoffeeBar } from './premium.js';
 import { PAL, toon } from './materials.js';
 import { M, rbox, buildParasol } from './builders.js';
 import { LAYOUT } from './layout.js';
@@ -103,6 +104,12 @@ export function buildHall() {
   grand.visible = false;
   g.add(grand);
   g.userData.grand = grand;
+  // koffiehoek (na het grand café)
+  const coffee = buildCoffeeBar();
+  coffee.position.set(h.x1 + 1.4, 0, h.z1 + 0.9);
+  coffee.visible = false;
+  g.add(coffee);
+  g.userData.coffee = coffee;
   return g;
 }
 

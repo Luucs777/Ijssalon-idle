@@ -117,7 +117,9 @@ export function rankBonus(G) {
   return RANK_NEEDS.filter((x) => n >= x).length * 0.05 - 0.05;
 }
 export const turboOn = (s) => (s.G?.turboUntil || 0) > Date.now();
-export const priceMult = (s) => (1 + bonus(s, 'price') + WEEK.priceBonus(s)) * (turboOn(s) ? 2 : 1);
+/** extra waarde uit de dure bouwwerken na het grand café (koffiehoek, luxe kade) */
+export const premiumBonus = (s) => CONFIG.builds.reduce((a, b) => a + (b.kind === 'premium' && isBuilt(s, b.id) ? b.premium : 0), 0);
+export const priceMult = (s) => (1 + bonus(s, 'price') + WEEK.priceBonus(s) + premiumBonus(s)) * (turboOn(s) ? 2 : 1);
 export const walkMult = (s) => Math.min(1.25, (1 + bonus(s, 'walk') * 0.3 + upgLevel(s, 'speed') * CONFIG.staff.upgrades.speed.perLevel) * (turboOn(s) ? 1.05 : 1));
 export const scoopMult = (s) => 1 + bonus(s, 'scoop') + upgLevel(s, 'speed') * (CONFIG.staff.upgrades.speed.scoopPerLevel || 0);
 export const customerMult = (s) => 1 + bonus(s, 'customers');

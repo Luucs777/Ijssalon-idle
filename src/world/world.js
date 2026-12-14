@@ -28,6 +28,7 @@ import { toppings } from '../game/meta.js';
 import { VIEWS, LAYOUT, setRouter, setShopView } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
+import { createPremium } from './premium.js';
 import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
 import { buildHall, buildLot, buildIndoorTable, buildTuin } from './hall.js';
@@ -221,6 +222,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   const hall = buildHall();
   hall.visible = eco.isBuilt(state, 'hall');
   hall.userData.grand.visible = eco.isBuilt(state, 'grandcafe');
+  hall.userData.coffee.visible = eco.isBuilt(state, 'koffiehoek');
+  const premium = createPremium({ scene, state, isBuilt: (id) => eco.isBuilt(state, id) });
   scene.add(hall);
   const tuin = buildTuin(ZONES.tuin);
   const refreshTuin = () => tuin.userData.update(state.expansion || [], eco.isBuilt(state, 'hall'));
@@ -430,6 +433,17 @@ export function createWorld(canvas, state, { audio, hud }) {
       gsap.to(hall.scale, { y: 1, duration: 1.1, ease: 'elastic.out(1,0.5)' });
       fx.confetti(new THREE.Vector3(12.2, 3, -1.5), 90);
       hud.toast(t('toast.builtHall'));
+    }
+    if (id === 'koffiehoek') {
+      const c = hall.userData.coffee;
+      c.visible = true;
+      gsap.from(c.scale, { x: 0.3, y: 0.3, z: 0.3, duration: 0.9, ease: 'back.out(2)' });
+      fx.confetti(c.getWorldPosition(new THREE.Vector3()).setY(2.6), 90);
+    }
+    if (premium.items[id]) {
+      const g = premium.show(id);
+      gsap.fromTo(g.scale, { x: 0.2, y: 0.2, z: 0.2 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: 'elastic.out(1,0.45)' });
+      fx.confetti(g.position.clone().setY(2.2), 60);
     }
     if (id === 'grandcafe') {
       const gr = hall.userData.grand;
@@ -890,6 +904,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     sim.update(dt);
     player.update(dt);
     specials.update(dt);
+    premium.update(dt);
     street.update(dt);
     oddities.update(dt);
     construction.update(dt);

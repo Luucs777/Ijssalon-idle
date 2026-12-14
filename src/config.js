@@ -188,6 +188,19 @@ const BUILD_TEMPLATE = [
   })),
   // fase 4: grand café (kroonluchters, piano, gouden luifel: alles op de kaart is meer waard)
   { id: 'grandcafe', kind: 'phase', cost: 90000000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 172800 },
+  // na het grand café: koffiehoek (eerste extra mijlpaal) en een dure reeks voor de kade, zodat geld een doel blijft
+  { id: 'koffiehoek', kind: 'premium', premium: 0.15, cost: 120000000, after: 'grandcafe', pos: [15.2, -1.4], size: [2.5, 1.2], phase: 4, buildTime: 86400 },
+  ...[0, 1, 2, 3, 4].map((i) => ({
+    id: 'lux' + (i + 1),
+    kind: 'premium',
+    premium: 0.08,
+    cost: [200000000, 350000000, 600000000, 1000000000, 1800000000][i],
+    buildTime: [14400, 21600, 28800, 43200, 86400][i],
+    after: i ? 'lux' + i : 'koffiehoek',
+    pos: [[-9.5, -5, 5, 9.5, 13.5][i], 9.4],
+    size: [1.6, 1.0],
+    phase: 4,
+  })),
 ];
 
 // fases van de zaak (voor de titel en "Mijn zaken")

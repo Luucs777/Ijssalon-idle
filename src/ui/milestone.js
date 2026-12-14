@@ -10,6 +10,7 @@ const BIG = {
   verbouw: { unlocks: ['counter', 'kees', 'flavor3', 'terras', 'tables'] },
   hall: { unlocks: ['binnen', 'wafel', 'rain'] },
   grandcafe: { unlocks: ['grand', 'bolbom', 'price'] },
+  koffiehoek: { unlocks: ['bar', 'price', 'lux'] },
 };
 
 export function createMilestones({ state, hud, audio, world }) {
