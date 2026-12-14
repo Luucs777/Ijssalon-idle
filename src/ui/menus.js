@@ -317,16 +317,18 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     const cal = daily.CALENDAR.map((r, i) => {
       const done = i < cs.index || (!cs.canClaim && i === cs.index);
       const now = cs.canClaim && i === cs.index;
-      const label = r.money ? ICON.coin : r.sprinkles && !r.ing ? ICON.sprinkle : ingIcon(INGREDIENTS[i % INGREDIENTS.length].id);
+      const label = r.decor ? '🎁' : r.money ? ICON.coin : r.sprinkles && !r.ing ? ICON.sprinkle : ingIcon(INGREDIENTS[i % INGREDIENTS.length].id);
       return `<span class="day ${done ? 'done' : ''} ${now ? 'now' : ''}"><small>${t('daily.day', { n: i + 1 })}</small>${label}${done ? '<i>✓</i>' : ''}</span>`;
     }).join('');
     const tasks = d.tasks
       .map((tk, i) => {
         const p = Math.min(tk.n, daily.taskProgress(state, tk));
         const ready = p >= tk.n && !tk.claimed;
-        return `<div class="row"><span class="row-txt"><b>${t('task.' + tk.type, { n: tk.type === 'earned' ? money(tk.n) : tk.n })}</b><span class="goal-bar"><i style="width:${(p / tk.n) * 100}%"></i><em>${tk.type === 'earned' ? money(p) : p} / ${tk.type === 'earned' ? money(tk.n) : tk.n}</em></span></span>${
+        const rw = tk.reward ? `${tk.reward.money ? money(tk.reward.money) : ''}${tk.reward.sprinkles ? ' + ' + tk.reward.sprinkles + ' ✦' : ''}` : '';
+        const re = !tk.claimed && !ready ? `<button class="task-re" data-re="${i}" aria-label="${t('daily.reroll')}">${d.rerolled ? '▶︎' : ''}↻</button>` : '';
+        return `<div class="row task-${tk.tier || 'easy'}"><span class="row-txt"><small class="task-tier">${t('daily.tier.' + (tk.tier || 'easy'))} · ${rw}</small><b>${t('task.' + tk.type, { n: tk.type === 'earned' ? money(tk.n) : tk.n })}</b><span class="goal-bar"><i style="width:${(p / tk.n) * 100}%"></i><em>${tk.type === 'earned' ? money(p) : p} / ${tk.type === 'earned' ? money(tk.n) : tk.n}</em></span></span>${
           tk.claimed ? `<span class="row-done">✓</span>` : `<button class="row-buy ${ready ? 'can' : ''}" data-task="${i}" ${ready ? '' : 'disabled'}>${t('goal.claim')}</button>`
-        }</div>`;
+        }${re}</div>`;
       })
       .join('');
     body.innerHTML = `<div class="calendar">${cal}</div>
@@ -354,6 +356,19 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       setTimeout(() => renderDaily(body, api), 700);
       refreshDots();
     });
+    body.querySelectorAll('[data-re]').forEach((b) =>
+      b.addEventListener('click', () => {
+        const i = +b.dataset.re;
+        const go = () => {
+          if (daily.rerollTask(state, i)) {
+            audio.play('pop');
+            renderDaily(body, api);
+          }
+        };
+        if (daily.canRerollFree(state)) go();
+        else hud.watchAd('reroll', go);
+      }),
+    );
     body.querySelectorAll('[data-task]').forEach((b) =>
       b.addEventListener('click', () => {
         const r = daily.claimTask(state, +b.dataset.task);

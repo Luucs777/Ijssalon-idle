@@ -3544,3 +3544,8 @@ body.tut-settings .set-skip, body.tut-settings .sheet-close, body.tut-settings .
 .pet-b.on { border-color: var(--choc); }
 .pet-no { width: 100%; margin-top: 8px; padding: 10px; border: 0; background: transparent; font: inherit; color: rgba(47, 42, 38, 0.7); }
 button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
+.task-tier { display: block; font-size: 11px; opacity: 0.7; margin-bottom: 1px; }
+.task-re { flex: none; margin-left: 6px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #efe6d8; font: inherit; font-weight: 700; font-size: 14px; color: var(--choc); }
+.task-medium .task-tier { color: #b97c3a; }
+.task-hard .task-tier { color: #9c5341; }
+.bs-eff { display: inline-block; margin: 2px 0 4px; padding: 2px 8px; border-radius: 999px; background: #e6f0e3; color: #3f6b48; font-size: 11.5px; font-weight: 700; }

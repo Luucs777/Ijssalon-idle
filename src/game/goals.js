@@ -109,8 +109,13 @@ export function goalProgress(s, g) {
       return { cur: s.served, target: g.n };
     case 'sell':
       return { cur: s.servedBy[fid(g.f)] || 0, target: g.n };
-    case 'build':
-      return { cur: eco.isBuilt(s, g.id) ? 1 : 0, target: 1 };
+    case 'build': {
+      if (eco.isBuilt(s, g.id)) return { cur: 1, target: 1 };
+      // spaar-indicator: hoeveel heb je al, hoeveel heb je nodig
+      const d = eco.buildDef(g.id);
+      const need = d ? Math.max(0, d.cost - eco.buildPaid(s, g.id)) : 0;
+      return { cur: 0, target: 1, save: { have: Math.min(s.money, need), need, busy: eco.underConstruction(s, g.id) } };
+    }
     case 'level':
       return { cur: s.flavors[fid(g.f)]?.level || 0, target: g.n };
     case 'hire':

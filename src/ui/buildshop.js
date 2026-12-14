@@ -78,6 +78,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
           }),
           name: t('obj.vit', { f: t('flavor.' + f.id) }),
           sub: t('bs.vitSub'),
+          eff: t('eff.flavor'),
           owned,
           busy: b && eco.underConstruction(state, b.id),
           locked: b && !owned && b.after && !eco.isBuilt(state, b.after) ? (b.after === 'verbouw' ? t('bs.needRoom') : t('bs.after', { what: t('bs.prev') })) : null,
@@ -108,6 +109,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
           img: thumb('cnt', () => buildCounterPiece(0)),
           name: t('obj.cnt', { n: i + 1 }),
           sub: t('bs.cntSub'),
+          eff: t('eff.counter'),
           owned,
           locked: !owned && i > F.counterCount(state) ? t('bs.after', { what: t('obj.cnt', { n: i }) }) : !owned && !F.roomBig(state) ? t('bs.needRoom') : null,
           price: owned ? null : counterCost(),
@@ -132,6 +134,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
             }),
             name: t(inside ? 'bs.tableIn' : 'bs.tableOut', { n: b.table + 1 - (inside ? 4 : 0) }),
             sub: t(inside ? 'bs.tableInSub' : 'bs.tableOutSub'),
+            eff: t('eff.table'),
             owned,
             locked: !owned && !avail ? (inside && !eco.isBuilt(state, 'hall') ? t('bs.needHall') : t('bs.after', { what: t('bs.prevTable') })) : null,
             price: owned ? null : left(b),
@@ -151,6 +154,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
             icon: make ? null : HAMMER,
             name: t('bs.bld.' + b.id),
             sub: t('ns.' + b.kind),
+            eff: t('eff.bld.' + b.id) !== 'eff.bld.' + b.id ? t('eff.bld.' + b.id) : '',
             owned,
             busy: eco.underConstruction(state, b.id),
             locked: !owned && !avail && !eco.underConstruction(state, b.id) ? t('bs.after', { what: afterName(b.after) }) : null,
@@ -230,7 +234,8 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
         key: 'decor' + d.id,
         img: thumb('decor' + d.id, () => buildDecor3D(d.id)),
         name: t('decor.' + d.id),
-        sub: `✿ ${d.sfeer}${d.set ? ' · ' + t('set.' + d.set) : ''}`,
+        sub: d.set ? t('set.' + d.set) : t('bs.decorSub'),
+        eff: t('eff.sfeer', { n: d.sfeer }),
         have,
         price: p.c ?? null,
         sprinkles: p.s ?? null,
@@ -256,7 +261,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
         else if (it.sprinkles) right = `<button class="row-buy ${(state.G.sprinkles || 0) >= it.sprinkles ? 'can' : ''}" data-n="${n}">${it.sprinkles} ${ICON.sprinkle}</button>`;
         else right = `<button class="row-buy ${state.money >= it.price ? 'can' : ''}" data-n="${n}">${money(it.price)}</button>`;
         const img = it.img ? `<img alt="" src="${it.img}">` : `<span class="bs-ic">${it.icon || ''}</span>`;
-        return `<div class="bs-card ${it.owned ? 'own' : ''} ${it.locked ? 'locked' : ''}" data-key="${it.key}">${img}<b>${it.name}</b><small>${it.sub}</small>${it.have ? `<em class="bs-have">×${it.have}</em>` : ''}${right}</div>`;
+        return `<div class="bs-card ${it.owned ? 'own' : ''} ${it.locked ? 'locked' : ''}" data-key="${it.key}">${img}<b>${it.name}</b><small>${it.sub}</small>${it.eff && !it.owned ? `<span class="bs-eff">${it.eff}</span>` : ''}${it.have ? `<em class="bs-have">×${it.have}</em>` : ''}${right}</div>`;
       })
       .join('');
     body.innerHTML = `<div class="bs-tabs">${tabs}</div><p class="sheet-text small">${t('bs.hint.' + tab)}</p><div class="bs-grid">${cards}</div>`;

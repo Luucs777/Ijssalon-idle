@@ -77,6 +77,7 @@ export function startJob(s, key, buildMs, { longBusy = 0, label = key } = {}) {
   s.crewJob = s.crewJob || {};
   s.construction[key] = now + del + buildMs;
   s.crewJob[key] = { who, start: now, delivery: del, build: buildMs, label };
+  if (s.stats) s.stats.jobs = (s.stats.jobs || 0) + 1;
   bus.emit('construction', key);
   return true;
 }

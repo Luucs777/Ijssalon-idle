@@ -246,11 +246,17 @@ export function createHud(state, audio) {
     const p = goals.goalProgress(state, g);
     const done = p.cur >= p.target;
     $("goal-text").textContent = goalText(g);
-    $("goal-fill").style.width = Math.min(100, (p.cur / p.target) * 100) + "%";
-    $("goal-count").textContent =
-      p.target > 1
-        ? `${short(Math.min(p.cur, p.target))} / ${short(p.target)}`
-        : "";
+    if (p.save && !done) {
+      // sparen voor een bouwdoel: € nu / € nodig (of: wordt gebouwd)
+      $("goal-fill").style.width = (p.save.busy ? 100 : Math.min(100, (p.save.have / Math.max(1, p.save.need)) * 100)) + "%";
+      $("goal-count").textContent = p.save.busy ? t("goal.building") : `${money(p.save.have)} / ${money(p.save.need)}`;
+    } else {
+      $("goal-fill").style.width = Math.min(100, (p.cur / p.target) * 100) + "%";
+      $("goal-count").textContent =
+        p.target > 1
+          ? `${short(Math.min(p.cur, p.target))} / ${short(p.target)}`
+          : "";
+    }
     $("goal-reward").innerHTML = done
       ? `<b class="claim">${t("goal.claim")}</b>`
       : rewardHtml(goals.rewardOf(g));
@@ -470,7 +476,7 @@ export function createHud(state, audio) {
       <div class="stats">
         <div><span>${t("sheet.price")}</span><b>${money(eco.priceOf(state, id))}${max ? "" : ` <em>→ ${money(eco.priceAtLevel(id, to, state))}</em>`}</b></div>
         <div><span>${t("sheet.speed")}</span><b>${t("sheet.seconds", { n: s1 })}${max ? "" : ` <em>→ ${t("sheet.seconds", { n: s2 })}</em>`}</b></div>
-      </div>`;
+      </div>${max ? "" : `<p class="vit-eff"><span class="bs-eff">${t("eff.upgrade", { n: Math.max(1, Math.round((eco.priceAtLevel(id, to, state) / eco.priceOf(state, id) - 1) * 100)) })}</span></p>`}`;
     $("sheet-body")
       .querySelectorAll("[data-buy]")
       .forEach((b) =>

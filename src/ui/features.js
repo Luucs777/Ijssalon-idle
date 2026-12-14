@@ -12,7 +12,7 @@ const FEATURES = {
   edit: { goal: 2 },
   shop: { goal: 3 },
   jobs: { goal: 7 },
-  daily: { goal: 5 },
+  daily: { goal: 6 },
   rating: { goal: 6 },
   wardrobe: { goal: 9 },
   lab: { goal: 4 },
