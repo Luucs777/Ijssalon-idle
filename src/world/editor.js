@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { bus } from '../bus.js';
 import * as D from '../game/decor.js';
-import { LAYOUT, LINE_Z } from './layout.js';
+import { LAYOUT, LINE_Z, SHOP } from './layout.js';
+import * as W from '../game/wall.js';
 import { buildDecor3D } from './decorModels.js';
 import * as F from '../game/floor.js';
 import { CONFIG } from '../config.js';
@@ -14,7 +15,7 @@ import * as eco from '../game/economy.js';
 const SNAP = 0.25;
 const snap = (v) => Math.round(v / SNAP) * SNAP;
 
-export function createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast, t }) {
+export function createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast, t, wallView }) {
   const meshes = new Map(); // uid -> group
   const root = new THREE.Group();
   scene.add(root);
@@ -114,6 +115,11 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   }
   const selObj = () => (sel.kind === 'decor' ? { key: 'decor' + sel.p.uid, kind: 'decor', item: sel.p.item } : { key: sel.kind + sel.i, kind: sel.kind, i: sel.i });
   function showSel(x, z, ok = true) {
+    if (sel?.kind === 'wall') {
+      ring.visible = aura.visible = false;
+      entryMarks.forEach((m) => (m.visible = false));
+      return;
+    }
     if (!sel) {
       ring.visible = aura.visible = false;
       entryMarks.forEach((m) => (m.visible = false));
@@ -134,7 +140,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
   }
 
   function snapshot() {
-    undo.push({ layout: (state.layout || []).map((p) => ({ ...p })), tablePos: JSON.parse(JSON.stringify(state.tablePos || {})), floorPos: JSON.parse(JSON.stringify(state.floorPos || {})), inv: { ...(state.G.inventory || {}) } });
+    undo.push({ wall: (state.wallItems || []).map((o) => ({ ...o })), layout: (state.layout || []).map((p) => ({ ...p })), tablePos: JSON.parse(JSON.stringify(state.tablePos || {})), floorPos: JSON.parse(JSON.stringify(state.floorPos || {})), inv: { ...(state.G.inventory || {}) } });
     if (undo.length > 30) undo.shift();
   }
 
@@ -181,12 +187,55 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       toast(t('toast.notEnough'));
     }
   }
+  /* ---- wanddecoratie: tikken en langs de muren schuiven ---- */
+  function rayFrom(e) {
+    const r = canvas.getBoundingClientRect();
+    ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    return ray;
+  }
+  function wallItemAt(e) {
+    if (!wallView) return null;
+    const hit = rayFrom(e).intersectObjects(wallView.hits(), false)[0];
+    return hit?.object.userData.wallItem ?? null;
+  }
+  function wallSpotAt(e) {
+    const rr = rayFrom(e).ray;
+    const Wd = W.walls(state);
+    let best = null;
+    const tryPlane = (wall, normal, constant) => {
+      const v = new THREE.Vector3();
+      if (!rr.intersectPlane(new THREE.Plane(normal, constant), v)) return;
+      if (v.y < 0.9 || v.y > 3.6) return;
+      const t = wall === 'back' ? v.x : v.z;
+      const w = Wd[wall];
+      if (t < w.a - 0.6 || t > w.b + 0.6) return;
+      const dist = v.distanceTo(rr.origin);
+      if (!best || dist < best.dist) best = { wall, t: Math.round(Math.max(w.a, Math.min(w.b, t)) * 4) / 4, dist };
+    };
+    tryPlane('back', new THREE.Vector3(0, 0, 1), -(SHOP.kitchenZ + 0.17));
+    tryPlane('left', new THREE.Vector3(1, 0, 0), -(Wd.x1 + 0.17));
+    tryPlane('right', new THREE.Vector3(-1, 0, 0), SHOP.x2 - 0.17);
+    return best;
+  }
   const handler = {
     down(e) {
       try {
         canvas.setPointerCapture?.(e.pointerId);
       } catch {
         /* geen actieve aanwijzer */
+      }
+      if (!paint) {
+        const wo = wallItemAt(e);
+        if (wo) {
+          sel = { kind: 'wall', o: wo };
+          drag = { wall: true, sw: wo.wall, st: wo.t, moved: false, ok: true };
+          audio.play('tap');
+          showSel();
+          const g = wallView.mesh(wo);
+          if (g) gsap.fromTo(g.scale, { x: 1.12, y: 1.12, z: 1.12 }, { x: 1, y: 1, z: 1, duration: 0.35, ease: 'back.out(2)' });
+          changed();
+          return true;
+        }
       }
       const pt = groundAt(e);
       if (!pt) return;
@@ -225,6 +274,20 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
         return;
       }
       if (!drag || !sel) return;
+      if (drag.wall) {
+        const sp = wallSpotAt(e);
+        if (!sp) return;
+        drag.moved = true;
+        // dichtstbijzijnde plek waar het past (zo voelt slepen als 'klikken' langs de muur)
+        const fit = W.nearestFit(state, sel.o.item, sp.wall, sp.t, sel.o.uid);
+        drag.w = sp.wall;
+        drag.t = fit ?? sp.t;
+        drag.ok = fit != null;
+        wallView.preview(sel.o, sp.wall, sp.t);
+        const g = wallView.mesh(sel.o);
+        if (g) g.scale.setScalar(drag.ok ? 1 : 0.85);
+        return;
+      }
       const pt = groundAt(e);
       if (!pt) return;
       const x = snap(pt.x - drag.ox),
@@ -242,6 +305,24 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     up() {
       painting = false;
       if (!drag || !sel) return (drag = null);
+      if (drag.wall) {
+        const g = wallView.mesh(sel.o);
+        if (g) g.scale.setScalar(1);
+        if (drag.moved && drag.ok) {
+          snapshot();
+          W.moveHang(state, sel.o, drag.w, drag.t);
+          audio.play('pop');
+          if (g) gsap.fromTo(g.position, { y: g.position.y + 0.15 }, { y: g.position.y, duration: 0.35, ease: 'bounce.out' });
+          bus.emit('placed');
+        } else if (drag.moved) {
+          wallView.preview(sel.o, drag.sw, drag.st);
+          audio.play('nope');
+          toast(t('wall.noFit'));
+        }
+        drag = null;
+        changed();
+        return;
+      }
       if (drag.moved) {
         if (drag.ok) {
           snapshot();
@@ -329,6 +410,8 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     get selection() {
       return sel;
     },
+    _wallSpot: (x, y) => wallSpotAt({ clientX: x, clientY: y }),
+    _wallItem: (x, y) => wallItemAt({ clientX: x, clientY: y })?.item,
     onChange(f) {
       listeners.add(f);
     },
@@ -355,6 +438,7 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       changed();
     },
     rotate() {
+      if (sel?.kind === 'wall') return;
       if (sel && (sel.kind === 'cnt' || sel.kind === 'vit')) {
         const p = selPos();
         const rot = (p.rot + Math.PI / 2) % (Math.PI * 2);
@@ -379,6 +463,15 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       audio.play('tap');
     },
     store() {
+      if (sel?.kind === 'wall') {
+        snapshot();
+        W.unhang(state, sel.o);
+        D.addToInventory(state.G, sel.o.item);
+        sel = null;
+        audio.play('pop');
+        changed();
+        return;
+      }
       if (sel?.kind !== 'decor') return;
       snapshot();
       const g = meshes.get(sel.p.uid);
@@ -392,6 +485,24 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
     },
     /** Een stuk uit de opslag neerzetten op de eerste vrije plek rond het midden van het beeld. */
     placeNew(id) {
+      if (W.isWallItem(id)) {
+        const spot = W.findHang(state, id);
+        if (!spot) {
+          toast(t('wall.noRoom'));
+          return false;
+        }
+        if (!(state.G.inventory?.[id] > 0)) return false;
+        snapshot();
+        state.G.inventory[id]--;
+        const o = W.hang(state, id, spot.wall, spot.t);
+        sel = { kind: 'wall', o };
+        const g = wallView.mesh(o);
+        if (g) gsap.from(g.scale, { x: 0.2, y: 0.2, z: 0.2, duration: 0.4, ease: 'back.out(2.5)' });
+        audio.play('pop');
+        bus.emit('placed');
+        changed();
+        return true;
+      }
       const center = rig.view === 'editInside' ? new THREE.Vector3(15.3, 0, 3.2) : new THREE.Vector3(0, 0, 6.5);
       for (let r = 0; r < 9; r += 0.5)
         for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
@@ -418,6 +529,10 @@ export function createEditor({ scene, camera, canvas, rig, state, sim, tables, m
       if (!u) return false;
       state.layout = u.layout;
       state.G.inventory = u.inv;
+      if (u.wall) {
+        state.wallItems = u.wall;
+        W.touchWall(state);
+      }
       // tafels terug
       const old = state.tablePos || {};
       state.tablePos = u.tablePos;

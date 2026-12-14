@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { toon, PAL } from './materials.js';
 import { M, rbox, buildParasol } from './builders.js';
+import { isWallItem } from '../game/wall.js';
+import { buildWall3D } from './wallView.js';
 
 const C = {
   terra: 0xc4705a,
@@ -202,6 +204,7 @@ const B = {
 };
 
 export function buildDecor3D(id) {
+  if (isWallItem(id)) return buildWall3D(id);
   const g = new THREE.Group();
   (B[id] ?? B.pot)(g);
   g.traverse((o) => o.isMesh && (o.castShadow = true));

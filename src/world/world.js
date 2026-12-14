@@ -15,6 +15,8 @@ import { applySeasonLook, createSeasonParticles } from './seasonFx.js';
 import { createCounterLine } from './counterline.js';
 import { createDiorama } from './diorama.js';
 import { createTerraceView } from './terraceView.js';
+import { createWallView } from './wallView.js';
+import { fixWalls } from '../game/wall.js';
 import { buildCanal, nightness, applyNight, buildShopRow, buildStreetGround } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
@@ -335,6 +337,7 @@ export function createWorld(canvas, state, { audio, hud }) {
       F.markDirty();
       shop.setBig(true);
       setShopView(true);
+      fixWalls(state, (id) => D.addToInventory(state.G, id));
       rig.fit();
       F.applyQueue(state);
       line.refresh();
@@ -791,6 +794,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     rig.update(dt);
     line.tick(dt);
     terraceView.update(dt, nightK);
+    wallView.update(nightK);
     // voorgevelband: doorzichtig als je de zaak in kijkt, dicht als je uitzoomt
     const frontA = rig.view === 'inside' ? 1 : THREE.MathUtils.clamp((rig.zoom - 1.12) / 0.3, 0, 1) * 0.66 + 0.34;
     shop.setFrontAlpha(frontA);
@@ -816,7 +820,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   // inrichtmodus (decor, tafels verplaatsen)
   applySeasonLook(scene);
   const seasonParticles = createSeasonParticles(scene);
-  const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t });
+  const wallView = createWallView({ scene, state });
+  const editor = createEditor({ scene, camera, canvas, rig, state, sim, tables, messes, counters, vitrines, fx, audio, toast: (m) => hud.toast(m), t, wallView });
   // tafels die verplaatst zijn: binnen/buiten opnieuw bepalen; decor dat niet meer past gaat naar de opslag
   LAYOUT.tables.forEach((tb, i) => {
     const inside = /^(in|shop)$/.test(F.zoneFor(state, tb.pos.x, tb.pos.z) || '');

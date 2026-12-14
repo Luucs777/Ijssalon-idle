@@ -17,6 +17,7 @@ const CAT_ICON = {
   deco: `<svg viewBox="0 0 40 40"><ellipse cx="20" cy="30" rx="14" ry="5" fill="#E9E2D6"/><path d="M20 8v18" stroke="#8FBFCF" stroke-width="5" stroke-linecap="round"/></svg>`,
   muziek: `<svg viewBox="0 0 40 40"><path d="M16 28V10l14-3v18" stroke="#3A2E28" stroke-width="2.5" fill="none"/><circle cx="13" cy="28" r="4" fill="#3A2E28"/><circle cx="27" cy="25" r="4" fill="#3A2E28"/></svg>`,
   grond: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="14" height="14" rx="2" fill="#8FC27A"/><rect x="21" y="5" width="14" height="14" rx="2" fill="#B08A5C"/><rect x="5" y="21" width="14" height="14" rx="2" fill="#D9D4CC"/><rect x="21" y="21" width="14" height="14" rx="2" fill="#CFC3AD"/></svg>`,
+  wand: `<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="3" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2.5"/><rect x="11" y="10" width="18" height="14" rx="1" fill="#E98C8C" stroke="#2F2A26" stroke-width="2"/><circle cx="20" cy="29" r="2" fill="#2F2A26"/></svg>`,
   ruimte: `<svg viewBox="0 0 40 40"><rect x="6" y="10" width="28" height="20" rx="2" fill="#C99D6E"/><path d="M13 10v20M20 10v20M27 10v20" stroke="#A87D52" stroke-width="1.5"/><path d="M30 4v10M25 9h10" stroke="#2F9E7C" stroke-width="3" stroke-linecap="round"/></svg>`,
   sets: `<svg viewBox="0 0 40 40"><rect x="6" y="6" width="12" height="12" rx="2" fill="#C4705A"/><rect x="22" y="6" width="12" height="12" rx="2" fill="#7F9F8C"/><rect x="6" y="22" width="12" height="12" rx="2" fill="#D6A548"/><rect x="22" y="22" width="12" height="12" rx="2" fill="#9B8AA8"/></svg>`,
 };
@@ -66,7 +67,7 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       <span class="ec-price">${label}</span></button>`;
   }
   function renderTray() {
-    const cats = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'grond', 'sets', 'ruimte'];
+    const cats = ['plant', 'parasol', 'licht', 'zit', 'deco', 'wand', 'muziek', 'grond', 'sets', 'ruimte'];
     if (ed.paint) cat = 'grond';
     const chips = cats.map((c) => `<button class="ecat ${c === cat ? 'on' : ''}" data-cat="${c}">${CAT_ICON[c]}<span>${t('cat.' + c)}</span></button>`).join('');
     let body;
@@ -160,6 +161,12 @@ export function createEditorUi({ state, world, hud, audio, menus }) {
       const name = s.kind === 'cnt' ? t('obj.cnt', { n: s.i + 1 }) : t('obj.vit', { f: t('flavor.' + CONFIG.flavors[s.i].id) });
       selBar.innerHTML = `<span class="es-txt"><b>${name}</b><small>${t('obj.' + s.kind + '.hint')}</small></span><button class="et-btn" data-sel="rot">${t('edit.rotate')}</button>`;
       selBar.querySelector('[data-sel="rot"]').onclick = () => ed.rotate();
+      return;
+    }
+    if (s.kind === 'wall') {
+      const wd = D.decor(s.o.item);
+      selBar.innerHTML = `<span class="es-txt"><b>${t('decor.' + s.o.item)}</b><small>✿ ${wd?.sfeer ?? 0} · ${t('wall.hint')}</small></span><button class="et-btn" data-sel="store">${t('edit.store')}</button>`;
+      selBar.querySelector('[data-sel="store"]').onclick = () => (ed.store(), renderTray());
       return;
     }
     if (s.kind === 'table') {

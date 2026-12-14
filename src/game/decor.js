@@ -32,16 +32,26 @@ export const DECOR = [
   { id: 'macarons', cat: 'deco', r: 0.3, sfeer: 4, s: 12, zone: 'both', set: 'pastel' },
   { id: 'speaker', cat: 'muziek', r: 0.25, sfeer: 2, c: 60, aura: 'music', zone: 'both' },
   { id: 'jukebox', cat: 'muziek', r: 0.4, sfeer: 5, c: 250, aura: 'music', zone: 'both' },
+  // wanddecoratie (hangt aan de binnenmuren, zie wall.js)
+  { id: 'lijst', cat: 'wand', wall: true, r: 0.3, sfeer: 2, c: 30, zone: 'wall' },
+  { id: 'poster', cat: 'wand', wall: true, r: 0.3, sfeer: 2, c: 25, zone: 'wall' },
+  { id: 'klok', cat: 'wand', wall: true, r: 0.3, sfeer: 3, c: 60, zone: 'wall' },
+  { id: 'wandlamp', cat: 'wand', wall: true, r: 0.3, sfeer: 3, c: 45, zone: 'wall' },
+  { id: 'hangplant', cat: 'wand', wall: true, r: 0.3, sfeer: 3, c: 50, zone: 'wall' },
+  { id: 'wandplank', cat: 'wand', wall: true, r: 0.3, sfeer: 3, c: 70, zone: 'wall' },
+  { id: 'vlaggetjes', cat: 'wand', wall: true, r: 0.3, sfeer: 2, c: 35, zone: 'wall' },
+  { id: 'spiegel', cat: 'wand', wall: true, r: 0.3, sfeer: 4, s: 10, zone: 'wall', set: 'gelateria' },
+  { id: 'neon', cat: 'wand', wall: true, r: 0.3, sfeer: 6, s: 20, zone: 'wall', set: 'pastel' },
   { id: 'tulpenbak', cat: 'plant', r: 0.5, sfeer: 6, s: 15, aura: 'plant', zone: 'both', season: 'lente', limited: true },
   { id: 'pompoenen', cat: 'deco', r: 0.45, sfeer: 5, s: 15, zone: 'both', season: 'herfst', limited: true },
   { id: 'kerstboom', cat: 'deco', r: 0.5, sfeer: 7, s: 30, zone: 'both', set: 'winter', season: 'winter', limited: true },
   { id: 'sneeuwpop', cat: 'deco', r: 0.4, sfeer: 4, s: 15, zone: 'out', set: 'winter', season: 'winter', limited: true },
 ];
-export const CATS = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'tafel'];
+export const CATS = ['plant', 'parasol', 'licht', 'zit', 'deco', 'muziek', 'wand', 'tafel'];
 export const SETS = {
-  gelateria: ['olijfboom', 'parasol', 'lantaarn', 'vespa'],
+  gelateria: ['olijfboom', 'parasol', 'lantaarn', 'vespa', 'spiegel'],
   strand: ['palm', 'strandparasol', 'fakkel', 'ligstoel', 'surfplank'],
-  pastel: ['bloemenkar', 'pastelparasol', 'bistrolamp', 'rozebank', 'macarons'],
+  pastel: ['bloemenkar', 'pastelparasol', 'bistrolamp', 'rozebank', 'macarons', 'neon'],
   winter: ['kerstboom', 'sneeuwpop'],
 };
 export const decor = (id) => DECOR.find((d) => d.id === id);
@@ -85,6 +95,11 @@ export function decorEffects(state) {
   const rev = state.layoutRev || 0;
   if (cache.rev === rev && cache.state === state) return cache.v;
   const items = (state.layout || []).map((p) => ({ ...p, d: decor(p.item) })).filter((p) => p.d);
+  // wandstukken tellen mee voor Sfeer en sets (geen aura's)
+  for (const w of state.wallItems || []) {
+    const d = decor(w.item);
+    if (d) items.push({ item: w.item, x: 99, z: 99, d });
+  }
   const te = terraceEffects(state);
   let sfeer = items.reduce((a, p) => a + p.d.sfeer, 0) + groundSfeer(state) + te.sfeer;
   // sets: 3 stuks +10, alle stuks +25

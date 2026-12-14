@@ -153,6 +153,7 @@ export function cleanLoc(d) {
   for (const [k, v] of Object.entries(obj(d.tablePos))) if (Array.isArray(v)) s.tablePos[k] = [num(v[0]), num(v[1])];
   s.slots = Array.isArray(d.slots) ? d.slots.slice(0, 3) : [];
   s.expansion = Array.isArray(d.expansion) ? d.expansion.map(Boolean) : [];
+  s.wallItems = Array.isArray(d.wallItems) ? d.wallItems.filter((o) => o && typeof o.item === 'string' && ['back', 'left', 'right'].includes(o.wall)).map((o) => ({ uid: String(o.uid), item: o.item, wall: o.wall, t: num(o.t) })) : [{ uid: 'w1', item: 'lijst', wall: 'left', t: -2.2 }, { uid: 'w2', item: 'lijst', wall: 'left', t: -0.6 }, { uid: 'w3', item: 'klok', wall: 'back', t: 4.6 }, { uid: 'w4', item: 'wandlamp', wall: 'right', t: -1.6 }];
   s.terrace = {};
   for (const [k, v] of Object.entries(obj(d.terrace))) if (['canopy', 'heat', 'lights', 'planters'].includes(k)) s.terrace[k] = clamp(Math.floor(num(v)), 0, 3);
   s.long = obj(d.long);

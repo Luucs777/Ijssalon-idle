@@ -30,6 +30,13 @@ export function createLocState() {
       { uid: 5, item: 'pot', x: -5.9, z: 2.8, rot: 0 },
     ], // geplaatst decor: { uid, item, x, z, rot }
     tablePos: {}, // verplaatste tafels: index -> [x, z]
+    // wanddecoratie: lijstjes aan de tussenmuur, een wandlamp en een klokje boven de deur
+    wallItems: [
+      { uid: 'w1', item: 'lijst', wall: 'left', t: -2.2 },
+      { uid: 'w2', item: 'lijst', wall: 'left', t: -0.6 },
+      { uid: 'w3', item: 'klok', wall: 'back', t: 4.6 },
+      { uid: 'w4', item: 'wandlamp', wall: 'right', t: -1.6 },
+    ],
     objLvl: { cnt: [], table: { 0: 1 } }, // starttafel: bistro
     counters: 1, // aantal toonbanken (klantplekken); nieuwe zaken beginnen kaal met één
     floorPos: {}, // vrije plattegrond: standaard één kassa met één vitrine ernaast, vooraan bij de ingang

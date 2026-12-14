@@ -329,10 +329,6 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     bg.add(M(rbox(0.9, 0.05, 0.5, 0.02), toon(0x9bd3e8), -2.6, 1.8, bz, { cast: false }));
     for (let i = 0; i < 2; i++) bg.add(M(rbox(1.6, 0.05, 0.3, 0.02), toon(0x8a6f5a), -5.4, 1.75 + i * 0.5, K + 0.3));
     for (let i = 0; i < 8; i++) bg.add(M(rbox(0.22, 0.28, 0.2, 0.03), toon([0xd6a548, PAL.mint, PAL.aardbei, PAL.vanille][i % 4]), -6.0 + (i % 4) * 0.4, 1.92 + Math.floor(i / 4) * 0.5, K + 0.3));
-    for (const [z, c] of [[-2.4, PAL.aardbei], [-0.9, PAL.mint], [0.5, 0xd6a548]]) {
-      bg.add(M(rbox(0.06, 0.62, 0.5, 0.02), toon(PAL.choc), S.x1 + 0.18, 2.1, z));
-      bg.add(M(rbox(0.04, 0.5, 0.38, 0.02), toon(c), S.x1 + 0.2, 2.1, z));
-    }
     for (const x of [-4.4, -2.1]) {
       bg.add(M(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 4), toon(PAL.choc), x, 3.25, -1.3));
       bg.add(M(new THREE.SphereGeometry(0.2, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xf2c14e, { params: { emissive: 0xffc26b, emissiveIntensity: 0.35 } }), x, 2.9, -1.3));
@@ -345,10 +341,6 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     sg.add(M(new THREE.BoxGeometry(0.3, 3.6, S.z2 - K), wallMat, P, 1.8, (S.z2 + K) / 2));
     sg.add(M(new THREE.BoxGeometry(0.34, 0.14, S.z2 - K + 0.02), trim, P, 3.62, (S.z2 + K) / 2));
     sg.add(M(new THREE.BoxGeometry(0.05, 0.9, S.z2 - K - 0.3), toon(PAL.mint), P + 0.17, 0.45, (S.z2 + K) / 2));
-    for (const [z, c] of [[-2.2, PAL.aardbei], [-0.2, 0xd6a548]]) {
-      sg.add(M(rbox(0.06, 0.62, 0.5, 0.02), toon(PAL.choc), P + 0.18, 2.1, z));
-      sg.add(M(rbox(0.04, 0.5, 0.38, 0.02), toon(c), P + 0.2, 2.1, z));
-    }
     const box = (x, y, z, w = 0.6, h = 0.45, d = 0.5, r = 0) => {
       const b = M(rbox(w, h, d, 0.03), toon(0xc49a6c), x, y + h / 2, z);
       b.rotation.y = r;
