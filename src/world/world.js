@@ -307,6 +307,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   // ingang verplaatst: gevel opnieuw, decor dat in het looppad stond naar de opslag
   bus.on('door', (x, moved) => {
     shop.buildFront();
+    shop.group.userData.placeHanging?.();
     for (const p of moved || []) D.storeDecor(state, p);
     fx.dust(new THREE.Vector3(x, 0, SHOPDEF.z2 + 0.4));
   });
@@ -394,6 +395,9 @@ export function createWorld(canvas, state, { audio, hud }) {
   // luifels in de wind (eigen zaak en buren)
   const swayers = [];
   scene.traverse((o) => o.userData.awnSway && swayers.push(o));
+  // molen in de verte en de kapperspaal draaien rustig
+  const spinners = [];
+  scene.traverse((o) => (o.userData.mill || o.userData.spin) && spinners.push(o));
 
   bus.on('built', (id) => {
     const b = eco.buildDef(id);
@@ -926,6 +930,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     const wind = specials.weather === 'rain' ? 2.2 : 1;
     shop.awning.rotation.x = (shop.awning.userData.baseRot ?? 0.45) + Math.sin(time * 1.3) * 0.02 * wind + Math.sin(time * 3.1) * 0.006 * wind;
     for (const o of swayers) o.rotation.x = o.userData.awnSway.base + Math.sin(time * 1.6 + o.userData.awnSway.ph) * 0.03 * wind;
+    for (const o of spinners) o.userData.mill ? (o.rotation.z -= vdt * 0.35) : (o.rotation.y += vdt * 1.2);
     canal?.userData.update(vdt);
     // grachtgeluiden af en toe: meeuwen (overdag) en een bootje
     ambT -= vdt;

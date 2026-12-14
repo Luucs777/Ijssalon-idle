@@ -6,11 +6,11 @@ import { hired } from './crew.js';
 
 const H = 3600;
 export const LONG = [
-  { id: 'vriezer', icon: '❄', kind: 'price', per: 0.1, hours: [4, 8, 12], cost: [300, 8000, 120000] },
-  { id: 'koffie', icon: '☕', kind: 'tip', per: 0.15, hours: [4, 8, 12], cost: [500, 12000, 180000] },
-  { id: 'lijn', icon: '⚙', kind: 'scoop', per: 0.12, hours: [8, 12, 12], cost: [2500, 40000, 500000] },
-  { id: 'kluis', icon: '🔒', kind: 'offlineCap', per: 2, hours: [4, 8, 12], cost: [400, 10000, 150000] },
-  { id: 'nacht', icon: '☾', kind: 'offlineEff', per: 0.05, hours: [6, 8, 12], cost: [1500, 25000, 300000] },
+  { id: 'vriezer', icon: '❄', kind: 'price', per: 0.1, hours: [4, 8, 12], cost: [300, 25000, 400000] },
+  { id: 'koffie', icon: '☕', kind: 'tip', per: 0.15, hours: [4, 8, 12], cost: [500, 35000, 600000] },
+  { id: 'lijn', icon: '⚙', kind: 'scoop', per: 0.12, hours: [8, 12, 12], cost: [2500, 120000, 1600000] },
+  { id: 'kluis', icon: '🔒', kind: 'offlineCap', per: 2, hours: [4, 8, 12], cost: [400, 30000, 500000] },
+  { id: 'nacht', icon: '☾', kind: 'offlineEff', per: 0.05, hours: [6, 8, 12], cost: [1500, 75000, 1000000] },
 ];
 export const longDef = (id) => LONG.find((l) => l.id === id);
 export const longLevel = (s, id) => s.long?.[id]?.lvl || 0;

@@ -4,163 +4,16 @@ import * as THREE from 'three';
 import { toon, PAL } from './materials.js';
 import { M, rbox } from './builders.js';
 import { brickGrayTexture, boxUVMeters } from './sprites.js';
-let brickMap = null;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const BRICKS = [0x9c5a43, 0x7a4636, 0x5e3b30, 0xb8735a, 0x8f6a55, 0x6f7f74, 0x4f5a66, 0xd9c7a8, 0x3e4a48, 0xa9846a];
 const TRIMS = [0xf3ece0, 0xe9e2d6, 0xf5eee3];
 
-// gedeeld materiaal voor verlichte ramen (gaat 's avonds aan)
-export const windowGlow = new THREE.MeshToonMaterial({ color: 0x6f8fa6, emissive: 0xffc26b, emissiveIntensity: 0 });
-const lampGlow = new THREE.MeshToonMaterial({ color: 0xfff2c4, emissive: 0xffc26b, emissiveIntensity: 0 });
-
-/** Eén grachtenpand: smalle gevel, ramen met witte kozijnen, een gevel-top (trap, klok of tuit). */
-export function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {}) {
-  const g = new THREE.Group();
-  const fh = 1.15;
-  const h = 0.9 + floors * fh + (shop ? 1.2 : 0);
-  const base = shop ? 1.2 : 0; // winkelpui maakt de begane grond hoger
-  brickMap = brickMap || brickGrayTexture();
-  const lightCol = new THREE.Color(color).multiplyScalar(1.15);
-  const brick = toon(lightCol.getHex(), { params: { map: brickMap } });
-  const trim = toon(pick(TRIMS));
-  g.add(M(boxUVMeters(new THREE.BoxGeometry(w, h, d), w, h, d, 1.1), brick, 0, h / 2, 0));
-  // plint en kroonlijst
-  g.add(M(new THREE.BoxGeometry(w + 0.06, 0.35, d + 0.06), toon(0x3a3330), 0, 0.17, 0));
-  // ramen
-  const cols = w > 2.6 ? 3 : 2;
-  if (shop) {
-    // winkelpui: grote etalage, deur, luifeltje en een bordje
-    g.add(M(new THREE.BoxGeometry(w - 0.3, 2.0, 0.08), trim, 0, 1.25, d / 2 + 0.01));
-    g.add(M(new THREE.BoxGeometry(w - 1.4, 1.6, 0.06), windowGlow, -0.45, 1.25, d / 2 + 0.04, { cast: false }));
-    g.add(M(rbox(0.7, 1.9, 0.08, 0.04), toon(pick([0x2f3e55, 0x4f6b5a, 0x6b2d2d])), w / 2 - 0.65, 1.0, d / 2 + 0.05));
-    // luifel met streepjes, en daarboven een ingelijst naambord (recht en leesbaar)
-    const aww = w - 0.3;
-    const stripes = 6;
-    for (let k = 0; k < stripes; k++) {
-      const seg = M(new THREE.BoxGeometry(aww / stripes + 0.01, 0.05, 0.75), toon(k % 2 ? 0xf5eee3 : shop.color), -aww / 2 + (aww / stripes) * (k + 0.5), 2.3, d / 2 + 0.36);
-      seg.rotation.x = 0.38;
-      seg.userData.awnSway = { base: 0.38, ph: Math.random() * 6 + k * 0.4 };
-      g.add(seg);
-    }
-    if (shop.tex) {
-      const sw = Math.min(2.4, w - 0.5);
-      g.add(M(new THREE.BoxGeometry(sw + 0.14, 0.66, 0.08), toon(0x2f2a26), 0, 3.02, d / 2 + 0.04));
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.54), new THREE.MeshBasicMaterial({ map: shop.tex, transparent: true }));
-      sg.position.set(0, 3.02, d / 2 + 0.09);
-      g.add(sg);
-    }
-    // bloembak onder de etalage
-    g.add(M(new THREE.BoxGeometry(w - 1.6, 0.22, 0.3), toon(0x6b4a36), -0.45, 0.2, d / 2 + 0.2));
-    for (let k = 0; k < 5; k++) g.add(M(new THREE.SphereGeometry(0.11, 8, 6), toon([0xe8465f, 0xf2c14e, 0xffffff, 0xe9a6a0, 0xb39ddb][k]), -0.45 - (w - 1.8) / 2 + ((w - 1.8) / 4) * k, 0.38, d / 2 + 0.2));
-  }
-  for (let f = 0; f < floors; f++)
-    for (let c = 0; c < cols; c++) {
-      const x = (c - (cols - 1) / 2) * (w / cols);
-      const y = base + 1.0 + f * fh + 0.45;
-      if (f === 0 && c === Math.floor(cols / 2) && !shop) {
-        // voordeur met stoepje
-        g.add(M(rbox(0.55, 0.95, 0.08, 0.04), toon(pick([0x2f3e55, 0x4f6b5a, 0x6b2d2d, 0x2e2e33])), x, 0.82, d / 2 + 0.02));
-        g.add(M(new THREE.BoxGeometry(0.75, 0.12, 0.35), toon(0xbfb8ae), x, 0.06, d / 2 + 0.15));
-        continue;
-      }
-      g.add(M(new THREE.BoxGeometry(0.62, 0.78, 0.06), trim, x, y, d / 2 + 0.01));
-      const glass = M(new THREE.BoxGeometry(0.48, 0.64, 0.05), windowGlow, x, y, d / 2 + 0.03, { cast: false });
-      g.add(glass);
-      g.add(M(new THREE.BoxGeometry(0.04, 0.64, 0.06), trim, x, y, d / 2 + 0.04));
-    }
-  g.add(M(new THREE.BoxGeometry(w + 0.1, 0.12, d + 0.1), trim, 0, h, 0));
-  // gevel-top
-  const topG = new THREE.Group();
-  topG.position.set(0, h, d / 2 - 0.12);
-  if (top === 'trap') {
-    const steps = 3;
-    for (let i = 0; i < steps; i++) {
-      const sw = w * (1 - (i + 1) / (steps + 1.4));
-      topG.add(M(new THREE.BoxGeometry(sw, 0.45, 0.24), brick, 0, 0.22 + i * 0.45, 0));
-      topG.add(M(new THREE.BoxGeometry(sw + 0.06, 0.06, 0.28), trim, 0, 0.45 + i * 0.45, 0));
-    }
-  } else if (top === 'klok') {
-    const s = new THREE.Shape();
-    s.moveTo(-w / 2 + 0.1, 0);
-    s.bezierCurveTo(-w / 2 + 0.1, 0.7, -w * 0.18, 0.7, -w * 0.18, 1.3);
-    s.lineTo(w * 0.18, 1.3);
-    s.bezierCurveTo(w * 0.18, 0.7, w / 2 - 0.1, 0.7, w / 2 - 0.1, 0);
-    s.lineTo(-w / 2 + 0.1, 0);
-    const geo = new THREE.ExtrudeGeometry(s, { depth: 0.22, bevelEnabled: false });
-    topG.add(M(geo, brick, 0, 0, -0.11));
-    topG.add(M(new THREE.BoxGeometry(w * 0.38, 0.1, 0.3), trim, 0, 1.33, 0));
-    topG.add(M(new THREE.BoxGeometry(0.34, 0.46, 0.05), windowGlow, 0, 0.6, 0.13, { cast: false }));
-  } else {
-    // tuitgevel
-    topG.add(M(new THREE.BoxGeometry(w * 0.45, 1.0, 0.24), brick, 0, 0.5, 0));
-    const roof = M(new THREE.ConeGeometry(w * 0.34, 0.45, 4), toon(0x3a3330), 0, 1.22, 0);
-    roof.rotation.y = Math.PI / 4;
-    topG.add(roof);
-    topG.add(M(new THREE.BoxGeometry(0.3, 0.42, 0.05), windowGlow, 0, 0.5, 0.13, { cast: false }));
-  }
-  g.add(topG);
-  // dak achter de gevel
-  const roof = M(new THREE.BoxGeometry(w * 0.96, 0.9, d * 0.8), toon(0x4a3f3a), 0, h + 0.3, -0.25);
-  g.add(roof);
-  // voor de seizoenen (sneeuw op het dak, bloembakken in de lente)
-  g.userData.house = { w, h, d, cols, base, fh, floors, top, shop: !!shop };
-  // hijsbalk (typisch grachtenpand)
-  g.add(M(new THREE.BoxGeometry(0.08, 0.08, 0.5), toon(0x3a3330), 0, h - 0.15, d / 2 + 0.25));
-  return g;
-}
-
-/** Winkelstraat: buurpanden met winkelpui, met de voorgevel op dezelfde lijn als jouw zaak. */
-const SHOPS = [
-  ['Bakker', 0xc99a42],
-  ['Boeken', 0x2f3e55],
-  ['Bloemen', 0x7f9f8c],
-  ['Koffie', 0x6b4a36],
-  ['Kaas', 0xd6a548],
-  ['Fietsen', 0x46566e],
-  ['Kapper', 0x9b8aa8],
-  ['Atelier', 0xb8735a],
-];
-export function buildShopRow(signTex, { front = 2.0, back = -5.6, gaps = [] } = {}) {
-  const g = new THREE.Group();
-  const d = front - back;
-  let n = 0;
-  const put = (x1, x2) => {
-    // van x1 naar x2 vullen met panden die precies aansluiten
-    let x = x1;
-    while (x2 - x > 1.8) {
-      const w = Math.min(x2 - x, rand(3.0, 4.2));
-      const [name, color] = SHOPS[n++ % SHOPS.length];
-      const house = canalHouse(w, 2 + Math.floor(rand(0, 2)), pick(BRICKS), pick(['trap', 'klok', 'tuit']), { d, shop: { color, tex: signTex(name, color) } });
-      house.position.set(x + w / 2, 0, front - d / 2);
-      g.add(house);
-      x += w;
-    }
-  };
-  for (const [x1, x2] of gaps) put(x1, x2);
-  return g;
-}
-
-/** Rij grachtenpanden achter en naast de zaak. */
-export function buildCanalTown() {
-  const g = new THREE.Group();
-  const row = (x1, x2, z, rot = 0, floorsMin = 3) => {
-    let x = x1;
-    while (x < x2) {
-      const w = rand(2.4, 3.3);
-      const house = canalHouse(w, floorsMin + Math.floor(rand(0, 2)), pick(BRICKS), pick(['trap', 'klok', 'tuit', 'klok']));
-      if (rot) {
-        house.position.set(z, 0, x + w / 2);
-        house.rotation.y = rot;
-      } else house.position.set(x + w / 2, 0, z);
-      g.add(house);
-      x += w + 0.04;
-    }
-  };
-  row(-30, 34, -9.4); // de straat erachter (achter de winkelstraat)
-  return g;
-}
+// ramen/lantaarns en de grachtenpanden zelf staan in glow.js en town.js
+import { windowGlow, lampGlow } from './glow.js';
+export { windowGlow };
+export { canalHouse, buildShopRow, buildCanalTown } from './town.js';
 
 /** Gracht met kade, bolders, fietsen, bomen en varende bootjes (aan de overkant van de straat). */
 export function buildCanal({ zQuay = 16.6, zWater1 = 17.3, zWater2 = 23.5 } = {}) {

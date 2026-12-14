@@ -112,12 +112,11 @@ export function buildLot() {
   const g = new THREE.Group();
   const w = h.x2 - h.x1,
     d = h.z2 - h.z1;
-  const tex = signTexture('Te huur', '#D6A548', '#2F2A26');
   const w1 = w * 0.52;
-  const a = canalHouse(w1, 2, 0x8f6a55, 'klok', { d, shop: { color: 0xd6a548, tex } });
+  const a = canalHouse(w1, 3, 0x8a4f3a, 'hals', { d, shop: { type: 'tehuur' } });
   a.position.set(h.x1 + w1 / 2, 0, h.z2 - d / 2);
   g.add(a);
-  const b = canalHouse(w - w1, 3, 0x6f7f74, 'trap', { d, shop: { color: 0x9a958e, tex } });
+  const b = canalHouse(w - w1, 3, 0x7a4636, 'trap', { d, shop: { type: 'tehuur' } });
   b.position.set(h.x1 + w1 + (w - w1) / 2, 0, h.z2 - d / 2);
   g.add(b);
   return g;

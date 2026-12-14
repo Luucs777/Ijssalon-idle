@@ -563,7 +563,7 @@ export const ownerMult = (s, id) => 1 + ownerLvl(s, id) * OWNER_UPG[id].per;
 
 /* ================= upgrades per object (toonbank en tafel) ================= */
 export const OBJ = {
-  cnt: { max: 5, base: 18, grow: 2.3, per: 0.06 }, // + omzet aan deze toonbank
+  cnt: { max: 20, base: 18, grow: 2.0, per: 0.06 }, // + omzet aan deze toonbank
   table: { costs: [40, 160], sit: 0.2, tip: 0.18 }, // plastic → hout → luxe
 };
 export const cntLvl = (s, i) => s.objLvl?.cnt?.[i] || 1;

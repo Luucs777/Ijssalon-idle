@@ -26,6 +26,24 @@ const MIN = +(process.env.MIN || 6);
     window.Date = FD;
     window.__adv = (ms) => (off += ms);
   });
+
+  // alle soorten aankopen (zoals een speler ze in het spel ziet)
+  await p.addInitScript(() => {
+    window.__allBuys = (g) => {
+      const s = g.state, eco = g.eco, out = [];
+      for (const id of Object.keys(s.flavors)) if (s.flavors[id].unlocked && !eco.isMaxLevel(s, id)) out.push(['vitrine', eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id), () => (eco.gatePending(s, id) ? eco.startVitGate(s, id) === true : eco.upgradeFlavor(s, id))]);
+      for (const d of eco.buildDefs()) if (eco.buildAvailable(s, d) && eco.crewFree(s)) out.push(['bouw:' + d.id, d.cost - eco.buildPaid(s, d.id), () => (eco.payBuild(s, d.id, d.cost - eco.buildPaid(s, d.id)), true)]);
+      for (const id of Object.keys(g.terrace.TERRACE)) { const c = g.terrace.terraceCost(s, id); if (c != null) out.push(['terras', c, () => g.terrace.buyTerrace(s, id)]); }
+      for (const l of g.long.LONG) { const c = g.long.longCost(s, l.id); if (c != null && g.long.canStart(s, l.id)) out.push(['klus', c, () => g.long.startLong(s, l.id, eco.spend)]); }
+      for (let i = 0; i < g.F.counterCount(s); i++) { const c = eco.cntCost(s, i); if (c != null) out.push(['toonbank', c, () => eco.upgradeCounter(s, i)]); }
+      for (const id of eco.MENU_IDS) { const c = eco.menuAvailable(s, id) ? eco.menuCost(s, id) : null; if (c != null) out.push(['menu', c, () => eco.buyMenu(s, id)]); }
+      for (const id of ['speed', 'capacity']) { const c = eco.upgCost(s, id); if (c != null && eco.isBuilt(s, 'staff')) out.push(['personeel', c, () => eco.buyStaffUpgrade(s, id)]); }
+      for (const id of Object.keys(eco.OWNER_UPG || {})) { const c = eco.ownerUpgCost(s, id); if (c != null) out.push(['eigen', c, () => eco.buyOwnerUpg(s, id)]); }
+      try { for (const id of ['board', 'balloons', 'promoter', 'neon']) { const c = eco.mktCost(s, id); if (c != null) out.push(['reclame', c, () => eco.buyMarketing(s, id)]); } } catch (e) {}
+      try { const c = eco.managerUpgradeCost(s); if (c != null) out.push(['manager', c, () => eco.upgradeManager(s)]); } catch (e) {}
+      return out;
+    };
+  });
   await p.goto('http://localhost:4173/?debug&reset&hour=13');
   await p.waitForFunction(() => window.__game && window.__game.goals, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
@@ -117,6 +135,10 @@ const MIN = +(process.env.MIN || 6);
         const saving = goal && goal.t === 'build' && eco.buildDef(goal.id) && !eco.isBuilt(s, goal.id) && s.money < eco.buildDef(goal.id).cost;
         // overschot: vitrines verbeteren, eerst de goedkoopste
         const cheap = fl.filter((id) => s.flavors[id].unlocked && !eco.isMaxLevel(s, id)).sort((a, b2) => eco.upgradeCost(s, a) - eco.upgradeCost(s, b2));
+        if (!saving) {
+          const all = window.__allBuys(g).sort((a, b) => a[1] - b[1]);
+          for (const o of all.slice(0, 3)) if (s.money > o[1] * 2 && o[2]()) buy(o[0]);
+        }
         if (!saving) for (const id of cheap) if (s.money > (eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id)) * 2) upFlavor(id);
         // familiehulp: één keer per dag op de langste klus
         const jobs = g.crew.runningJobs(s).sort((a, b2) => b2.until - a.until);
@@ -130,6 +152,7 @@ const MIN = +(process.env.MIN || 6);
     });
 
   const T = [];
+  const window_sessions = {};
   const startHours = { 3: [8, 13, 19], 4: [8, 12.5, 18, 21.5], 5: [7.5, 10.5, 13, 18, 21.5] }[SESS] || [8, 13, 19];
   let clock = 13; // uur van de dag in de simulatie
   for (let day = 1; day <= DAYS; day++) {
@@ -144,12 +167,23 @@ const MIN = +(process.env.MIN || 6);
           window.__adv(gapMs);
           eco.tickConstruction(s);
           g.long.tickLong(s);
+          // gemeten verkoop van de laatste sessie (de echte klok in de pagina loopt hier 60× te snel)
+          s.incomeRate = window.__bot.rate || 0;
           const off = eco.offlineEarnings(s, gapMs / 1000);
           if (off.amount > 0) eco.earn(s, off.amount, 'offline');
           window.__bot.lastOff = off.amount;
         }, gapH * 3600e3);
       }
       clock = target;
+      // meting aan het begin van de sessie: saldo, wat er te koop is, en hoe lang tot de volgende aankoop
+      const m0 = await p.evaluate(() => {
+        const g = window.__game, s = g.state, eco = g.eco;
+        const opts = window.__allBuys(g).map((o) => [o[0], o[1]]);
+        const can = opts.filter((o) => o[1] <= s.money);
+        const big = opts.filter((o) => o[0].startsWith('bouw:')).sort((a, b) => a[1] - b[1])[0];
+        const cheapest = opts.sort((a, b) => a[1] - b[1])[0];
+        return { money: s.money, can: can.length, canKinds: [...new Set(can.map((o) => o[0].split(':')[0]))].join('+'), cheapest: cheapest ? cheapest[1] : 0, big: big ? big[0].slice(5) + ' ' + Math.round(big[1]) : '-' };
+      });
       let earned = 0;
       for (let m = 0; m < MIN; m++) {
         const e = (await playMinute()).earned;
@@ -157,10 +191,14 @@ const MIN = +(process.env.MIN || 6);
         if (process.env.DEBUG) console.log('  min', day, si, m, Math.round(e), await p.evaluate(() => { const s = window.__game.state; return JSON.stringify({ m: Math.round(s.money), lv: Object.values(s.flavors).map((v) => v.level).join('/'), sv: s.served, g: s.goal, price: Object.keys(s.flavors).map((id) => window.__game.eco.priceOf(s, id)).join('/') }); }));
       }
       clock += MIN / 60;
+      const sales = await p.evaluate(() => { const B = window.__bot; return (B.src['?'] || 0) + (B.src.tip || 0) + (B.src.menu || 0) - (B.lastSales || 0); });
+      const perMin = sales / MIN;
+      (window_sessions[day] = window_sessions[day] || []).push({ ...m0, perMin, wait: m0.cheapest > m0.money ? (m0.cheapest - m0.money) / Math.max(0.01, perMin) : 0, bigWaitH: 0 });
       // gemeten inkomsten per seconde (voor offline), en voor vertrek een lange klus starten
       await p.evaluate((rate) => {
         const g = window.__game, s = g.state;
         s.incomeRate = rate;
+        window.__bot.rate = rate;
         for (const l of g.long.LONG) if (g.long.canStart(s, l.id) && s.money > g.long.longCost(s, l.id) * 1.5 && g.long.startLong(s, l.id, g.eco.spend)) window.__bot.bought.push('long:' + l.id);
       }, await p.evaluate(() => { const B = window.__bot, v = (B.src['?'] || 0) + (B.src.tip || 0) + (B.src.menu || 0) - (B.lastSales || 0); B.lastSales += v; return v; }) / (MIN * 60));
     }
@@ -193,6 +231,15 @@ const MIN = +(process.env.MIN || 6);
     });
     T.push({ day, ...r });
     console.log(day, JSON.stringify(r));
+  }
+  // tabel per tijdsblok
+  console.log('\nDAG | saldo bij start (gem) | inkomen/min (actief) | wachten tot volgende aankoop | te koop bij start | volgend bouwdoel');
+  for (const d of [1, 2, 3, 5, 7, 10, 14, 21, 30]) {
+    const ss = window_sessions[d];
+    if (!ss) continue;
+    const avg = (k) => ss.reduce((a, x) => a + x[k], 0) / ss.length;
+    const kinds = [...new Set(ss.flatMap((x) => (x.canKinds || '').split('+').filter(Boolean)))].join(', ');
+    console.log(`${d} | ${Math.round(avg('money'))} | ${Math.round(avg('perMin'))} | ${avg('wait').toFixed(1)} min | ${avg('can').toFixed(1)} (${kinds}) | ${ss[ss.length - 1].big}`);
   }
   console.log('errors', errs.slice(0, 5));
   await b.close();

@@ -274,13 +274,14 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(M(new THREE.BoxGeometry(0.3, 1.2, o2 - o1), wallMat, S.x2, 3.0, hd));
   const filler = M(new THREE.BoxGeometry(0.3, 2.4, o2 - o1), wallMat, S.x2, 1.2, hd);
   g.add(filler);
-  for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.34, 0.14, D + 0.02), trim, x, 3.62, cz));
-  g.add(M(new THREE.BoxGeometry(W + 0.44, 0.14, 0.34), trim, cx, 3.62, S.z1));
+  // bovenrand van de muren: metselwerk (sluit aan op de buren), geen dikke crème strook
+  for (const x of [S.x1, S.x2]) g.add(M(boxUVMeters(new THREE.BoxGeometry(0.4, 0.3, D + 0.02), 0.4, 0.3, D + 0.02), brickTex, x, 3.72, cz));
+  g.add(M(boxUVMeters(new THREE.BoxGeometry(W + 0.44, 0.3, 0.4), W + 0.44, 0.3, 0.4), brickTex, cx, 3.72, S.z1));
 
   // achterwand van de winkel (daarachter keuken en magazijn), met werkbank, apparaten en het menubord
   const K = S.kitchenZ;
   g.add(M(new THREE.BoxGeometry(W, 3.6, 0.3), wallMat, cx, 1.8, K));
-  g.add(M(new THREE.BoxGeometry(W + 0.04, 0.14, 0.34), trim, cx, 3.62, K));
+  g.add(M(new THREE.BoxGeometry(W + 0.04, 0.1, 0.3), toon(0xd9cfbf), cx, 3.62, K));
   g.add(M(new THREE.BoxGeometry(W, 0.9, 0.05), toon(PAL.mint), cx, 0.45, K + 0.17)); // lambrisering
   const bz = K + 0.48; // werkbank
   const bench = (x1, x2) => {
@@ -476,9 +477,13 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     }
   };
 
-  // naambord bovenop de achterwand: altijd zichtbaar boven de winkel
+  // naambord aan de voorgevel, boven de etalage en de deur (zichtbaar vanaf de straat)
+  const parapet = M(boxUVMeters(new THREE.BoxGeometry(W + 0.42, 1.0, 0.34), W + 0.42, 1.0, 0.34), brickTex, cx, 3.48, S.z2);
+  band.push(parapet);
+  g.add(parapet);
   const sign = new THREE.Group();
-  sign.position.set(0, 4.35, S.kitchenZ - 0.05);
+  sign.position.set(cx, 3.48, S.z2 + 0.2);
+  sign.scale.setScalar(0.62);
   const signMat = toon(PAL.aardbei, { unique: true });
   const signInner = toon(PAL.aardbeiDark, { unique: true });
   sign.add(M(rbox(4.6, 1.2, 0.26, 0.28), signMat, 0, 0, 0));
@@ -491,6 +496,19 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   signText.material.userData.outlineParameters = { visible: false };
   sign.add(signText);
   g.add(sign);
+  sign.traverse((o) => o.isMesh && band.push(o));
+  // uithangbord bij de deur: altijd zichtbaar, ook als je de zaak in kijkt
+  const hanging = new THREE.Group();
+  const hb = M(rbox(0.06, 0.06, 0.9, 0.02), toon(PAL.choc), 0, 0, 0.45);
+  hanging.add(hb);
+  const hBoard = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.48), new THREE.MeshBasicMaterial({ map: signTexture(shopName, 'IJSSALON'), side: THREE.DoubleSide }));
+  hBoard.position.set(0, -0.32, 0.55);
+  hBoard.rotation.y = Math.PI / 2;
+  hanging.add(hBoard);
+  hanging.add(M(rbox(0.06, 0.56, 1.02, 0.02), signMat, 0, -0.32, 0.55));
+  g.add(hanging);
+  g.userData.placeHanging = () => hanging.position.set(S.door - S.doorW / 2 - 0.25, 3.2, S.z2 + 0.05);
+  g.userData.placeHanging();
   // lichte bordkleur → donkere letters (altijd leesbaar)
   let signFg = '#F5EEE3';
   g.userData.setSignFg = (fg) => {
@@ -501,7 +519,7 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     signText.material.needsUpdate = true;
   };
 
-  for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.kitchenZ - 0.05));
+
   // gevelkleur: alle baksteen-delen van het pand (ook de delen die later opnieuw gebouwd worden)
   const setFacade = (hex) => {
     brick.color.setHex(hex);
@@ -509,7 +527,7 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     g.traverse((o) => o.isMesh && o.userData.brickPart && o.material !== brick && o.material !== brickTex && o.material.color.setHex(hex));
   };
   g.traverse((o) => o.isMesh && (o.material === brick || o.material === brickTex) && (o.userData.brickPart = true));
-  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning, setFacade };
+  return { group: g, signTop: new THREE.Vector3(cx, 4.2, S.z2), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning, setFacade };
 }
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { toon } from './materials.js';
 import { season, seasonId } from '../game/seasons.js';
+import { snowOnRoof } from './town.js';
 
 export function applySeasonLook(scene) {
   const s = season();
@@ -56,21 +57,12 @@ function applySeasonBuildings(scene) {
   const white = toon(0xf7f9fb);
   if (id === 'winter') {
     for (const g of houses) {
-      const { w, h, d, top } = g.userData.house;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(w * 0.99, 0.14, d * 0.84), white);
-      cap.position.set(0, h + 0.8, -0.25);
-      g.add(cap);
-      const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.06, 0.28), white);
-      ledge.position.set(0, h + 0.09, d / 2 - 0.1);
+      // dun laagje sneeuw dat de dakvorm volgt, plus een randje op de kroonlijst
+      snowOnRoof(g, white);
+      const { w, h, d } = g.userData.house;
+      const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, 0.05, 0.3), white);
+      ledge.position.set(0, h + 0.09, d / 2 - 0.08);
       g.add(ledge);
-      if (top === 'trap') {
-        for (let i = 0; i < 3; i++) {
-          const sw = w * (1 - (i + 1) / 4.4);
-          const sn = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.04, 0.06, 0.26), white);
-          sn.position.set(0, h + 0.5 + i * 0.45, d / 2 - 0.12);
-          g.add(sn);
-        }
-      }
     }
   } else if (id === 'lente') {
     const cols = [0xe8465f, 0xf2c14e, 0xffffff, 0xe9a6a0, 0xb39ddb, 0xf6a6c1];
