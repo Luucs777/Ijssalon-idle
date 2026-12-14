@@ -9,6 +9,10 @@ import {
   signTexture,
   menuTexture,
   menuBoardTexture,
+  tileTexture,
+  plasterTexture,
+  brickGrayTexture,
+  boxUVMeters,
   pillTexture,
   spriteFrom,
 } from './sprites.js';
@@ -242,13 +246,14 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     D = S.z2 - S.z1,
     cx = (S.x1 + S.x2) / 2,
     cz = (S.z1 + S.z2) / 2;
-  const wallMat = toon(PAL.vanille);
+  const wallMat = toon(PAL.vanille, { params: { map: plasterTexture() } });
   const brick = toon(0x9c5a43);
+  // baksteen met textuur voor rechte blokken (pilaren, gevelbalk); de borstwering blijft effen
+  const brickTex = toon(0xb06a52, { params: { map: brickGrayTexture() } });
   const trim = toon(PAL.white);
 
   // vloer: tegels in de winkel, lichte vloer in de keuken
-  const checker = checkerTexture();
-  checker.wrapS = checker.wrapT = THREE.RepeatWrapping;
+  const checker = tileTexture();
   checker.repeat.set(W / 1.2, (S.z2 - S.kitchenZ) / 1.2);
   const floor = M(new THREE.PlaneGeometry(W, S.z2 - S.kitchenZ), texturedToon(checker, { outline: false }), cx, 0.012, (S.z2 + S.kitchenZ) / 2, { cast: false });
   floor.rotation.x = -Math.PI / 2;
@@ -416,11 +421,11 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   };
   buildFront();
   // hoekpilaren van baksteen
-  for (const x of [S.x1, S.x2]) g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, x, 1.95, z));
+  for (const x of [S.x1, S.x2]) g.add(M(boxUVMeters(new THREE.BoxGeometry(0.42, 3.9, 0.42), 0.42, 3.9, 0.42), brickTex, x, 1.95, z));
   // gevelbalk boven etalage en deur: hier hangt de luifel aan (daarboven is de gevel opengewerkt)
   const band = [];
   const addBand = (m) => (band.push(m), g.add(m), m);
-  addBand(M(new THREE.BoxGeometry(W + 0.42, 0.34, 0.34), brick, cx, 2.78, z));
+  addBand(M(boxUVMeters(new THREE.BoxGeometry(W + 0.42, 0.34, 0.34), W + 0.42, 0.34, 0.34), brickTex, cx, 2.78, z));
   addBand(M(new THREE.BoxGeometry(W + 0.46, 0.06, 0.4), trim, cx, 2.97, z));
   for (let x = S.x1 + 0.6; x < S.x2 - 0.4; x += 1.2) addBand(M(new THREE.BoxGeometry(0.05, 0.22, 0.42), toon(0x3a3330), x, 2.55, z + 0.08)); // ophangbeugels
   const awning = new THREE.Group();
@@ -492,9 +497,10 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   // gevelkleur: alle baksteen-delen van het pand (ook de delen die later opnieuw gebouwd worden)
   const setFacade = (hex) => {
     brick.color.setHex(hex);
-    g.traverse((o) => o.isMesh && o.userData.brickPart && o.material !== brick && o.material.color.setHex(hex));
+    brickTex.color.setHex(hex).multiplyScalar(1.12);
+    g.traverse((o) => o.isMesh && o.userData.brickPart && o.material !== brick && o.material !== brickTex && o.material.color.setHex(hex));
   };
-  g.traverse((o) => o.isMesh && o.material === brick && (o.userData.brickPart = true));
+  g.traverse((o) => o.isMesh && (o.material === brick || o.material === brickTex) && (o.userData.brickPart = true));
   return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning, setFacade };
 }
 

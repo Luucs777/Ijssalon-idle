@@ -522,3 +522,123 @@ export function boardTexture(text, bg = '#D6A548', fg = CHOC) {
   ctx.fillText(text, 384, 134);
   return tex(c);
 }
+
+/* ---------------- handgetekende texturen (A2) ---------------- */
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+function finishTex(c, repeat = true) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+/** Tegelvloer: 4×4 tegels, room en mint om en om, met voegen, gevlekte glazuur en iets scheve randjes. */
+export function tileTexture(a = '#F3ECDF', b = '#BFE3D6') {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const r = rng(7);
+  x.fillStyle = '#d9cfc0';
+  x.fillRect(0, 0, 256, 256);
+  const n = 4,
+    s = 256 / n;
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < n; j++) {
+      const j1 = () => (r() - 0.5) * 2.2;
+      x.fillStyle = (i + j) % 2 ? b : a;
+      x.beginPath();
+      x.moveTo(i * s + 2.5 + j1(), j * s + 2.5 + j1());
+      x.lineTo((i + 1) * s - 2.5 + j1(), j * s + 2.5 + j1());
+      x.lineTo((i + 1) * s - 2.5 + j1(), (j + 1) * s - 2.5 + j1());
+      x.lineTo(i * s + 2.5 + j1(), (j + 1) * s - 2.5 + j1());
+      x.closePath();
+      x.fill();
+      // vlekjes in het glazuur
+      for (let k = 0; k < 14; k++) {
+        x.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '120,100,80'},${0.04 + r() * 0.05})`;
+        x.beginPath();
+        x.ellipse(i * s + 6 + r() * (s - 12), j * s + 6 + r() * (s - 12), 2 + r() * 9, 2 + r() * 6, r() * 3, 0, Math.PI * 2);
+        x.fill();
+      }
+      // glansje
+      x.fillStyle = 'rgba(255,255,255,0.12)';
+      x.fillRect(i * s + 6, j * s + 6, s * 0.35, 3);
+    }
+  return finishTex(c);
+}
+/** Lichte stuclaag: bijna wit met zachte vlekken en kwaststreken (wordt met de muurkleur vermenigvuldigd). */
+export function plasterTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const r = rng(11);
+  x.fillStyle = '#f7f4ee';
+  x.fillRect(0, 0, 256, 256);
+  for (let k = 0; k < 90; k++) {
+    x.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '200,188,170'},${0.05 + r() * 0.07})`;
+    x.beginPath();
+    x.ellipse(r() * 256, r() * 256, 10 + r() * 40, 6 + r() * 24, r() * 3, 0, Math.PI * 2);
+    x.fill();
+  }
+  x.strokeStyle = 'rgba(190,176,156,0.08)';
+  x.lineWidth = 3;
+  for (let k = 0; k < 40; k++) {
+    const sx = r() * 256,
+      sy = r() * 256;
+    x.beginPath();
+    x.moveTo(sx, sy);
+    x.quadraticCurveTo(sx + 20 + r() * 30, sy + (r() - 0.5) * 20, sx + 40 + r() * 50, sy + (r() - 0.5) * 30);
+    x.stroke();
+  }
+  return finishTex(c);
+}
+/** Baksteen (grijswaarden, wordt met de gevelkleur vermenigvuldigd): 1 m × 1 m, 8 lagen halfsteens verband. */
+export function brickGrayTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  const r = rng(23);
+  x.fillStyle = '#e8e4dc'; // voeg (lichter)
+  x.fillRect(0, 0, 256, 256);
+  const rows = 8,
+    rh = 256 / rows,
+    bw = 64;
+  for (let row = 0; row < rows; row++) {
+    const off = row % 2 ? bw / 2 : 0;
+    for (let col = -1; col < 256 / bw + 1; col++) {
+      const v = Math.round(178 + r() * 50);
+      x.fillStyle = `rgb(${v},${v - 4},${v - 8})`;
+      const bx = col * bw + off + 2,
+        by = row * rh + 2;
+      x.beginPath();
+      x.roundRect ? x.roundRect(bx, by, bw - 4, rh - 4, 3) : x.rect(bx, by, bw - 4, rh - 4);
+      x.fill();
+      // randje licht bovenop
+      x.fillStyle = 'rgba(255,255,255,0.12)';
+      x.fillRect(bx + 2, by + 1, bw - 8, 2);
+    }
+  }
+  return finishTex(c);
+}
+/** UV's van een BoxGeometry schalen naar meters, zodat een textuur niet uitrekt (tile = meter per herhaling). */
+export function boxUVMeters(geo, w, h, d, tile = 1) {
+  const uv = geo.attributes.uv;
+  const dims = [
+    [d, h],
+    [d, h],
+    [w, d],
+    [w, d],
+    [w, h],
+    [w, h],
+  ];
+  for (let f = 0; f < 6; f++)
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i, (uv.getX(i) * dims[f][0]) / tile, (uv.getY(i) * dims[f][1]) / tile);
+    }
+  uv.needsUpdate = true;
+  return geo;
+}

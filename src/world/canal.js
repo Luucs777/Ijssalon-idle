@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { toon, PAL } from './materials.js';
 import { M, rbox } from './builders.js';
+import { brickGrayTexture, boxUVMeters } from './sprites.js';
+let brickMap = null;
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -19,9 +21,11 @@ export function canalHouse(w, floors, color, top, { d = 3.2, shop = null } = {})
   const fh = 1.15;
   const h = 0.9 + floors * fh + (shop ? 1.2 : 0);
   const base = shop ? 1.2 : 0; // winkelpui maakt de begane grond hoger
-  const brick = toon(color);
+  brickMap = brickMap || brickGrayTexture();
+  const lightCol = new THREE.Color(color).multiplyScalar(1.15);
+  const brick = toon(lightCol.getHex(), { params: { map: brickMap } });
   const trim = toon(pick(TRIMS));
-  g.add(M(new THREE.BoxGeometry(w, h, d), brick, 0, h / 2, 0));
+  g.add(M(boxUVMeters(new THREE.BoxGeometry(w, h, d), w, h, d, 1.1), brick, 0, h / 2, 0));
   // plint en kroonlijst
   g.add(M(new THREE.BoxGeometry(w + 0.06, 0.35, d + 0.06), toon(0x3a3330), 0, 0.17, 0));
   // ramen
