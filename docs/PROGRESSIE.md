@@ -20,7 +20,7 @@ Naast de doelen is er elke dag iets anders:
 - **Offline-opbrengst** (keuze van Lucas): 4 uur tegen 70% bij de start; met kantoor, manager en lange klussen tot 12+ uur en 95%.
 
 ## Aandachtspunten
-- Na het grand café (dag 13–14 voor de snelste spelers) is vitrine 100 het laatste doel van deze zaak. Daarna is de volgende stap een **nieuwe zaak** ("Mijn zaken"). Om de periode van dag 14 tot 30 voor actieve spelers voller te maken, kunnen er extra mijlpalen komen (koffiehoek, chocolaterie, een tweede verdieping).
+- Na het grand café komen nu de **koffiehoek** (+15%, ±dag 22–29) en de **luxe kade** in 5 stappen (+8% elk, 80M tot 720M in beeld). Op dag 30 staat er ±12M op de bank in plaats van 41M, met een duidelijk spaardoel. Chocolaterie, tweede verdieping en een tweede zaak volgen later.
 - De bot koopt geen decor; echte spelers geven daar geld aan uit, en dat vertraagt de grote aankopen een beetje (bedoeld).
 
 

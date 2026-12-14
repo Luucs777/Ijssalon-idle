@@ -231,11 +231,11 @@ const MIN = +(process.env.MIN || 6);
     });
     T.push({ day, ...r });
     console.log(day, JSON.stringify(r));
-    // momentopname voor de evaluatie (SHOTS=1): de zaak zoals de bot hem op dag 3/7/14/30 heeft
+    // spelstand bewaren voor de evaluatie (SHOTS=1): scripts/simshots.cjs fotografeert hem daarna netjes
     if (process.env.SHOTS && [3, 7, 14, 30].includes(day)) {
-      await p.evaluate(() => (window.__game.hud.closeSheet?.(), document.querySelectorAll('.modal .btn, .guide-ok, .tut-final button').forEach((x) => x.click())));
-      await p.waitForTimeout(1500);
-      await p.screenshot({ path: `shots/eval/sim-dag${day}.png` });
+      await p.evaluate(() => window.__game.bus.emit('save'));
+      const dump = await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]))));
+      require('fs').writeFileSync(`shots/eval/sim-dag${day}.json`, dump);
     }
   }
   // tabel per tijdsblok

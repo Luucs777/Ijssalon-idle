@@ -34,7 +34,21 @@ Controles:
 
 `sim-dag3.png`, `sim-dag7.png`, `sim-dag14.png`, `sim-dag30.png`: de zaak zoals de simulatiebot hem op die dag heeft opgebouwd (`SHOTS=1 node scripts/longsim.cjs`).
 
-SIMTABEL
+Simulatie (`scripts/longsim.cjs`, 30 dagen, 4 sessies van 6 min per dag, offline 70% / 4 uur bij de start, alle soorten aankopen). Bedragen in spelmunten zoals de speler ze ziet:
+
+| Dag | Saldo bij start (gem.) | Inkomen/min (actief) | Te koop bij start | Volgend bouwdoel |
+|---|---|---|---|---|
+| 1 | 20K | 249 | 18,3 | kantoor (24K) |
+| 2 | 164K | 863 | 22,8 | – |
+| 3 | 316K | 1,2K | 19,3 | binnenzaal (1,2M) |
+| 5 | 603K | 1,4K | 18,5 | binnenzaal |
+| 7 | 770K | 1,7K | 17,0 | binnentafel 2 (1M) |
+| 10 | 1,9M | 3,5K | 12,3 | binnentafel 4 (2,6M) |
+| 14 | 4,6M | 13,9K | 8,8 | grand café (36M) |
+| 21 | 11,4M | 17,0K | 8,3 | koffiehoek (48M) |
+| 30 | 11,9M | 26,4K | 3,5 | luxe kade 1 (80M) |
+
+Vóór deze ronde stond er op dag 30 41M op de bank met maar 2 dingen om te kopen. Nu is de koffiehoek rond dag 22–29 gekocht, staat er 12M en spaart de speler voor de luxe kade (5 stappen tot 720M). Mijlpalen: binnenzaal ±dag 6–7, grand café ±dag 17–19, koffiehoek ±dag 22–29.
 
 ## 3. Wat werkt (alles in deze build)
 
