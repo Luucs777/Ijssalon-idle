@@ -10,8 +10,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
       manifest: {
-        name: 'IJssalon Idle',
-        short_name: 'IJssalon',
+        name: 'Scoop Empire',
+        short_name: 'Scoop Empire',
         description: 'Bouw en richt je eigen ijssalon in aan de gracht.',
         lang: 'nl',
         start_url: './',

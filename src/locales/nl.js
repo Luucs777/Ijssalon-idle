@@ -1,5 +1,5 @@
 export default {
-  'app.title': 'IJssalon Idle',
+  'app.title': 'Scoop Empire',
   'place.dorpsplein': 'Dorpsplein',
   loading: 'IJs wordt geschept…',
 

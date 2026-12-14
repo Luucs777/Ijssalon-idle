@@ -1,4 +1,4 @@
-# IJssalon Idle 🍦
+# Scoop Empire 🍦
 
 Een origineel tycoon-idle spel van ijssalon **Zoet!**. Je ziet je zaak op het Dorpsplein leven:
 klanten komen het plein op, staan in de rij en bestellen; jij (tik!) of je medewerkers scheppen

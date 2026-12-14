@@ -64,7 +64,7 @@ scp -r dist/* <gebruiker>@<IP-of-host>:/var/www/idlegame/
 
 Plak dit in je chat op je pc (die al SSH-toegang en een deploy-script heeft):
 
-> Deploy de game IJssalon Idle naar idlegame.blomsoftware.nl.
+> Deploy de game Scoop Empire naar idlegame.blomsoftware.nl.
 > 1. Haal de laatste versie op: `git pull` in de repo Luucs777/Ijssalon-idle (branch main).
 > 2. Zorg dat er op de VPS een map `/var/www/idlegame` is.
 > 3. Kopieer de inhoud van de map `dist/` naar `/var/www/idlegame/` met `rsync -avz --delete dist/ <server>:/var/www/idlegame/`.
