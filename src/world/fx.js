@@ -7,7 +7,41 @@ const SPRINKLES = [PAL.aardbei, PAL.mint, PAL.mango, 0xb39ddb, 0xffffff, 0x7ec8e
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
+// zachte vierpuntige ster (glinstering) en een rond wolkje (stoom)
+function glowTexture(kind) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (kind === 'star') {
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    grd.addColorStop(0, 'rgba(255,255,240,1)');
+    grd.addColorStop(0.25, 'rgba(255,236,180,0.8)');
+    grd.addColorStop(1, 'rgba(255,220,150,0)');
+    g.fillStyle = grd;
+    g.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+      const r = i % 2 ? 6 : 30;
+      g.lineTo(32 + Math.cos(a) * r, 32 + Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+  } else {
+    const grd = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+    grd.addColorStop(0, 'rgba(255,255,255,0.85)');
+    grd.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 64, 64);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export function createFx(scene, overlay) {
+  const starTex = glowTexture('star');
+  const puffTex = glowTexture('puff');
+  const soft = [];
   const parts = [];
   const sprites = [];
   const sprinkleGeo = new THREE.CapsuleGeometry(0.025, 0.1, 2, 4);
@@ -72,6 +106,22 @@ export function createFx(scene, overlay) {
       for (let i = 0; i < 2; i++)
         spawn(confettiGeo, toon(0xffffff, { outline: false }), pos, new THREE.Vector3(rand(-1.5, 1.5), rand(1.5, 2.5), rand(0.3, 1.5)), { life: 1.2, g: 0.3, floor: 0.02, spin: 6 });
     },
+    /** glinstering: een paar sterretjes die oplichten en vervagen (upgrade, nieuw object) */
+    sparkle(pos, n = 7, spread = 0.8) {
+      for (let i = 0; i < n; i++) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        sp.position.copy(pos).add(new THREE.Vector3(rand(-spread, spread), rand(-0.3, 0.6), rand(-spread * 0.6, spread * 0.6)));
+        overlay.add(sp);
+        soft.push({ sp, t: -i * 0.07, max: rand(0.7, 1.0), size: rand(0.45, 0.75), rise: 0.25, kind: 'star' });
+      }
+    },
+    /** stoomwolkje (koffie, warme wafel) */
+    steam(pos) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex, transparent: true, depthWrite: false, opacity: 0 }));
+      sp.position.copy(pos);
+      scene.add(sp);
+      soft.push({ sp, t: 0, max: 1.8, size: 0.18, rise: 0.35, kind: 'puff', drift: rand(-0.1, 0.1) });
+    },
     heart(pos) {
       const sp = spriteFrom(heartTex, 0.45);
       sp.position.copy(pos);
@@ -79,6 +129,32 @@ export function createFx(scene, overlay) {
       sprites.push({ sp, life: 1.1, max: 1.1, rise: 0.9, ownTex: false });
     },
     update(dt) {
+      for (let i = soft.length - 1; i >= 0; i--) {
+        const s = soft[i];
+        s.t += dt;
+        if (s.t < 0) {
+          s.sp.visible = false;
+          continue;
+        }
+        s.sp.visible = true;
+        const k = s.t / s.max;
+        s.sp.position.y += s.rise * dt;
+        if (s.kind === 'star') {
+          const a = k < 0.3 ? k / 0.3 : 1 - (k - 0.3) / 0.7;
+          s.sp.material.opacity = Math.max(0, a);
+          s.sp.material.rotation += dt * 1.5;
+          s.sp.scale.setScalar(s.size * (0.6 + a * 0.6));
+        } else {
+          s.sp.position.x += s.drift * dt;
+          s.sp.material.opacity = Math.max(0, (k < 0.2 ? k / 0.2 : 1 - (k - 0.2) / 0.8) * 0.55);
+          s.sp.scale.setScalar(s.size * (1 + k * 2.2));
+        }
+        if (k >= 1) {
+          s.sp.parent?.remove(s.sp);
+          s.sp.material.dispose();
+          soft.splice(i, 1);
+        }
+      }
       for (let i = arcs.length - 1; i >= 0; i--) {
         const c = arcs[i];
         c.t += dt / c.dur;

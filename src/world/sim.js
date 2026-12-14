@@ -862,6 +862,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       dish.rotation.set(0, 0, 0);
       scene.add(dish);
       c.dish = dish;
+      // warm: wafels, en met de koffiemachine (lange klus) een kop koffie erbij
+      dish.userData.warm = id === 'wafel' || (state.long?.koffie?.lvl || 0) > 0;
       const tapped = c.tapped;
       const price = eco.menuPrice(state, id) * (tapped ? 1 + CONFIG.tap.tip : 1);
       eco.earn(state, price, 'menu');

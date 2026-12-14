@@ -293,6 +293,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const fx = createFx(scene, overlay);
   const eventDecor = createEventDecor(scene);
   let evT = 0;
+  let steamT = 0;
   // één doorlopende toonbank: opvulling tussen vitrines en kassa's
   const line = createCounterLine({ scene, state, counters, vitrines });
   bus.on('lineMove', () => line.refresh());
@@ -474,8 +475,10 @@ export function createWorld(canvas, state, { audio, hud }) {
 
   function celebrate(i) {
     const v = vitrines[i];
-    gsap.fromTo(v.body.scale, { x: 1.15, y: 0.75, z: 1.15 }, { x: 1, y: 1, z: 1, duration: 0.8, ease: 'elastic.out(1,0.35)' });
-    fx.confetti(v.scoopTop.clone().setY(2.2), 50);
+    gsap.fromTo(v.body.scale, { x: 1.1, y: 0.85, z: 1.1 }, { x: 1, y: 1, z: 1, duration: 0.7, ease: 'elastic.out(1,0.4)' });
+    // rustig: een paar sprinkels en een glinstering over het ijs
+    fx.confetti(v.scoopTop.clone().setY(2.2), 14);
+    fx.sparkle(v.scoopTop.clone().setY(1.6), 8, 0.7);
     audio.play('upgrade');
   }
   bus.on('upgrade', (id, lvl, milestone) => {
@@ -844,6 +847,10 @@ export function createWorld(canvas, state, { audio, hud }) {
       eventDecor.set(WEEK.active(state));
     }
     eventDecor.update(vdt);
+    if ((steamT -= vdt) <= 0) {
+      steamT = 0.45;
+      for (const c of sim.customers) if (c.dish?.userData.warm && c.dish.parent) fx.steam(c.dish.position.clone().setY(c.dish.position.y + 0.18));
+    }
     bolle.update(vdt);
     cash.update(time);
     rig.update(vdt);
