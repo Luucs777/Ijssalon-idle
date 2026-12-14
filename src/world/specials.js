@@ -10,7 +10,9 @@ import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { t, money } from '../i18n.js';
 import { INGREDIENTS } from '../game/metadata.js';
-import { makeKid, makeCone } from './characters.js';
+import { makeKid, makeCone, makeWorker } from './characters.js';
+import { buildIceCart, cartTier } from './icecart.js';
+import { brandColor } from '../game/cosmetics.js';
 import { prop } from './assets.js';
 import { toonify, toon, PAL } from './materials.js';
 import { orderBubbleTexture, spriteFrom } from './sprites.js';
@@ -52,14 +54,28 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   }
 
   /* ================= ijscokar ================= */
+  // De ijscokar groeit mee met je zaak (duwkar → bakfiets → deluxe → bootje).
   const van = new THREE.Group();
-  const vanModel = prop('van', 1.6, toonify);
-  vanModel.rotation.y = Math.PI / 2;
-  van.add(vanModel);
-  const cone = makeCone(PAL.aardbei);
-  cone.scale.setScalar(4);
-  cone.position.set(0, 2.1, 0);
-  van.add(cone);
+  let cart = null;
+  let cartTierNow = -1;
+  const vendor = makeWorker(0, brandColor(state.G, 'staff'));
+  vendor.root.scale.multiplyScalar(0.9);
+  function rebuildCart() {
+    const tier = cartTier((id) => eco.isBuilt(state, id));
+    if (tier === cartTierNow) return;
+    cartTierNow = tier;
+    if (cart) van.remove(cart.group);
+    cart = buildIceCart(tier, { color: brandColor(state.G, 'awning'), name: state.G.brand?.name || 'Zoet' });
+    cart.group.traverse((o) => o.isMesh && (o.castShadow = true));
+    cart.group.scale.setScalar(1.3);
+    cart.base = 1.3;
+    van.add(cart.group);
+    cart.group.add(vendor.root);
+    vendor.root.position.copy(cart.vendorSpot);
+    vendor.root.rotation.y = Math.PI / 2;
+    vendor.pose = cart.boat || tier === 0 ? 'idle' : 'sit';
+  }
+  rebuildCart();
   const vanHit = hitbox(3.6, 2.6, 2.2, { type: 'van' });
   vanHit.position.y = 1.2;
   van.add(vanHit);
@@ -71,6 +87,29 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   overlay.add(gift);
   const vanState = { phase: 'off', t: 0, next: rand(60, 100), claimed: false };
 
+  function cartZ() {
+    return cart?.boat ? 18.6 : 10.9;
+  }
+  // Rijden: wielen draaien, de verkoper trapt met squash & stretch, het bolletje wiebelt.
+  function cartRide(dt, moving) {
+    const T = vanState.t;
+    for (const w of cart.wheels) if (moving) w.rotation.z -= (dt * 4.5) / w.userData.spin;
+    if (cart.boat) {
+      van.position.y = 0.05 + Math.sin(T * 1.6) * 0.06;
+      van.rotation.z = Math.sin(T * 1.2) * 0.03;
+    } else {
+      van.position.y = moving ? Math.abs(Math.sin(T * 9)) * 0.03 : 0;
+    }
+    const pedal = moving ? Math.sin(T * 9) : 0;
+    vendor.root.scale.set(0.9 * (1 + pedal * 0.04), 0.9 * (1 - pedal * 0.05), 0.9 * (1 + pedal * 0.04));
+    vendor.walking = moving && !cart.boat && cartTierNow === 0;
+    vendor.animate?.(dt);
+    if (cart.wobble) {
+      const k = moving ? 0.12 : 0.05;
+      cart.wobble.rotation.z = Math.sin(T * 7) * k;
+      cart.wobble.rotation.x = Math.cos(T * 5.3) * k * 0.6;
+    }
+  }
   function vanTick(dt) {
     if (theme === 'moon') return;
     vanState.t += dt;
@@ -80,28 +119,37 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
         vanState.phase = 'in';
         vanState.t = 0;
         vanState.claimed = false;
+        rebuildCart();
         van.visible = true;
-        van.position.set(-17, 0, 10.9);
+        van.position.set(-17, 0, cartZ());
         audio.play('hire');
         hud.toast(t('van.arrives'));
       }
       return;
     }
     if (vanState.phase === 'in') {
-      van.position.x = Math.min(0, van.position.x + dt * 7);
-      van.position.y = Math.abs(Math.sin(vanState.t * 14)) * 0.05;
-      if (van.position.x >= 0) (vanState.phase = 'wait'), (vanState.t = 0);
+      van.position.x = Math.min(0, van.position.x + dt * (cart.boat ? 3.5 : 4.5));
+      cartRide(dt, true);
+      if (van.position.x >= 0) {
+        vanState.phase = 'wait';
+        vanState.t = 0;
+        // aankomst: belletje en muzieknootjes
+        audio.play('bell');
+        for (let k = 0; k < 4; k++) setTimeout(() => fx.floatText(van.position.clone().add(new THREE.Vector3(rand(-0.8, 0.8), 2.6, 0)), k % 2 ? '♪' : '♫', '#F5EEE3'), k * 260);
+        gsap.fromTo(cart.group.scale, { x: 1.45, y: 1.12, z: 1.45 }, { x: 1.3, y: 1.3, z: 1.3, duration: 0.7, ease: 'elastic.out(1, 0.45)' });
+      }
     } else if (vanState.phase === 'wait') {
       gift.visible = !vanState.claimed;
-      gift.position.set(0, 3.9 + Math.sin(time * 4) * 0.15, 10.9);
-      cone.rotation.y += dt * 2;
+      gift.position.set(van.position.x, 3.2 + Math.sin(time * 4) * 0.15, van.position.z);
+      cartRide(dt, false);
       if (!vanState.claimed && player.position.distanceTo(van.position) < 2.6) claimVan();
       if (vanState.t > 16) (vanState.phase = 'out'), (gift.visible = false);
     } else if (vanState.phase === 'out') {
-      van.position.x += dt * 7;
-      van.position.y = Math.abs(Math.sin(vanState.t * 14)) * 0.05;
+      van.position.x += dt * (cart.boat ? 3.5 : 4.5);
+      cartRide(dt, true);
       if (van.position.x > 17) {
         van.visible = false;
+        van.rotation.z = 0;
         vanState.phase = 'off';
         vanState.next = rand(120, 180);
       }
@@ -353,6 +401,12 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   return {
     update,
     claimVan,
+    /** test/debug: de ijscokar nu laten komen */
+    forceVan(tier) {
+      if (tier != null) (cartTierNow = -1), (window.__cartTier = tier);
+      vanState.phase = 'off';
+      vanState.next = 0;
+    },
     hits: () => (van.visible ? [vanHit] : []),
     heatK: () => heatK,
     rainK: () => rainK,
