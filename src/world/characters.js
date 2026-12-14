@@ -334,9 +334,43 @@ export class Person {
       al = ar = -0.5;
       ae = are = -0.6;
     } else {
-      // rustig ademen
+      // rustig ademen, en af en toe een eigen gewoonte (rondkijken, rekken, telefoon, wiebelen)
       bob = Math.sin(t * 2) * 0.006;
       ae = are = -0.08;
+      if (!this.pose || this.pose === 'idle') {
+        this.fidgetT = (this.fidgetT ?? 3 + Math.random() * 6) - dt;
+        if (this.fidgetT <= 0) {
+          const kinds = ['look', 'shift', 'stretch', 'phone', 'look', 'shift'];
+          this.fidget = { kind: kinds[Math.floor(Math.random() * kinds.length)], t: 0, dir: Math.random() < 0.5 ? -1 : 1 };
+          this.fidgetT = 5 + Math.random() * 9;
+        }
+        const f = this.fidget;
+        if (f) {
+          f.t += dt;
+          const dur = f.kind === 'phone' ? 3 : f.kind === 'stretch' ? 1.6 : 2.2;
+          const w = Math.sin(Math.min(1, f.t / dur) * Math.PI); // 0 → 1 → 0
+          if (f.kind === 'look') this.headExtra = f.dir * 0.55 * w;
+          else if (f.kind === 'shift') this.sway = f.dir * 0.06 * w;
+          else if (f.kind === 'stretch') {
+            al = ar = -2.6 * w;
+            ae = are = -0.15;
+            bob += 0.02 * w;
+          } else if (f.kind === 'phone') {
+            ar = -1.35 * w;
+            are = -1.6 * w;
+            this.headExtra = 0;
+            this.headDown = 0.25 * w;
+          }
+          if (f.t >= dur) {
+            this.fidget = null;
+            this.headExtra = this.sway = this.headDown = 0;
+          }
+        }
+      }
+    }
+    if (this.walking || sitting || (this.pose && this.pose !== 'idle')) {
+      this.fidget = null;
+      this.headExtra = this.sway = this.headDown = 0;
     }
     if (this.pose === 'scoop' && !this.walking) {
       ar = -1.0 + Math.sin(t * 9) * 0.25;
@@ -379,7 +413,9 @@ export class Person {
     const sitY = 0.55 / (this.body.scale.y || 1) - this.hipY;
     this.fig.position.y = this.sitK * sitY + bob;
     this.fig.position.z = -this.sitK * 0.12;
-    this.head.rotation.y = this.walking || sitting ? 0 : Math.sin(t * 0.6 + this.phase) * 0.12;
+    this.head.rotation.y = this.walking || sitting ? 0 : Math.sin(t * 0.6 + this.phase) * 0.12 + (this.headExtra || 0);
+    this.head.rotation.x = lerp(this.head.rotation.x, this.headDown || 0, k);
+    this.torso.rotation.z = lerp(this.torso.rotation.z, this.sway || 0, k);
 
     if (this.holding) {
       // hoorntje rechtop, ongeacht de armstand

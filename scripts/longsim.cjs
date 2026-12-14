@@ -113,9 +113,11 @@ const MIN = +(process.env.MIN || 6);
         // vrij rondkijken in Bouwen: koop wat er is als het ruim betaalbaar is
         for (const d of window.__builds) if (eco.buildAvailable(s, d) && s.money > (d.cost - eco.buildPaid(s, d.id)) * 2 && tryBuild(d.id)) break;
         for (const id of window.__menu) try { if (s.money > 1000 && eco.buyMenu(s, id)) buy('menu:' + id); } catch (e) {}
-        // overschot (zoals een gewone speler): vitrines verbeteren, eerst de goedkoopste
+        // sparen voor het bouwdoel dat bovenaan staat (zoals een gewone speler)
+        const saving = goal && goal.t === 'build' && eco.buildDef(goal.id) && !eco.isBuilt(s, goal.id) && s.money < eco.buildDef(goal.id).cost;
+        // overschot: vitrines verbeteren, eerst de goedkoopste
         const cheap = fl.filter((id) => s.flavors[id].unlocked && !eco.isMaxLevel(s, id)).sort((a, b2) => eco.upgradeCost(s, a) - eco.upgradeCost(s, b2));
-        for (const id of cheap) if (s.money > (eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id)) * 2) upFlavor(id);
+        if (!saving) for (const id of cheap) if (s.money > (eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id)) * 2) upFlavor(id);
         // familiehulp: één keer per dag op de langste klus
         const jobs = g.crew.runningJobs(s).sort((a, b2) => b2.until - a.until);
         if (jobs.length && g.crew.familyReady(s.G) && g.crew.jobLeft(s, jobs[0].key) > 20 * 60e3) {

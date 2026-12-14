@@ -187,7 +187,7 @@ const BUILD_TEMPLATE = [
     phase: 3,
   })),
   // fase 4: grand café (kroonluchters, piano, gouden luifel: alles op de kaart is meer waard)
-  { id: 'grandcafe', kind: 'phase', cost: 45000000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 172800 },
+  { id: 'grandcafe', kind: 'phase', cost: 35000000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 172800 },
 ];
 
 // fases van de zaak (voor de titel en "Mijn zaken")
