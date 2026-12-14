@@ -95,3 +95,6 @@ Vóór deze ronde stond er op dag 30 41M op de bank met maar 2 dingen om te kope
 - Muziek (lofi) is zelf gegenereerd en kort (±72 s per stemming, in een lus).
 - Lettertypen komen van Google Fonts; zonder internet bij de allereerste start valt het terug op het systeemlettertype.
 - Echte winkel/advertenties, cloud-save en meldingen ontbreken nog (alleen placeholders).
+- **Te veel knoppen later in het spel**: rond dag 7 staan er links 8 ronde knoppen (bouwen, inrichten, lab, dagelijks, personeel, winkel, klussen, boek) plus 3 tabs onderin. Dat gaat tegen ons eigen principe van ±5 hoofdknoppen in. Voorstel: lab, dagelijks en klussen samenvoegen onder één knop "Vandaag"; winkel naar de sprinkel-teller bovenin.
+- Meldingen (toasts) kunnen zich opstapelen als er veel tegelijk gebeurt (bus toeristen + muzikant + weer), zie `sim-dag30` uit de eerste run.
+- Een tweede simulatierun gaf vrijwel dezelfde tabel (dag 30: 11,6M saldo, volgend doel luxe kade 1), dus de cijfers zijn stabiel.
