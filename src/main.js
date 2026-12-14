@@ -23,6 +23,8 @@ import { createAtelier } from './ui/atelier.js';
 import { createSeason } from './ui/season.js';
 import { createSettings } from './ui/settings.js';
 import * as F from './game/floor.js';
+import * as goals from './game/goals.js';
+import * as staff from './game/staff.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
@@ -166,10 +168,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) {
-    const [goals, staff] = await Promise.all([import('./game/goals.js'), import('./game/staff.js')]);
-    window.__game = { state, world, root, hud, eco, bus, F, goals, staff };
-  }
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff };
 
   let last = performance.now();
   function frame(now) {
