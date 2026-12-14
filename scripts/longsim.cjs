@@ -51,6 +51,7 @@ const MIN = +(process.env.MIN || 6);
         const c = w.sim.customers.find((q) => q.state === 'waiting' && !q.tapped);
         if (c) w.sim.tapCustomer(c);
         s.counterCash.forEach((a, i) => a > 0 && eco.collectCounterCash(s, i));
+        if (sec % 3 === 0) { const ti = s.dirty.findIndex(Boolean); if (ti >= 0) w.sim.cleanTable(ti); }
         while (g.goals.goalDone(s)) g.goals.claimGoal(s);
         const goal = g.goals.currentGoal(s);
         const buy = (tag) => (B.bought.push(tag), (did = true));
