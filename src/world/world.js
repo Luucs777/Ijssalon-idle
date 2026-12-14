@@ -871,13 +871,46 @@ export function createWorld(canvas, state, { audio, hud }) {
     seasonParticles?.update(vdt);
     updateArrows(time);
 
+    quality(vdt);
     // zonder dikke cartoonlijnen: rustiger, volwassener beeld
     if (OUTLINES) effect.render(scene, camera);
-    else if (state.G.settings?.depth !== false && !editor.active) diorama.render(scene, camera, { band: rig.zoom < 0.8 ? 0.26 : 0.17 });
+    else if (state.G.settings?.depth !== false && qLevel < 2 && !editor.active) diorama.render(scene, camera, { band: rig.zoom < 0.8 ? 0.26 : 0.17 });
     else renderer.render(scene, camera);
     renderer.autoClear = false;
     renderer.render(overlay, camera);
     renderer.autoClear = true;
+  }
+
+  // beeldkwaliteit: trage toestellen schakelen vanzelf terug (schaduw minder vaak, dan uit en scherpte omlaag)
+  const basePR = renderer.getPixelRatio();
+  const qFixed = new URLSearchParams(location.search).has('hq');
+  let qLevel = 0, qApplied = 0, qEma = 1 / 60, qT = 0, qSlow = 0, qFrame = 0;
+  function applyQuality(l) {
+    qApplied = l;
+    renderer.shadowMap.autoUpdate = l === 0;
+    renderer.shadowMap.needsUpdate = true;
+    sun.castShadow = l < 2;
+    renderer.setPixelRatio(l >= 2 ? Math.min(basePR, 1.25) : basePR);
+    dispatchEvent(new Event('resize'));
+  }
+  function quality(dt) {
+    qT += dt;
+    qEma = qEma * 0.95 + Math.min(dt, 0.2) * 0.05;
+    if (state.G.settings?.saver) qLevel = 2;
+    else if (qApplied === 2 && state.G.settings?.saver === false && !state.G.settings?.saverAuto) qLevel = 0;
+    // na het opstarten meten: blijft het traag, dan een stapje terug (nooit vanzelf weer omhoog)
+    if (qT > 5 && !qFixed && !state.G.settings?.saver && qLevel < 2 && document.visibilityState === 'visible') {
+      qSlow = qEma > 0.03 ? qSlow + dt : 0;
+      if (qSlow > 3) {
+        qLevel++;
+        qSlow = 0;
+        qEma = 1 / 60;
+        if (qLevel === 2) state.G.settings.saverAuto = 1;
+      }
+    }
+    if (state.G.settings?.saverAuto && !state.G.settings?.saver && qLevel < 2 && qT < 1) qLevel = 2;
+    if (qLevel !== qApplied) applyQuality(qLevel);
+    if (qLevel === 1 && ++qFrame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   }
 
   // inrichtmodus (decor, tafels verplaatsen)

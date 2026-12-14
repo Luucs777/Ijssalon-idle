@@ -3405,3 +3405,12 @@ body { -webkit-font-smoothing: antialiased; }
 .rm-row { display: flex; gap: 8px; padding: 3px 0; }
 .rm-day { flex: none; min-width: 84px; opacity: .7; }
 .rm-card svg, .rm-up svg, .wk-tier svg, .crew-card .row-buy svg { width: 18px; height: 18px; vertical-align: -3px; display: inline-block; }
+/* lage schermen (liggend, kleine telefoons): knoppen links in een raster zodat alles in beeld blijft */
+@media (max-height: 700px) {
+  .nav { display: grid; grid-auto-flow: column; grid-template-rows: repeat(auto-fill, 44px); max-height: calc(100vh - var(--safe-t) - 190px - var(--safe-b) - 90px); gap: 6px; top: calc(var(--safe-t) + 190px); }
+  .nav button { width: 42px; height: 42px; border-radius: 13px; }
+  .nav button svg { width: 26px; height: 26px; }
+}
+@media (max-height: 500px) {
+  .nav { top: calc(var(--safe-t) + 190px); max-height: calc(100vh - var(--safe-t) - 190px - var(--safe-b) - 4px); }
+}

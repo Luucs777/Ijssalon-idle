@@ -15,7 +15,7 @@ const FEATURES = {
   daily: { goal: 5 },
   rating: { goal: 6 },
   wardrobe: { goal: 9 },
-  lab: { goal: 6 },
+  lab: { goal: 4 },
   inside: { goal: 13, orBuilt: 'tafel3' },
   empire: { goal: 13 },
   stars: { goal: 9999 }, // prestige/sterren uit: uitbreiden komt ervoor in de plaats

@@ -3,7 +3,7 @@
 import { bus } from '../bus.js';
 
 export const ROADMAP = [
-  { day: 2, feature: 'lab', decor: 'krijtbord' },
+  { day: 2, decor: 'krijtbord', sprinkles: 5 },
   { day: 3, feature: 'jobs', sprinkles: 10 },
   { day: 4, feature: 'wardrobe', decor: 'lantaarn' },
   { day: 5, decor: 'speaker', sprinkles: 5 },
