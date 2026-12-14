@@ -4,6 +4,7 @@ import { CONFIG } from '../config.js';
 import { bus } from '../bus.js';
 import { LAYOUT, SHOP } from '../world/layout.js';
 import { groundSfeer } from './ground.js';
+import { terraceEffects } from './terrace.js';
 
 // r = straal van het vloeroppervlak (m), sfeer = Sfeer-punten, c = prijs in munten (× locatie), s = prijs in sprinkels
 // zone: 'out' = alleen terras, 'both' = terras en binnenzaal. aura: plant (ingang), shade (parasol), music
@@ -84,7 +85,8 @@ export function decorEffects(state) {
   const rev = state.layoutRev || 0;
   if (cache.rev === rev && cache.state === state) return cache.v;
   const items = (state.layout || []).map((p) => ({ ...p, d: decor(p.item) })).filter((p) => p.d);
-  let sfeer = items.reduce((a, p) => a + p.d.sfeer, 0) + groundSfeer(state);
+  const te = terraceEffects(state);
+  let sfeer = items.reduce((a, p) => a + p.d.sfeer, 0) + groundSfeer(state) + te.sfeer;
   // sets: 3 stuks +10, alle stuks +25
   const sets = {};
   for (const [k, list] of Object.entries(SETS)) {
@@ -110,8 +112,9 @@ export function decorEffects(state) {
     music,
     customers: 1 + Math.min(0.6, sfeer * 0.006),
     tips: 1 + Math.min(0.5, sfeer * 0.004),
-    patience: Math.min(12, sfeer * 0.1) + Math.min(2, music) * 3,
-    attract: Math.min(0.15, green * 0.03),
+    patience: Math.min(12, sfeer * 0.1) + Math.min(2, music) * 3 + te.patience,
+    attract: Math.min(0.15, green * 0.03) + te.attract,
+    covered: te.covered,
   };
   cache = { rev, state, v };
   return v;

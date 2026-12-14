@@ -14,6 +14,7 @@ import { createGroundView } from './groundView.js';
 import { applySeasonLook, createSeasonParticles } from './seasonFx.js';
 import { createCounterLine } from './counterline.js';
 import { createDiorama } from './diorama.js';
+import { createTerraceView } from './terraceView.js';
 import { buildCanal, nightness, applyNight, buildShopRow, buildStreetGround } from './canal.js';
 import { boardTexture } from './sprites.js';
 import { SHOP as SHOPDEF } from './layout.js';
@@ -112,8 +113,10 @@ export function createWorld(canvas, state, { audio, hud }) {
   // dag en nacht volgens de klok (ramen en lantaarns gaan 's avonds aan)
   const daySky = scene.background;
   const nightSky = new THREE.Color(0x2b3352);
+  let nightK = 0;
   function updateNight() {
     const k = nightness(new Date(), state.G.settings?.dayNight !== false);
+    nightK = k;
     applyNight(k, { hemi, sun });
     scene.background = k > 0.55 ? nightSky : daySky;
     scene.fog.color.setHex(th0.fog).lerp(new THREE.Color(0x2b3352), k);
@@ -312,6 +315,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const construction = createConstruction({ scene, overlay, state, fx, audio });
   const oddities = createOddities({ scene, overlay, state, sim, fx, audio, hud, toScreen: (p) => toScreen(p) });
   const street = createStreet({ scene, overlay, state, sim, fx, audio, hud, shop, pets, getWeather: () => specials.weather });
+  const terraceView = createTerraceView({ scene, state, fx });
   // luifels in de wind (eigen zaak en buren)
   const swayers = [];
   scene.traverse((o) => o.userData.awnSway && swayers.push(o));
@@ -786,8 +790,11 @@ export function createWorld(canvas, state, { audio, hud }) {
     cash.update(time);
     rig.update(dt);
     line.tick(dt);
+    terraceView.update(dt, nightK);
     // voorgevelband: doorzichtig als je de zaak in kijkt, dicht als je uitzoomt
-    shop.setFrontAlpha(rig.view === 'inside' ? 1 : THREE.MathUtils.clamp((rig.zoom - 1.12) / 0.3, 0, 1) * 0.66 + 0.34);
+    const frontA = rig.view === 'inside' ? 1 : THREE.MathUtils.clamp((rig.zoom - 1.12) / 0.3, 0, 1) * 0.66 + 0.34;
+    shop.setFrontAlpha(frontA);
+    terraceView.setAlpha(frontA < 0.99 ? Math.max(0.18, frontA - 0.12) : 1);
     pets.update(dt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     const wind = specials.weather === 'rain' ? 2.2 : 1;

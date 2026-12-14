@@ -14,9 +14,17 @@ import { buildIndoorTable } from '../world/hall.js';
 import { buildDecor3D } from '../world/decorModels.js';
 import { ICON } from './hud.js';
 import * as THREE from 'three';
+import * as TR from '../game/terrace.js';
+import { seasonId } from '../game/seasons.js';
 
 export const HAMMER = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 33 25 18" stroke="#8a6f5a" stroke-width="5" stroke-linecap="round"/><path d="M19 8l12 12-5 5-12-12z" fill="#3a2e28"/><path d="M19 8l4-3 9 9-3 4z" fill="#D6A548"/></svg>`;
-const TABS = ['vit', 'cnt', 'table', 'bld', 'decor'];
+const TERRACE_IC = {
+  canopy: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 14L20 6l16 8z" fill="#DFF4FF" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/><path d="M8 14v20M32 14v20M20 14v20" stroke="#8A6448" stroke-width="3"/></svg>`,
+  heat: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 10h20l-4 5H14z" fill="#C9CFD2" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 15v19" stroke="#8A8F93" stroke-width="3"/><path d="M14 34h12" stroke="#2F2A26" stroke-width="3" stroke-linecap="round"/><path d="M17 20c2-2 0-3 2-5M22 21c2-2 0-3 2-5" stroke="#FF9A52" stroke-width="2" fill="none"/></svg>`,
+  lights: `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c10 10 22 10 32 0" stroke="#2F2A26" stroke-width="2" fill="none"/>${[8, 14, 20, 26, 32].map((x, i) => `<circle cx="${x}" cy="${13 + Math.sin((i / 4) * Math.PI) * 4}" r="3" fill="#FFD36E" stroke="#2F2A26" stroke-width="1.5"/>`).join('')}</svg>`,
+  planters: `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y="22" width="30" height="10" rx="2" fill="#6B4A36" stroke="#2F2A26" stroke-width="2.5"/><circle cx="12" cy="19" r="5" fill="#6F9F6A"/><circle cx="20" cy="17" r="6" fill="#86B77A"/><circle cx="28" cy="19" r="5" fill="#6F9F6A"/><circle cx="16" cy="14" r="2" fill="#E8465F"/><circle cx="25" cy="14" r="2" fill="#F2C14E"/></svg>`,
+};
+const TABS = ['vit', 'cnt', 'table', 'terras', 'thema', 'bld', 'decor'];
 const V0 = () => new THREE.Vector3();
 
 export function createBuildShop({ state, world, hud, audio, menus }) {
@@ -118,6 +126,64 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
             buy: () => (b.id === 'board' ? buyBoard(b) : buyBuild(b, true)),
           };
         });
+    if (tab === 'terras')
+      return Object.keys(TR.TERRACE).map((id) => {
+        const lvl = TR.terraceLvl(state, id);
+        const max = TR.terraceMax(id);
+        const c = TR.terraceCost(state, id);
+        return {
+          key: 'terras' + id,
+          img: '',
+          icon: TERRACE_IC[id],
+          name: t('terras.' + id) + (max > 1 ? ` (${lvl}/${max})` : ''),
+          sub: t('terras.' + id + '.sub'),
+          owned: c == null,
+          price: c,
+          buy: () => {
+            if (!TR.buyTerrace(state, id)) return false;
+            audio.play('upgrade');
+            hud.toast(t('terras.done', { what: t('terras.' + id) }));
+            hud.closeSheet();
+            return true;
+          },
+        };
+      });
+    if (tab === 'thema') {
+      const fx = D.decorEffects(state);
+      return Object.entries(D.SETS).map(([k, list]) => {
+        const have = fx.sets[k] || 0;
+        const missing = list.filter((id) => !(state.layout || []).some((p) => p.item === id) && !(state.G.inventory?.[id] > 0)).map((id) => D.decor(id)).filter((d) => d && (!d.limited || d.season === seasonId()));
+        const coins = missing.reduce((a, d) => a + (d.c ? D.decorPrice(d).c : 0), 0);
+        const spr = missing.reduce((a, d) => a + (d.s || 0), 0);
+        const can = state.money >= coins && (state.G.sprinkles || 0) >= spr;
+        return {
+          key: 'thema' + k,
+          img: thumb('decor' + list[0], () => buildDecor3D(list[0])),
+          name: t('set.' + k),
+          sub: t('thema.sub', { have, n: list.length }) + ' · ' + t(have >= list.length ? 'thema.full' : 'thema.bonus'),
+          owned: !missing.length,
+          ownedText: have >= list.length ? t('thema.complete') : t('thema.inStore'),
+          label: missing.length ? [coins ? money(coins) : '', spr ? spr + ' ' + ICON.sprinkle : ''].filter(Boolean).join(' + ') : null,
+          can,
+          buy: () => {
+            if (!can || !missing.length) return false;
+            state.money -= coins;
+            bus.emit('money', state.money, -coins, 'theme');
+            state.G.sprinkles = (state.G.sprinkles || 0) - spr;
+            bus.emit('sprinkles', state.G.sprinkles);
+            for (const d of missing) D.addToInventory(state.G, d.id);
+            audio.play('upgrade');
+            hud.toast(t('thema.bought', { what: t('set.' + k) }));
+            hud.closeSheet();
+            setTimeout(() => {
+              ed.enter();
+              ed.placeNew(missing[0].id);
+            }, 250);
+            return true;
+          },
+        };
+      });
+    }
     // decor: dezelfde catalogus als de inrichtmodus
     return D.DECOR.filter((d) => !d.limited && !d.hidden).map((d) => {
       const p = D.decorPrice(d);
@@ -145,7 +211,8 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
     const cards = items()
       .map((it, n) => {
         let right;
-        if (it.owned) right = `<span class="bs-own">✓ ${t('bs.owned')}</span>`;
+        if (it.owned) right = `<span class="bs-own">✓ ${it.ownedText || t('bs.owned')}</span>`;
+        else if (it.label) right = `<button class="row-buy ${it.can ? 'can' : ''}" data-n="${n}">${it.label}</button>`;
         else if (it.busy) right = `<span class="bs-own">${t('bs.busy')}</span>`;
         else if (it.locked) right = `<span class="bs-lock">🔒 ${it.locked}</span>`;
         else if (it.sprinkles) right = `<button class="row-buy ${(state.G.sprinkles || 0) >= it.sprinkles ? 'can' : ''}" data-n="${n}">${it.sprinkles} ${ICON.sprinkle}</button>`;

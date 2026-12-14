@@ -713,11 +713,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
       const inside = free.filter((se) => LAYOUT.tables[se.ti].inside);
       const outside = free.filter((se) => !LAYOUT.tables[se.ti].inside);
       // regen: liefst binnen; zon: liefst buiten; anders willekeurig
-      const wantIn = weather === 'rain' ? 0.9 : weather === 'heat' ? 0.15 : 0.5;
+      const wantIn = weather === 'rain' ? (decorEffects(state).covered ? 0.5 : 0.9) : weather === 'heat' ? 0.15 : 0.5;
       const pool = inside.length && (Math.random() < wantIn || !outside.length) ? inside : outside.length ? outside : inside;
       seat = pool.find((se) => !LAYOUT.tables[se.ti].inside && Math.sign(se.p.x) === (side ? 1 : -1)) ?? pool[Math.floor(Math.random() * pool.length)] ?? null;
       // in de regen zit niemand graag buiten
-      if (seat && weather === 'rain' && !LAYOUT.tables[seat.ti].inside) seat = null;
+      // bij regen alleen binnen, of buiten onder de overkapping (voorste terras)
+      if (seat && weather === 'rain' && !LAYOUT.tables[seat.ti].inside && !(decorEffects(state).covered && LAYOUT.tables[seat.ti].pos.z < 7.4)) seat = null;
       // klantwens: soms wil iemand graag onder een parasol, binnen, of in een sfeervolle zaak
       if (seat && Math.random() < 0.28) {
         const fx2 = decorEffects(state);
