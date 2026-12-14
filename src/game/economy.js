@@ -6,6 +6,7 @@ import { STAR_SHOP, RECIPES } from './metadata.js';
 import { decorEffects } from './decor.js';
 import { longBonus, longBusy } from './longjobs.js';
 import * as CREW from './crew.js';
+import * as WEEK from './weekly.js';
 
 /* ================= staat ================= */
 
@@ -114,7 +115,7 @@ export function rankBonus(G) {
   return RANK_NEEDS.filter((x) => n >= x).length * 0.05 - 0.05;
 }
 export const turboOn = (s) => (s.G?.turboUntil || 0) > Date.now();
-export const priceMult = (s) => (1 + bonus(s, 'price')) * (turboOn(s) ? 2 : 1);
+export const priceMult = (s) => (1 + bonus(s, 'price') + WEEK.priceBonus(s)) * (turboOn(s) ? 2 : 1);
 export const walkMult = (s) => Math.min(1.25, (1 + bonus(s, 'walk') * 0.3 + upgLevel(s, 'speed') * CONFIG.staff.upgrades.speed.perLevel) * (turboOn(s) ? 1.05 : 1));
 export const scoopMult = (s) => 1 + bonus(s, 'scoop') + upgLevel(s, 'speed') * (CONFIG.staff.upgrades.speed.scoopPerLevel || 0);
 export const customerMult = (s) => 1 + bonus(s, 'customers');
@@ -520,6 +521,7 @@ export function attraction(s, weather = 'none') {
   if (weather === 'rain') a += isBuilt(s, 'hall') ? 0.05 : -0.12;
   const dfx = decorEffects(s);
   a += dfx.attract;
+  a += WEEK.attractBonus(s);
   a *= ratingCrowd(s) * Math.sqrt(dfx.customers);
   // goede recensie in De Grachtkrant: even extra druk
   if ((s.reviewBoostUntil || 0) > Date.now()) a *= 1.3;

@@ -3377,3 +3377,22 @@ body { -webkit-font-smoothing: antialiased; }
 .ms-fien { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
 .ms-fien p { margin: 0; font-size: 14px; }
 .ms-fien .tut-ava { flex: none; width: 46px; height: 46px; }
+/* wekelijks event */
+.wk-chip { pointer-events: auto; position: absolute; top: calc(var(--safe-t) + 140px); right: max(12px, var(--safe-r, 0px)); display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 6px; border: 0; border-radius: 999px; background: var(--vanille, #fff6e8); color: inherit; font: inherit; box-shadow: 0 3px 0 rgba(0,0,0,.12), inset 0 0 0 2px var(--wk); }
+.wk-chip .wk-ico { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--wk); font-size: 15px; }
+.wk-chip .wk-txt { display: flex; flex-direction: column; text-align: left; line-height: 1.1; }
+.wk-chip .wk-txt b { font-size: 12px; }
+.wk-chip .wk-txt small { font-size: 11px; opacity: .75; }
+.wk-chip.ready::after { content: ''; position: absolute; top: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; background: #e2453c; box-shadow: 0 0 0 2px #fff; animation: wkPulse 1.2s ease-in-out infinite; }
+@keyframes wkPulse { 50% { transform: scale(1.3); } }
+.wk-ico { font-size: 18px; }
+.wk-boost { background: rgba(255,255,255,.6); border-radius: 12px; padding: 8px 12px; margin: 6px 0 10px; font-size: 14px; font-weight: 600; }
+.wk-tiers { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.wk-tier { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.55); }
+.wk-tier .row-txt { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.wk-tier .row-txt small { opacity: .75; }
+.wk-tier i { display: block; height: 6px; border-radius: 3px; background: rgba(0,0,0,.08); overflow: hidden; margin-top: 3px; }
+.wk-tier em { display: block; height: 100%; }
+.wk-tier.done { opacity: .6; }
+.wk-done { font-weight: 700; color: #2f6b3a; }
+.wk-n { font-weight: 700; font-size: 13px; }

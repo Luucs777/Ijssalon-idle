@@ -50,6 +50,8 @@ function starGeo() {
 import { createFx } from './fx.js';
 import { createCashPiles } from './cash.js';
 import { createSim } from './sim.js';
+import { createEventDecor } from './eventDecor.js';
+import * as WEEK from '../game/weekly.js';
 import { createCameraRig } from './camera.js';
 
 export function createWorld(canvas, state, { audio, hud }) {
@@ -289,6 +291,8 @@ export function createWorld(canvas, state, { audio, hud }) {
   }
 
   const fx = createFx(scene, overlay);
+  const eventDecor = createEventDecor(scene);
+  let evT = 0;
   // één doorlopende toonbank: opvulling tussen vitrines en kassa's
   const line = createCounterLine({ scene, state, counters, vitrines });
   bus.on('lineMove', () => line.refresh());
@@ -835,6 +839,11 @@ export function createWorld(canvas, state, { audio, hud }) {
   // dt = rest van de simulatie-stap, vdt = echte frametijd (voor animaties, ook op trage toestellen)
   function update(dt, vdt = dt) {
     step(dt);
+    if ((evT -= vdt) <= 0) {
+      evT = 2;
+      eventDecor.set(WEEK.active(state));
+    }
+    eventDecor.update(vdt);
     bolle.update(vdt);
     cash.update(time);
     rig.update(vdt);
