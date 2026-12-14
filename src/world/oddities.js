@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CONFIG } from '../config.js';
+import { bus } from '../bus.js';
 import * as eco from '../game/economy.js';
 import { t, money } from '../i18n.js';
 import { ASSETS } from './assets.js';
@@ -568,7 +569,7 @@ export function createOddities({ scene, overlay, state, sim, fx, audio, hud, toS
     start(id) {
       if (active) return false;
       const ev = EVENTS[id]?.();
-      if (ev) active = ev;
+      if (ev) (active = ev), bus.emit('visitor', 'odd.' + id);
       return !!ev;
     },
     get active() {
@@ -588,7 +589,7 @@ export function createOddities({ scene, overlay, state, sim, fx, audio, hud, toS
       if (next > 0) return;
       const id = force && EVENTS[force] ? force : pick(allowed());
       const ev = EVENTS[id]();
-      if (ev) active = ev;
+      if (ev) (active = ev), bus.emit('visitor', 'odd.' + id);
       else next = rand(5, 12);
     },
   };

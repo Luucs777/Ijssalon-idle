@@ -22,6 +22,7 @@ import { createObjects } from './ui/objects.js';
 import { createAtelier } from './ui/atelier.js';
 import { createSeason } from './ui/season.js';
 import { createSettings } from './ui/settings.js';
+import { createBook } from './ui/book.js';
 import * as F from './game/floor.js';
 import * as goals from './game/goals.js';
 import * as staff from './game/staff.js';
@@ -132,6 +133,7 @@ async function boot() {
   createAtelier({ state, hud, audio, menus });
   createSeason({ state, hud, audio });
   createSettings({ state, hud, audio });
+  createBook({ state, hud, audio, menus });
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
@@ -180,7 +182,7 @@ async function boot() {
       world.step(0.05);
       dt -= 0.05;
     }
-    world.update(dt);
+    world.update(dt, frameDt);
     hud.update(frameDt);
     requestAnimationFrame(frame);
   }

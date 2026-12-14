@@ -4,7 +4,8 @@ import { buildCanalTown } from './canal.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { prop, ASSETS } from './assets.js';
-import { toonify } from './materials.js';
+import { toonify, toon } from './materials.js';
+import gsap from 'gsap';
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 
@@ -130,7 +131,7 @@ export function buildDecor(theme) {
 }
 
 /** Huisdieren die over het plein scharrelen (geanimeerd, Quaternius CC0). */
-export function createPets(scene, theme) {
+export function createPets(scene, theme, { shopZone = null } = {}) {
   if (theme === 'moon') return { update() {} };
   const pets = [
     { id: 'cat', len: 0.75 },
@@ -164,9 +165,67 @@ export function createPets(scene, theme) {
       const hit = new THREE.Mesh(new THREE.SphereGeometry(0.55, 8, 6), new THREE.MeshBasicMaterial({ visible: false }));
       hit.position.y = 0.35;
       wrap.add(hit);
-      return { id: p.id, o: wrap, mixer, walk, idle, moving: false, target: pos.clone(), wait: rnd(1, 4), hit, hold: 0, face: null };
+      return { id: p.id, o: wrap, mixer, walk, idle, moving: false, target: pos.clone(), wait: rnd(1, 4), hit, hold: 0, face: null, h: box2.max.y - box2.min.y, len: p.len };
     });
   pets.forEach((p, i) => (p.hit.userData.tap = { type: 'pet', index: i }));
+  // de kat woont in je zaak: loopt binnen rond en slaapt graag in de etalage
+  const shopCat = shopZone ? pets.find((p) => p.id === 'cat') : null;
+  if (shopCat) {
+    const z = shopZone();
+    shopCat.o.position.set((z.x1 + z.x2) / 2, 0, 1.3);
+    shopCat.target.copy(shopCat.o.position);
+    shopCat.home = true;
+  }
+  function catTarget(p) {
+    const z = shopZone();
+    if (Math.random() < 0.35) {
+      // in de etalage: op de vensterbank
+      p.sill = true;
+      return new THREE.Vector3(rnd(z.x1 + 0.4, z.x2 - 0.4), 0, 1.78);
+    }
+    p.sill = false;
+    return new THREE.Vector3(rnd(z.x1 + 0.3, z.x2), 0, rnd(0.85, 1.6));
+  }
+  // accessoire voor de kat (aankleden in Stijl)
+  let acc = null;
+  function setAccessory(kind) {
+    if (!shopCat) return;
+    if (acc) shopCat.o.remove(acc);
+    acc = null;
+    if (!kind) return;
+    const g = new THREE.Group();
+    const h = shopCat.h || 0.4,
+      L = shopCat.len;
+    g.position.set(0, h * 0.78, L * 0.32);
+    if (kind === 'strik') {
+      const m = toon(0xe8465f);
+      for (const s of [-1, 1]) {
+        const b = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.09, 4), m);
+        b.rotation.z = (s * Math.PI) / 2;
+        b.position.x = s * 0.045;
+        g.add(b);
+      }
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 5), m));
+    } else if (kind === 'sjaal') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.025, 6, 14), toon(0x7f9f8c));
+      ring.rotation.x = Math.PI / 2;
+      g.add(ring);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.1, 0.02), toon(0x7f9f8c));
+      tail.position.set(0.05, -0.06, 0.05);
+      g.add(tail);
+    } else if (kind === 'kroon') {
+      g.position.set(0, h * 1.02, L * 0.36);
+      const m = toon(0xf2c14e);
+      g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.05, 8, 1, true), m));
+      for (let k = 0; k < 5; k++) {
+        const s = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.05, 4), m);
+        s.position.set(Math.cos((k / 5) * Math.PI * 2) * 0.055, 0.045, Math.sin((k / 5) * Math.PI * 2) * 0.055);
+        g.add(s);
+      }
+    }
+    acc = g;
+    shopCat.o.add(g);
+  }
   const setMoving = (p, m) => {
     if (p.moving === m || !p.walk || !p.idle) return;
     p.moving = m;
@@ -186,6 +245,8 @@ export function createPets(scene, theme) {
     },
     pos: (i) => pets[i]?.o.position,
     find: (id) => pets.findIndex((p) => p.id === id),
+    setAccessory,
+    _list: pets,
     update(dt) {
       for (const p of pets) {
         p.mixer.update(dt);
@@ -200,16 +261,24 @@ export function createPets(scene, theme) {
           p.o.position.y = Math.abs(Math.sin(p.hold * 9)) * 0.05;
           continue;
         }
-        p.o.position.y = 0;
+        if (!p.sill || p.moving) p.o.position.y = 0;
         const d = p.target.clone().sub(p.o.position);
         d.y = 0;
         const len = d.length();
         if (len < 0.1) {
           setMoving(p, false);
+          // aangekomen op de vensterbank: hupje omhoog en lekker liggen
+          if (p.home && p.sill && p.o.position.y < 0.01) gsap.to(p.o.position, { y: 0.68, duration: 0.35, ease: 'power2.out' });
           p.wait -= dt;
           if (p.wait <= 0) {
-            p.target.set(rnd(-8.5, 8.5), 0, rnd(4.8, 11));
-            p.wait = rnd(2, 6);
+            if (p.home) {
+              if (p.sill) gsap.to(p.o.position, { y: 0, duration: 0.3, ease: 'power2.in' });
+              p.target.copy(catTarget(p));
+              p.wait = p.sill ? rnd(10, 18) : rnd(3, 7);
+            } else {
+              p.target.set(rnd(-8.5, 8.5), 0, rnd(4.8, 11));
+              p.wait = rnd(2, 6);
+            }
           }
         } else {
           setMoving(p, true);

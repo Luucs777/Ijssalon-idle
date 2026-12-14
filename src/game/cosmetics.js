@@ -42,6 +42,11 @@ export const COSMETICS = [
   { id: 'pattern.strepen', slot: 'pattern', price: 0 },
   { id: 'pattern.effen', slot: 'pattern', price: 8 },
   { id: 'pattern.breed', slot: 'pattern', price: 10 },
+  // de winkelkat aankleden
+  { id: 'pet.geen', slot: 'pet', acc: null, price: 0 },
+  { id: 'pet.strik', slot: 'pet', acc: 'strik', price: 6 },
+  { id: 'pet.sjaal', slot: 'pet', acc: 'sjaal', price: 8 },
+  { id: 'pet.kroon', slot: 'pet', acc: 'kroon', price: 15 },
   // meer hoofddeksels
   { id: 'hat.bandana', slot: 'hat', hat: 'bandana', color: 0xc4705a, price: 6 },
   { id: 'hat.beanie', slot: 'hat', hat: 'beanie', color: 0x7d6b8f, price: 8 },

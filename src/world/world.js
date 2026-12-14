@@ -126,7 +126,13 @@ export function createWorld(canvas, state, { audio, hud }) {
   updateNight();
   setInterval(updateNight, 3000);
   bus.on('dayNight', updateNight);
-  const pets = createPets(scene, CONFIG.loc?.theme);
+  const pets = createPets(scene, CONFIG.loc?.theme, {
+    shopZone: () => {
+      const x1 = F.roomX1(state) + 0.5,
+        d = SHOPDEF.door;
+      return d - 1.0 > x1 + 1.5 ? { x1, x2: d - 1.0 } : { x1: d + 1.0, x2: SHOPDEF.x2 - 0.5 };
+    },
+  });
   F.applyDoor(state);
   const shop = buildShop(brandColor(state.G, 'awning'), state.G.brand?.name || 'Zoet');
   scene.add(shop.group);
@@ -401,6 +407,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     shop.group.userData.bandDirty = true;
   }
   applyFacade();
+  pets.setAccessory(equipped(state.G, 'pet')?.acc ?? null);
   // cosmetica direct toepassen
   bus.on('cosmetics', () => {
     const hat = equipped(state.G, 'hat');
@@ -411,6 +418,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     shop.group.traverse((o) => o.userData.awning && (o.material = toonMat(aw)));
     shop.group.userData.bandDirty = true;
     applyFacade();
+    pets.setAccessory(equipped(state.G, 'pet')?.acc ?? null);
     applyPaint();
     fx.confetti(sim.owner.p.root.position.clone().setY(2.2), 30);
   });
@@ -802,25 +810,26 @@ export function createWorld(canvas, state, { audio, hud }) {
     construction.update(dt);
     fx.update(dt);
   }
-  function update(dt) {
+  // dt = rest van de simulatie-stap, vdt = echte frametijd (voor animaties, ook op trage toestellen)
+  function update(dt, vdt = dt) {
     step(dt);
-    bolle.update(dt);
+    bolle.update(vdt);
     cash.update(time);
-    rig.update(dt);
-    line.tick(dt);
-    terraceView.update(dt, nightK);
+    rig.update(vdt);
+    line.tick(vdt);
+    terraceView.update(vdt, nightK);
     wallView.update(nightK);
     // voorgevelband: doorzichtig als je de zaak in kijkt, dicht als je uitzoomt
     const frontA = rig.view === 'inside' ? 1 : THREE.MathUtils.clamp((rig.zoom - 1.12) / 0.3, 0, 1) * 0.66 + 0.34;
     shop.setFrontAlpha(frontA);
     terraceView.setAlpha(frontA < 0.99 ? Math.max(0.18, frontA - 0.12) : 1);
-    pets.update(dt);
+    pets.update(vdt);
     for (const tr of trees) tr.rotation.z = Math.sin(time * 1.2 + tr.userData.sway) * 0.025;
     const wind = specials.weather === 'rain' ? 2.2 : 1;
     shop.awning.rotation.x = 0.45 + Math.sin(time * 1.3) * 0.02 * wind + Math.sin(time * 3.1) * 0.006 * wind;
     for (const o of swayers) o.rotation.x = o.userData.awnSway.base + Math.sin(time * 1.6 + o.userData.awnSway.ph) * 0.03 * wind;
-    canal?.userData.update(dt);
-    seasonParticles?.update(dt);
+    canal?.userData.update(vdt);
+    seasonParticles?.update(vdt);
     updateArrows(time);
 
     // zonder dikke cartoonlijnen: rustiger, volwassener beeld
@@ -860,7 +869,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     return renderer.domElement.toDataURL('image/png');
   }
   const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
-  return { pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { pets, pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

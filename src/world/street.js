@@ -194,7 +194,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
       });
     } else if (r < 0.7 && pets) {
       // de hond (of kat) aaien als die in de buurt is
-      const i = pets.find(Math.random() < 0.7 ? 'shiba' : 'cat');
+      const i = pets.find('shiba'); // de kat woont binnen in de zaak
       const pp = i >= 0 ? pets.pos(i) : null;
       if (!pp || pp.distanceTo(w.p.root.position) > 9) return;
       const spot = pp.clone().add(new THREE.Vector3(0.55, 0, 0.35));

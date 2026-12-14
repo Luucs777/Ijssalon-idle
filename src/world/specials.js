@@ -3,6 +3,7 @@
 // VIP-gasten, bezorgfietsen, gondelgroepen, lopende band en raketten.
 import { season, seasonId } from '../game/seasons.js';
 import * as THREE from 'three';
+import { decorEffects, sfeerLevel } from '../game/decor.js';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
@@ -215,7 +216,9 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   function specialTick(dt) {
     for (const k of Object.keys(timers)) timers[k] -= dt;
     if (timers.critic <= 0) {
-      if (sim.spawn(false, { extra: { critic: true, hat: 'beret', patience: 16, payMult: 3 } })) hud.toast(t('critic.arrives'));
+      if (sim.spawn(false, { extra: { critic: true, hat: 'beret', patience: 16, payMult: 3, arrivedAt: Date.now() } })) {
+        hud.toast(t('critic.arrives'));
+      }
       timers.critic = rand(170, 240);
     }
     if (timers.kid <= 0) {
@@ -245,9 +248,19 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   sim.hooks.onServe = (c) => {
     if (weather.kind === 'heat') eco.stat(state, 'heatwaveServed');
     if (c.critic) {
-      state.rep = Math.min(100, (state.rep || 0) + 5);
-      hud.toast(t('critic.happy'));
-      fx.confetti(c.p.root.position.clone().setY(2.5), 30);
+      // recensie: snel geholpen, schone tafels en een gezellige zaak
+      const secs = (Date.now() - (c.arrivedAt || Date.now())) / 1000;
+      const speed = secs < 25 ? 5 : secs < 40 ? 4 : secs < 60 ? 3 : secs < 80 ? 2 : 1;
+      const dirty = (state.dirty || []).filter(Boolean).length;
+      const clean = dirty === 0 ? 5 : dirty === 1 ? 4 : dirty === 2 ? 3 : 2;
+      const lvl = sfeerLevel(decorEffects(state).sfeer);
+      const score = Math.max(1, Math.min(5, Math.round((speed * 0.45 + clean * 0.25 + (1 + lvl * 0.8) * 0.3) * 2) / 2));
+      state.rep = Math.min(100, (state.rep || 0) + score * 1.5);
+      state.G.book = state.G.book || {};
+      state.G.book.reviews = [...(state.G.book.reviews || []), Math.round(score * 2) / 2].slice(-20);
+      if (score >= 4) state.reviewBoostUntil = Date.now() + 10 * 60 * 1000;
+      fx.confetti(c.p.root.position.clone().setY(2.5), 20 + score * 8);
+      bus.emit('review', { score, speed, clean, lvl });
     }
     if (c.vip) eco.stat(state, 'vipServed');
     if (c.bike) eco.stat(state, 'bikeOrders');

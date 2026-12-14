@@ -605,6 +605,10 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     scene.add(p.root);
     const c = { p, state: 'toQueue', qi: q, side, flavor: null, claimedBy: null, bubble: null, spot: -1, wait: null, ...opts.extra };
     if (opts.extra?.hat) p.addHat?.(opts.extra.hat);
+    // bijzondere bezoekers voor het verzamelboek
+    for (const k of ['critic', 'vip', 'bike', 'rocket', 'tourist'])
+      if (opts.extra?.[k]) bus.emit('visitor', k);
+    if (opts.extra?.group) bus.emit('visitor', 'group');
     p.hit.userData.tap = { type: 'customer', c };
     customers.push(c);
     p.setPath([LAYOUT.entry[side], ...route(LAYOUT.entry[side], LAYOUT.queue[q])], () => arriveQueue(c));

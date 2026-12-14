@@ -468,7 +468,9 @@ export function attraction(s, weather = 'none') {
   const dfx = decorEffects(s);
   a += dfx.attract;
   a *= ratingCrowd(s) * Math.sqrt(dfx.customers);
-  return Math.max(0.05, Math.min(CONFIG.street.maxAttraction * 1.2, a));
+  // goede recensie in De Grachtkrant: even extra druk
+  if ((s.reviewBoostUntil || 0) > Date.now()) a *= 1.3;
+  return Math.max(0.05, Math.min(CONFIG.street.maxAttraction * 1.3, a));
 }
 
 /* ================= uitleg ================= */
