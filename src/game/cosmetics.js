@@ -31,6 +31,21 @@ export const COSMETICS = [
   { id: 'sign.groen', slot: 'sign', color: 0x4f6b5a, price: 10 },
   { id: 'sign.navy', slot: 'sign', color: 0x2f3e55, price: 12 },
   { id: 'sign.goud', slot: 'sign', color: 0xc9973b, price: 15 },
+  // gevel van je pand (borstwering, pilaren en gevelbalk)
+  { id: 'gevel.baksteen', slot: 'gevel', color: 0x9c5a43, price: 0 },
+  { id: 'gevel.wit', slot: 'gevel', color: 0xece5d8, price: 12 },
+  { id: 'gevel.groen', slot: 'gevel', color: 0x4f6b5a, price: 15 },
+  { id: 'gevel.blauw', slot: 'gevel', color: 0x52677f, price: 15 },
+  { id: 'gevel.zwart', slot: 'gevel', color: 0x2e2e33, price: 20 },
+  { id: 'gevel.roze', slot: 'gevel', color: 0xd9a0a6, price: 20 },
+  // luifelpatroon
+  { id: 'pattern.strepen', slot: 'pattern', price: 0 },
+  { id: 'pattern.effen', slot: 'pattern', price: 8 },
+  { id: 'pattern.breed', slot: 'pattern', price: 10 },
+  // meer hoofddeksels
+  { id: 'hat.bandana', slot: 'hat', hat: 'bandana', color: 0xc4705a, price: 6 },
+  { id: 'hat.beanie', slot: 'hat', hat: 'beanie', color: 0x7d6b8f, price: 8 },
+  { id: 'hat.bucket', slot: 'hat', hat: 'bucket', color: 0xc99a42, price: 10 },
   // exclusief: startpakket en IJspas
   { id: 'awning.nacht', slot: 'awning', color: 0x2f3e55, source: 'starter' },
   { id: 'hat.tophat', slot: 'hat', hat: 'tophat', source: 'pass' },

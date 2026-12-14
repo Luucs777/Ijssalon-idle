@@ -11,7 +11,7 @@ import * as goals from '../game/goals.js';
 import { ICON, ingIcon } from './hud.js';
 import { INGREDIENTS, RECIPES } from '../game/metadata.js';
 import * as daily from '../game/daily.js';
-import { COSMETICS, owns, equipped, buyCosmetic, equip } from '../game/cosmetics.js';
+import { COSMETICS, owns, equipped, buyCosmetic, equip, brandColor } from '../game/cosmetics.js';
 import { activeEvents, daysLeft } from '../game/events.js';
 import * as eco from '../game/economy.js';
 import { money } from '../i18n.js';
@@ -379,12 +379,21 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     api.$('sheet-swatch').style.background = '#FFE4F0';
     api.$('sheet-swatch').innerHTML = NAV_ICON.wardrobe;
     api.$('sheet-buy').hidden = true;
-    const slots = ['hat', 'staff', 'awning', 'sign', 'wall', 'floor'].map((slot) => {
+    const slots = ['hat', 'staff', 'gevel', 'awning', 'pattern', 'sign', 'wall', 'floor'].map((slot) => {
       const items = COSMETICS.filter((c) => c.slot === slot)
         .map((c) => {
           const own = owns(G, c.id);
           const on = equipped(G, slot)?.id === c.id;
-          const sw = c.color != null ? `#${c.color.toString(16).padStart(6, '0')}` : '#F5EEE3';
+          const awc = brandColor(G, 'awning');
+          const awHex = `#${(awc ?? 0xc4705a).toString(16).padStart(6, '0')}`;
+          const sw =
+            slot === 'pattern'
+              ? c.id === 'pattern.effen'
+                ? awHex
+                : `repeating-linear-gradient(90deg, ${awHex} 0 ${c.id === 'pattern.breed' ? 10 : 5}px, #F5EEE3 ${c.id === 'pattern.breed' ? 10 : 5}px ${c.id === 'pattern.breed' ? 20 : 10}px)`
+              : c.color != null
+                ? `#${c.color.toString(16).padStart(6, '0')}`
+                : '#F5EEE3';
           let btn;
           if (on) btn = `<span class="row-done">${t('wardrobe.on')}</span>`;
           else if (own) btn = `<button class="row-buy can" data-eq="${c.id}">${t('wardrobe.wear')}</button>`;
@@ -396,8 +405,22 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
         .join('');
       return `<h3 class="sub-h">${t('wardrobe.' + slot)}</h3><div class="rows">${items}</div>`;
     });
-    body.innerHTML = `<button class="buy can" data-you><span>${t('wardrobe.you')}</span><b>${t('wardrobe.youSub')}</b></button><p class="sheet-text">${t('wardrobe.text')}</p>${slots.join('')}`;
+    const adN = store.adsLeft(G, 'style');
+    body.innerHTML = `<button class="buy can" data-you><span>${t('wardrobe.you')}</span><b>${t('wardrobe.youSub')}</b></button>
+      <div class="earn-bar"><span><b>${t('earn.title')}</b><small>${t('earn.sub')}</small></span><button class="row-buy ${adN > 0 ? 'can' : ''}" data-ad ${adN > 0 ? '' : 'disabled'}>▶ +3 ${ICON.sprinkle}<em>${adN}/3</em></button><button class="row-buy" data-shop>${t('earn.buy')}</button></div>
+      <p class="sheet-text">${t('wardrobe.text')}</p>${slots.join('')}`;
     body.querySelector('[data-you]').addEventListener('click', () => bus.emit('openYou'));
+    body.querySelector('[data-ad]')?.addEventListener('click', () =>
+      hud.watchAd('style', () => {
+        G.sprinkles = (G.sprinkles || 0) + 3;
+        bus.emit('sprinkles', G.sprinkles);
+        audio.play('upgrade');
+        hud.toast(t('earn.got'));
+        hud.refresh();
+        renderWardrobe(body, api);
+      }),
+    );
+    body.querySelector('[data-shop]')?.addEventListener('click', () => (hud.closeSheet(), setTimeout(openShop, 300)));
     const after = () => {
       audio.play('upgrade');
       hud.toast(t('wardrobe.applied'));

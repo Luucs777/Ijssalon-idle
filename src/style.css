@@ -3284,3 +3284,26 @@ body { -webkit-font-smoothing: antialiased; }
 .modal-card.paper .later {
   font-family: var(--font);
 }
+.earn-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 4px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: #fff4e6;
+}
+.earn-bar > span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.earn-bar small {
+  color: #8a6f5a;
+}
+.earn-bar .row-buy em {
+  font-style: normal;
+  font-size: 11px;
+  opacity: 0.6;
+  margin-left: 4px;
+}

@@ -387,6 +387,20 @@ export function createWorld(canvas, state, { audio, hud }) {
     }
   }
   applyPaint();
+  // gevelkleur en luifelpatroon
+  function applyFacade() {
+    shop.setFacade(equipped(state.G, 'gevel')?.color ?? 0x9c5a43);
+    const pat = equipped(state.G, 'pattern')?.id ?? 'pattern.strepen';
+    const aw = brandColor(state.G, 'awning');
+    shop.group.traverse((o) => {
+      if (!o.userData.awnCream && !o.userData.awning) return;
+      const i = o.userData.awnIndex ?? 0;
+      const colored = pat === 'pattern.effen' ? true : pat === 'pattern.breed' ? Math.floor(i / 2) % 2 === 0 : i % 2 === 0;
+      o.material = toonMat(colored ? aw : PAL.cream);
+    });
+    shop.group.userData.bandDirty = true;
+  }
+  applyFacade();
   // cosmetica direct toepassen
   bus.on('cosmetics', () => {
     const hat = equipped(state.G, 'hat');
@@ -396,6 +410,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     const aw = brandColor(state.G, 'awning');
     shop.group.traverse((o) => o.userData.awning && (o.material = toonMat(aw)));
     shop.group.userData.bandDirty = true;
+    applyFacade();
     applyPaint();
     fx.confetti(sim.owner.p.root.position.clone().setY(2.2), 30);
   });

@@ -430,11 +430,15 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   for (let i = 0; i < n; i++) {
     const seg = M(rbox(segW + 0.01, 0.07, 0.6, 0.03, 2), toon(i % 2 ? PAL.cream : awningColor), S.x1 - 0.1 + segW * (i + 0.5), 0, 0.3);
     if (!(i % 2)) seg.userData.awning = true;
+    else seg.userData.awnCream = true;
+    seg.userData.awnIndex = i;
     awning.add(seg);
     const sc = M(new THREE.CylinderGeometry(segW / 2, segW / 2, 0.07, 12, 1, false, 0, Math.PI), toon(i % 2 ? PAL.cream : awningColor), S.x1 - 0.1 + segW * (i + 0.5), -0.02, 0.6);
     sc.rotation.x = Math.PI / 2;
     sc.rotation.z = Math.PI;
     if (!(i % 2)) sc.userData.awning = true;
+    else sc.userData.awnCream = true;
+    sc.userData.awnIndex = i;
     awning.add(sc);
   }
   awning.rotation.x = 0.45;
@@ -485,7 +489,13 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   };
 
   for (const sx of [-1.6, 1.6]) g.add(M(new THREE.CylinderGeometry(0.06, 0.06, 0.8, 6), toon(PAL.choc), sx, 3.75, S.kitchenZ - 0.05));
-  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning };
+  // gevelkleur: alle baksteen-delen van het pand (ook de delen die later opnieuw gebouwd worden)
+  const setFacade = (hex) => {
+    brick.color.setHex(hex);
+    g.traverse((o) => o.isMesh && o.userData.brickPart && o.material !== brick && o.material.color.setHex(hex));
+  };
+  g.traverse((o) => o.isMesh && o.material === brick && (o.userData.brickPart = true));
+  return { group: g, signTop: new THREE.Vector3(0, 5.1, S.kitchenZ), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning, setFacade };
 }
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */
