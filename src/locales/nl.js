@@ -1111,6 +1111,8 @@ export default {
   'set.sound.sub': 'Geluidjes bij tikken en verkopen',
   'set.dayNight': 'Dag en nacht',
   'set.dayNight.sub': 'Korte avonden met lantaarns (uit = altijd dag)',
+  'set.music': 'Muziek',
+  'set.music.sub': 'Een deuntje per seizoen (geluiden en grachtgeruis blijven)',
   'set.depth': 'Diepte-effect',
   'set.depth.sub': 'Zachte waas boven en onder, als een miniatuurwereld (uit = sneller op oudere telefoons)',
   'set.vibrate': 'Trillen',

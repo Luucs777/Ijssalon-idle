@@ -251,6 +251,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
   const bikes = [];
   let bikeT = rand(2, 5);
   function spawnBike() {
+    if (Math.random() < 0.45) setTimeout(() => audio.play('bell'), 1500 + Math.random() * 2500);
     const dir = Math.random() < 0.5 ? 1 : -1;
     const g = new THREE.Group();
     const tyre = toon(0x2e2e33);

@@ -67,40 +67,93 @@ const SOUNDS = {
       }
       return a * env(t, 0.05, 1.6);
     }),
+  // meeuw: twee schreeuwtjes met vibrato
+  gull: () =>
+    render(0.9, (t) => {
+      const k = t < 0.42 ? t : t - 0.45;
+      if (k < 0) return 0;
+      const f = 1700 - k * 1600 + Math.sin(t * 90) * 60;
+      return Math.sin(TAU * f * k) * env(k, 0.02, 7) * 0.12 * (0.6 + 0.4 * Math.sin(TAU * 3 * f * k));
+    }),
+  // fietsbel: tring-tring
+  bell: () =>
+    render(0.6, (t) => {
+      const k = t % 0.16;
+      const ring = Math.sin(TAU * 2350 * k) + 0.6 * Math.sin(TAU * 3320 * k) + 0.3 * Math.sin(TAU * 4700 * k);
+      return t < 0.32 ? ring * env(k, 0.001, 22) * 0.1 : 0;
+    }),
+  // bootje: putt-putt van een motortje
+  boat: () =>
+    render(1.4, (t) => {
+      const ph = (t * 7) % 1;
+      return Math.sin(TAU * 58 * t) * Math.exp(-ph * 9) * 0.22 * env(t, 0.2, 1.4);
+    }),
+  // schep door het ijs
+  scoop: () =>
+    render(0.32, (t) => {
+      const n = Math.random() * 2 - 1;
+      return n * Math.sin(TAU * (300 + t * 900) * t) * env(t, 0.02, 9) * 0.12;
+    }),
   tick: () => render(0.06, (t) => tri(1500 + Math.random() * 300, t) * env(t, 0.002, 70) * 0.18),
   nope: () => render(0.22, (t) => tri(220 - t * 200, t) * env(t, 0.005, 14) * 0.3),
 };
 
-// vrolijk marimba-deuntje (pentatonisch), naadloos te herhalen
-function music() {
-  const bpm = 104;
-  const beat = 60 / bpm;
-  const bars = 4;
-  const dur = bars * 4 * beat;
-  const C = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3];
-  const mel = [0, 2, 4, 5, 4, 2, 3, -1, 2, 4, 5, 7, 6, 4, 5, -1, 4, 5, 7, 5, 4, 2, 3, 2, 0, 2, 4, 2, 1, 0, 0, -1];
-  const bass = [130.8, 130.8, 110, 110, 87.3, 87.3, 98, 98];
-  const marimba = (f, lt) => (Math.sin(TAU * f * lt) + 0.35 * Math.sin(TAU * f * 4 * lt) * Math.exp(-lt * 30)) * Math.exp(-lt * 7);
+// Muziek per seizoen (eigen composities, in code opgewekt), 8 maten, naadloos te herhalen.
+//  lente: marimba, opgewekt · zomer: getokkelde 'ukelele', luchtig · herfst: zachte piano, rustig · winter: speeldoos en belletjes
+const SCALE = [261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784, 880];
+const MINOR = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3, 784];
+const SONGS = {
+  lente: { bpm: 104, scale: SCALE, mel: [0, 2, 4, 5, 4, 2, 3, -1, 2, 4, 5, 7, 6, 4, 5, -1, 4, 5, 7, 5, 4, 2, 3, 2, 0, 2, 4, 2, 1, 0, 0, -1, 4, 4, 5, 7, 8, 7, 5, -1, 5, 4, 2, 4, 5, 4, 2, -1, 0, 2, 4, 5, 7, 5, 4, 2, 3, 2, 1, 2, 0, -1, 0, -1], bass: [130.8, 130.8, 110, 110, 87.3, 87.3, 98, 98], voice: 'marimba', shaker: 1 },
+  zomer: { bpm: 112, scale: SCALE, mel: [4, -1, 4, 5, 7, -1, 5, 4, 2, -1, 2, 4, 5, 4, 2, -1, 4, -1, 4, 5, 7, 8, 7, 5, 4, 5, 4, 2, 0, -1, -1, -1, 7, -1, 7, 8, 9, 8, 7, 5, 4, -1, 4, 5, 7, 5, 4, 2, 4, 5, 4, 2, 0, 2, 4, 5, 4, 2, 1, 2, 0, -1, -1, -1], bass: [130.8, 98, 110, 87.3, 130.8, 98, 87.3, 98], voice: 'pluck', shaker: 1.4 },
+  herfst: { bpm: 84, scale: MINOR, mel: [5, -1, 4, 3, 1, -1, 2, 3, 4, -1, 3, 1, 0, -1, -1, -1, 3, -1, 4, 5, 6, 5, 4, -1, 3, 4, 3, 1, 2, -1, -1, -1, 5, -1, 6, 7, 6, -1, 5, 4, 3, -1, 4, 5, 4, 3, 1, -1, 0, 1, 3, 4, 3, -1, 1, 0, 1, -1, 0, -1, -1, -1, -1, -1], bass: [110, 110, 87.3, 87.3, 98, 98, 82.4, 82.4], voice: 'piano', shaker: 0.4 },
+  winter: { bpm: 92, scale: SCALE.map((f) => f * 2), mel: [4, 7, 5, 4, 2, 4, 0, -1, 2, 4, 5, 4, 2, 1, 2, -1, 4, 7, 8, 7, 5, 4, 5, -1, 4, 5, 4, 2, 1, 2, 0, -1, 7, -1, 8, 7, 5, -1, 4, 5, 4, -1, 2, 4, 5, 4, 2, -1, 0, 2, 4, 2, 4, 5, 7, 5, 4, 2, 1, 2, 0, -1, -1, -1], bass: [130.8, 130.8, 110, 110, 87.3, 87.3, 98, 98], voice: 'musicbox', shaker: 0.8, bells: true },
+};
+const VOICES = {
+  marimba: (f, lt) => (Math.sin(TAU * f * lt) + 0.35 * Math.sin(TAU * f * 4 * lt) * Math.exp(-lt * 30)) * Math.exp(-lt * 7) * 0.22,
+  pluck: (f, lt) => (Math.sin(TAU * f * lt) + 0.5 * Math.sin(TAU * f * 2 * lt) + 0.25 * Math.sin(TAU * f * 3 * lt)) * Math.exp(-lt * 9) * 0.13,
+  piano: (f, lt) => (Math.sin(TAU * f * lt) + 0.4 * Math.sin(TAU * f * 2 * lt) * Math.exp(-lt * 4) + 0.15 * Math.sin(TAU * f * 3 * lt)) * Math.exp(-lt * 3.2) * 0.14,
+  musicbox: (f, lt) => (Math.sin(TAU * f * lt) + 0.3 * Math.sin(TAU * f * 3.01 * lt) * Math.exp(-lt * 12)) * Math.exp(-lt * 5) * 0.12,
+};
+function music(seasonId = 'lente') {
+  const S = SONGS[seasonId] || SONGS.lente;
+  const beat = 60 / S.bpm;
+  const dur = 8 * 4 * beat;
+  const voice = VOICES[S.voice];
   return render(dur, (t) => {
     const i = Math.floor(t / (beat / 2));
     const lt = t - i * (beat / 2);
     let s = 0;
-    const m = mel[i % mel.length];
-    if (m >= 0) s += marimba(C[m], lt) * 0.22;
+    const m = S.mel[i % S.mel.length];
+    if (m >= 0) s += voice(S.scale[m], lt);
+    // naklinkende vorige noot (legato)
+    const pm = S.mel[(i - 1 + S.mel.length) % S.mel.length];
+    if (pm >= 0 && S.voice !== 'pluck') s += voice(S.scale[pm], lt + beat / 2) * 0.6;
     const bi = Math.floor(t / (beat * 2));
     const blt = t - bi * beat * 2;
-    s += Math.sin(TAU * bass[bi % bass.length] * blt) * Math.exp(-blt * 2.2) * 0.16;
+    s += Math.sin(TAU * S.bass[bi % S.bass.length] * blt) * Math.exp(-blt * 2.2) * 0.15;
     // zachte shaker
-    const hi = Math.floor(t / (beat / 2));
-    const hlt = t - hi * (beat / 2);
-    s += (Math.random() * 2 - 1) * Math.exp(-hlt * 60) * (hi % 2 ? 0.03 : 0.015);
-    // zachte fade aan de randen tegen klikjes
+    const hlt = lt;
+    s += (Math.random() * 2 - 1) * Math.exp(-hlt * 60) * (i % 2 ? 0.03 : 0.015) * S.shaker;
+    // winter: sleebelletjes op de tel
+    if (S.bells && i % 4 === 0) s += (Math.sin(TAU * 2637 * lt) + Math.sin(TAU * 3520 * lt)) * Math.exp(-lt * 25) * 0.025;
     const edge = Math.min(1, t / 0.02, (dur - t) / 0.02);
     return s * edge;
   });
 }
 
-export function createAudio(state) {
+// Grachtgeluid: zacht kabbelend water (gefilterde ruis met golfjes)
+function waterLoop() {
+  let lp = 0;
+  const dur = 8;
+  return render(dur, (t) => {
+    lp += ((Math.random() * 2 - 1) - lp) * 0.06;
+    const swell = 0.55 + 0.45 * Math.sin(TAU * 0.25 * t) * Math.sin(TAU * 0.125 * t + 1);
+    const edge = Math.min(1, t / 0.3, (dur - t) / 0.3);
+    return lp * swell * 0.5 * edge;
+  });
+}
+
+export function createAudio(state, { season = 'lente' } = {}) {
   const howls = {};
   for (const [name, gen] of Object.entries(SOUNDS)) {
     howls[name] = new Howl({ src: [toWavUrl(gen())], format: ['wav'], volume: 0.8 });
@@ -112,9 +165,16 @@ export function createAudio(state) {
   function startMusic() {
     if (musicStarted) return;
     musicStarted = true;
-    musicHowl = new Howl({ src: [toWavUrl(music())], format: ['wav'], loop: true, volume: 0.3 });
-    musicHowl.play();
+    // even wachten met opwekken zodat het eerste tikje niet hapert
+    setTimeout(() => {
+      musicHowl = new Howl({ src: [toWavUrl(music(season))], format: ['wav'], loop: true, volume: musicOn() ? 0.28 : 0 });
+      musicHowl.play();
+      waterHowl = new Howl({ src: [toWavUrl(waterLoop())], format: ['wav'], loop: true, volume: 0.22 });
+      waterHowl.play();
+    }, 120);
   }
+  let waterHowl = null;
+  const musicOn = () => state.G?.settings?.music !== false;
   // muziek pas na de eerste aanraking (browsers blokkeren autoplay)
   const kick = () => {
     startMusic();
@@ -136,6 +196,10 @@ export function createAudio(state) {
     setMuted(m) {
       state.muted = m;
       Howler.mute(m);
+    },
+    /** Muziek aan/uit (geluiden blijven). */
+    setMusic(on) {
+      musicHowl?.volume(on ? 0.28 : 0);
     },
   };
 }

@@ -306,6 +306,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     s.p.setPath(route(s.p.root.position, target), () => {
       s.state = 'scooping';
       s.p.pose = 'scoop';
+      if (s.kind === 'owner' || Math.random() < 0.35) audio.play('scoop');
       s.p.lookAt = new THREE.Vector3(target.x, 0, -6);
       s.scoopLeft = s.tasks.length;
       s.scoopT = eco.scoopTime(state, c.flavor);

@@ -9,6 +9,7 @@ export function createSettings({ state, hud, audio }) {
   G.settings = G.settings || {};
   if (G.settings.dayNight == null) G.settings.dayNight = true;
   if (G.settings.depth == null) G.settings.depth = true;
+  if (G.settings.music == null) G.settings.music = true;
   if (G.settings.vibrate == null) G.settings.vibrate = true;
   const old = document.getElementById('mute');
   const btn = old.cloneNode(false);
@@ -23,13 +24,14 @@ export function createSettings({ state, hud, audio }) {
     api.$('sheet-swatch').style.background = '#F5EEE3';
     api.$('sheet-swatch').innerHTML = GEAR;
     api.$('sheet-buy').hidden = true;
-    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('vibrate', G.settings.vibrate)}</div>`;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('vibrate', G.settings.vibrate)}</div>`;
     body.querySelectorAll('[data-set]').forEach((i) =>
       i.addEventListener('change', () => {
         const k = i.dataset.set;
         if (k === 'sound') audio.setMuted(!i.checked);
         else G.settings[k] = i.checked;
         if (k === 'dayNight') bus.emit('dayNight');
+        if (k === 'music') audio.setMusic(i.checked);
         audio.play('tap');
       }),
     );

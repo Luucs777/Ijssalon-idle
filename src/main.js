@@ -23,6 +23,7 @@ import { createAtelier } from './ui/atelier.js';
 import { createSeason } from './ui/season.js';
 import { createSettings } from './ui/settings.js';
 import { createBook } from './ui/book.js';
+import { seasonId } from './game/seasons.js';
 import * as F from './game/floor.js';
 import * as goals from './game/goals.js';
 import * as staff from './game/staff.js';
@@ -74,7 +75,7 @@ async function boot() {
     await startScreen(root.G);
     writeSave(root);
   }
-  const audio = createAudio(state);
+  const audio = createAudio(state, { season: seasonId() });
   const hud = createHud(state, audio);
   let world;
   try {

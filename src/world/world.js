@@ -810,6 +810,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     construction.update(dt);
     fx.update(dt);
   }
+  let ambT = 8;
   // dt = rest van de simulatie-stap, vdt = echte frametijd (voor animaties, ook op trage toestellen)
   function update(dt, vdt = dt) {
     step(dt);
@@ -829,6 +830,13 @@ export function createWorld(canvas, state, { audio, hud }) {
     shop.awning.rotation.x = 0.45 + Math.sin(time * 1.3) * 0.02 * wind + Math.sin(time * 3.1) * 0.006 * wind;
     for (const o of swayers) o.rotation.x = o.userData.awnSway.base + Math.sin(time * 1.6 + o.userData.awnSway.ph) * 0.03 * wind;
     canal?.userData.update(vdt);
+    // grachtgeluiden af en toe: meeuwen (overdag) en een bootje
+    ambT -= vdt;
+    if (ambT <= 0) {
+      ambT = 14 + Math.random() * 20;
+      if (Math.random() < 0.6 && nightK < 0.5) audio.play('gull', 0.9 + Math.random() * 0.25);
+      else audio.play('boat');
+    }
     seasonParticles?.update(vdt);
     updateArrows(time);
 
