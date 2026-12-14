@@ -8,7 +8,8 @@
   --mango: #d6a548;
   --choc: #2f2a26;
   --sky: #cdeee9;
-  --font: 'Fredoka', 'Baloo 2', ui-rounded, system-ui, sans-serif;
+  --font: 'Outfit', ui-rounded, system-ui, sans-serif;
+  --serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
@@ -3414,3 +3415,101 @@ body { -webkit-font-smoothing: antialiased; }
 @media (max-height: 500px) {
   .nav { top: calc(var(--safe-t) + 190px); max-height: calc(100vh - var(--safe-t) - 190px - var(--safe-b) - 4px); }
 }
+
+/* =====================================================================
+   UI-huid "ijssalon" (zie docs/STYLE_GUIDE.md): snoepknoppen, druiprand, wafelbalk
+   ===================================================================== */
+:root {
+  --candy: #d27b63;
+  --candy-l: #e59a82;
+  --candy-d: #9c5341;
+  --cone: #e2a75e;
+  --cone-d: #b97c3a;
+  --wafel-pat: repeating-linear-gradient(45deg, rgba(120, 70, 20, 0.22) 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, rgba(120, 70, 20, 0.22) 0 2px, transparent 2px 9px);
+}
+/* snoepknoppen: zacht verloop, glimrand boven, dikte eronder, inveren bij tikken */
+.row-buy.can,
+.buy.can,
+.shop-card .go {
+  background: linear-gradient(180deg, var(--candy-l) 0%, var(--candy) 55%, #c56d55 100%);
+  color: #fffaf3;
+  border: 0;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), inset 0 -2px 0 rgba(0, 0, 0, 0.1), 0 3px 0 var(--candy-d), 0 5px 10px rgba(156, 83, 65, 0.25);
+  text-shadow: 0 1px 0 rgba(120, 50, 35, 0.35);
+  position: relative;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.row-buy.can::before,
+.buy.can::before {
+  content: '';
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 2px;
+  height: 30%;
+  border-radius: 999px;
+  background: linear-gradient(rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.row-buy.can:active,
+.buy.can:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35), 0 1px 0 var(--candy-d), 0 2px 4px rgba(156, 83, 65, 0.2);
+}
+/* niet betaalbaar: rustig vanille, geen snoep */
+.row-buy:not(.can) {
+  background: #efe6d8;
+  color: rgba(47, 42, 38, 0.6);
+  border: 0;
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.06);
+}
+.buy.can b {
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--choc);
+  border: 0;
+  text-shadow: none;
+}
+/* druiprand: het scherm "druipt" als een bolletje ijs over de rand */
+.sheet::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  height: 20px;
+  background:
+    radial-gradient(ellipse 9px 11px at 9% 5px, var(--candy) 98%, transparent 100%),
+    radial-gradient(ellipse 7px 14px at 28% 5px, var(--candy) 98%, transparent 100%),
+    radial-gradient(ellipse 6px 8px at 47% 5px, var(--candy) 98%, transparent 100%),
+    radial-gradient(ellipse 8px 13px at 71% 5px, var(--candy) 98%, transparent 100%),
+    radial-gradient(ellipse 6px 9px at 91% 5px, var(--candy) 98%, transparent 100%),
+    linear-gradient(var(--candy) 0 6px, transparent 6px);
+  opacity: 0.85;
+  pointer-events: none;
+}
+/* voortgang als een gevuld hoorntje (wafelpatroon) */
+.goal-bar em,
+.wk-tier em,
+.job-run i b,
+.build-timer em {
+  background-color: var(--cone) !important;
+  background-image: var(--wafel-pat), linear-gradient(180deg, rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0) 60%) !important;
+  box-shadow: inset 0 -1px 0 var(--cone-d);
+}
+/* tabbladen: aan = snoepje */
+.bs-tab.on {
+  background: var(--candy);
+  border-color: var(--candy);
+  color: #fffaf3;
+}
+/* kaarten iets warmer en zachter */
+.bs-card {
+  border: 0;
+  box-shadow: 0 2px 0 #eadfce, 0 6px 14px rgba(91, 58, 41, 0.08);
+}
+
+/* krant: kop in DM Serif, lopende tekst in een rustige leesletter */
+.paper p, .paper li, .paper .np-lead, .paper .np-cols { font-family: Georgia, 'Times New Roman', serif; }
+.paper .np-head b { font-size: 20px; white-space: nowrap; }
+.paper .np-head span { font-size: 11px; }
+.paper .ms-new b, .paper .np-kicker { font-family: var(--font); }

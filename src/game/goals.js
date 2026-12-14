@@ -53,9 +53,17 @@ const TEMPLATE = [
   // Hoofdstuk 5–6 (week 2–3): grand café en de weg naar het strand
   { t: 'level', f: 1, n: 25, r: { money: 8000, ing: { kers: 1, slagroom: 1 } } },
   { t: 'menu', id: 'wafel', n: 1, r: { money: 9000 } },
-  { t: 'build', id: 'grandcafe', r: { money: 2000000, sprinkles: 20 } },
-  { t: 'level', f: 0, n: 50, r: { money: 25000, sprinkles: 15 } },
-  { t: 'serve', n: 5000, r: { money: 30000, sprinkles: 20 } },
+  { t: 'build', id: 'binnen4', r: { money: 300000, sprinkles: 5 } },
+  { t: 'level', f: 0, n: 50, r: { money: 250000, sprinkles: 10 } },
+  { t: 'crea', n: 6, r: { money: 200000, sprinkles: 5 } },
+  { t: 'terrace', n: 8, r: { money: 400000, sprinkles: 10 } },
+  // Hoofdstuk 6 (week 3–4): de binnenzaal vol, vitrines op topniveau, dan het grand café
+  { t: 'build', id: 'binnen6', r: { money: 800000, sprinkles: 10 } },
+  { t: 'level', f: 1, n: 50, r: { money: 600000, sprinkles: 10 } },
+  { t: 'serve', n: 5000, r: { money: 800000, sprinkles: 15 } },
+  { t: 'level', f: 0, n: 75, r: { money: 1500000, sprinkles: 15 } },
+  { t: 'build', id: 'grandcafe', r: { money: 2000000, sprinkles: 30 } },
+  { t: 'level', f: 0, n: 100, r: { money: 5000000, sprinkles: 40 } },
 ];
 
 // extra doel per locatie-mechaniek (komt op plek 12)
