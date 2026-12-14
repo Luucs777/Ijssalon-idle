@@ -356,7 +356,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     x.font = '700 54px Outfit, system-ui, sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
-    x.fillText('TE HUUR', 128, 66);
+    x.fillText(t('sign.forRent'), 128, 66, 236);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     const g = new THREE.Group();
@@ -860,11 +860,11 @@ export function createWorld(canvas, state, { audio, hud }) {
         return c ? toScreen(c.p.root.position.clone().setY(3.1)) : null;
       }
       case 'terrace':
-        return navTarget('Bouwen');
+        return navTarget(t('bs.title'));
       case 'crea':
         return navTarget(t('lab.title'));
       case 'counters':
-        return state.money >= (CONFIG.floor.counterCost[(state.counters ?? 3) - 1] ?? Infinity) * CONFIG.mult ? navTarget('Bouwen') : null;
+        return state.money >= (CONFIG.floor.counterCost[(state.counters ?? 3) - 1] ?? Infinity) * CONFIG.mult ? navTarget(t('bs.title')) : null;
       case 'mkt':
       case 'stat':
         if (g.t === 'stat' && g.key === 'placed') return navTarget(t('edit.title'));
@@ -875,7 +875,7 @@ export function createWorld(canvas, state, { audio, hud }) {
         if (!b || !eco.buildAvailable(state, b)) return null;
         // tafels en vitrines: wijs naar de bouwknop
         // alles koop je in de bouwwinkel: wijs naar de bouwknop als je het kunt betalen
-        return state.money >= b.cost - eco.buildPaid(state, b.id) ? navTarget('Bouwen') : null;
+        return state.money >= b.cost - eco.buildPaid(state, b.id) ? navTarget(t('bs.title')) : null;
         const v = toScreen(new THREE.Vector3(b.pos[0], b.kind === 'flavor' ? 2.7 : 1.5, b.kind === 'flavor' ? -2.75 : b.pos[1]));
         return v.x > 0 && v.x < innerWidth && v.y > 0 && v.y < innerHeight ? v : null;
       }

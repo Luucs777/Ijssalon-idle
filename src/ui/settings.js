@@ -1,6 +1,6 @@
 // Instellingen (tandwiel rechtsboven): geluid, dag en nacht, trillen.
 import { bus } from '../bus.js';
-import { t } from '../i18n.js';
+import { t, lang, setLanguage } from '../i18n.js';
 
 const GEAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l3 1 1 4 3 2 4-1 2 3-2 4v3l2 4-2 3-4-1-3 2-1 4-3 1-3-1-1-4-3-2-4 1-2-3 2-4v-3l-2-4 2-3 4 1 3-2 1-4z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="#8FB5A6" stroke="#2F2A26" stroke-width="2.6"/></svg>`;
 
@@ -27,12 +27,13 @@ export function createSettings({ state, hud, audio }) {
     api.$('sheet-buy').hidden = true;
     const vol = G.settings.vol || { music: 0.5, fx: 0.55, amb: 0.5 };
     const slider = (ch) => `<label class="set-row set-vol"><span><b>${t('set.vol.' + ch)}</b></span><input type="range" min="0" max="100" step="5" value="${Math.round((vol[ch] ?? 0.5) * 100)}" data-vol="${ch}"></label>`;
-    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}</div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}`;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}<label class="set-row"><span><b>${t('set.lang')}</b></span><select class="set-lang" id="set-lang">${['nl', 'en'].map((l) => `<option value="${l}" ${l === lang ? 'selected' : ''}>${t('lang.' + l)}</option>`).join('')}</select></label></div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}`;
     body.querySelector('#set-skip')?.addEventListener('click', () => {
       if (!confirm(t('tut.skipAsk'))) return;
       bus.emit('skipTutorial');
       api.closeSheet();
     });
+    body.querySelector('#set-lang')?.addEventListener('change', (e) => setLanguage(e.target.value));
     body.querySelectorAll('[data-vol]').forEach((i) =>
       i.addEventListener('input', () => {
         audio.setVolume(i.dataset.vol, +i.value / 100);

@@ -63,9 +63,9 @@ const TEMPLATE = [
   { t: 'serve', n: 5000, r: { money: 800000, sprinkles: 15 } },
   { t: 'level', f: 0, n: 75, r: { money: 1500000, sprinkles: 15 } },
   { t: 'build', id: 'grandcafe', r: { money: 2000000, sprinkles: 30 } },
+  { t: 'build', id: 'koffiehoek', r: { money: 10000000, sprinkles: 30 } },
   { t: 'level', f: 0, n: 100, r: { money: 5000000, sprinkles: 40 } },
   // Hoofdstuk 7: koffiehoek en de luxe kade
-  { t: 'build', id: 'koffiehoek', r: { money: 10000000, sprinkles: 30 } },
   { t: 'build', id: 'lux2', r: { money: 30000000, sprinkles: 20 } },
   { t: 'build', id: 'lux5', r: { money: 150000000, sprinkles: 50 } },
 ];

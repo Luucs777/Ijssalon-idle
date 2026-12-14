@@ -3,7 +3,7 @@
 import gsap from 'gsap';
 import * as THREE from 'three';
 import { bus } from '../bus.js';
-import { t } from '../i18n.js';
+import { t, dateText } from '../i18n.js';
 import { FIEN } from './intro.js';
 
 const BIG = {
@@ -27,7 +27,7 @@ export function createMilestones({ state, hud, audio, world }) {
   }
   function paper(id) {
     const shop = G.brand?.name || 'Zoet';
-    const day = new Date().toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+    const day = dateText(new Date(), { weekday: 'long', day: 'numeric', month: 'long' });
     const items = BIG[id].unlocks.map((u) => `<li>${t('ms.' + id + '.' + u)}</li>`).join('');
     const m = hud.openModal(`
       <div class="modal-card welcome paper front">

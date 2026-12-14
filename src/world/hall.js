@@ -1,5 +1,6 @@
 // Binnenzaal (fase 3) rechts van het plein, met dessertbar; plus de grand-café-versie (fase 4).
 import * as THREE from 'three';
+import { t as tr } from '../i18n.js';
 import { buildCoffeeBar } from './premium.js';
 import { PAL, toon } from './materials.js';
 import { M, rbox, buildParasol } from './builders.js';
@@ -208,7 +209,7 @@ export function buildTuin(zones) {
         for (const [x, zz] of [[z.x1, z.z1], [z.x2, z.z1], [z.x1, z.z2], [z.x2, z.z2]]) g.add(M(new THREE.BoxGeometry(0.1, 0.5, 0.1), plank, x, 0.25, zz));
         const post = M(new THREE.BoxGeometry(0.08, 1.1, 0.08), plank, cx, 0.55, cz);
         g.add(post);
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.82), new THREE.MeshBasicMaterial({ map: signTexture('Te koop', '#7F9F8C', '#FFFFFF'), transparent: true }));
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.82), new THREE.MeshBasicMaterial({ map: signTexture(tr('sign.forSale'), '#7F9F8C', '#FFFFFF'), transparent: true }));
         sign.position.set(cx, 1.3, cz + 0.1);
         sign.rotation.x = -0.75;
         g.add(sign);

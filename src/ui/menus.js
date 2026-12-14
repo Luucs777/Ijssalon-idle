@@ -14,7 +14,7 @@ import * as daily from '../game/daily.js';
 import { COSMETICS, owns, equipped, buyCosmetic, equip, brandColor } from '../game/cosmetics.js';
 import { activeEvents, daysLeft } from '../game/events.js';
 import * as eco from '../game/economy.js';
-import { money } from '../i18n.js';
+import { money, realPrice } from '../i18n.js';
 import * as store from '../game/store.js';
 import * as platform from '../platform/index.js';
 import * as D from '../game/decor.js';
@@ -493,7 +493,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       const p = store.PRODUCTS.find((x) => x.id === id);
       const owned = p.once && G.bought[id];
       return `<div class="row iap ${id === 'starter' ? 'highlight' : ''}"><span class="row-ic">${id.startsWith('sprinkles') ? ICON.sprinkle : id === 'noads' ? NOADS_ICON : id === 'builder' || id === 'kluisplus' ? CLOCK : ICON.star(true)}</span><span class="row-txt"><b>${t('iap.' + id)}</b><small>${t('iap.' + id + '.sub')}</small></span>${
-        owned ? `<span class="row-done small">${t('shop.owned')}</span>` : `<button class="row-buy can" data-iap="${id}">${p.price}</button>`
+        owned ? `<span class="row-done small">${t('shop.owned')}</span>` : `<button class="row-buy can" data-iap="${id}">${realPrice(p.eur)}</button>`
       }</div>`;
     };
     const et = store.etalage(G);
@@ -511,7 +511,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
     body.innerHTML = `<h3 class="sub-h">${t('et.title')}</h3><div class="etalage">${etHtml}</div><p class="sheet-text small">${t('et.sub')}</p>
       <h3 class="sub-h">${t('shop.freeTitle')}</h3><div class="rows">${free}</div>
       <h3 class="sub-h">${t('pass.title')}</h3>${passCard}
-      <h3 class="sub-h">${t('shop.offers')}</h3><div class="rows">${store.starterAvailable(G) ? offer('starter').replace('</small>', ' · ' + t('iap.starter.left', { d: starterLeft }) + '</small>') : ''}${offer('builder')}${offer('kluisplus')}${offer('noads')}</div>
+      <h3 class="sub-h">${t('shop.offers')}</h3><div class="rows">${store.starterAvailable(G) ? offer('starter').replace('</small>', ' · ' + t('iap.starter.left', { n: starterLeft }) + '</small>') : ''}${offer('builder')}${offer('kluisplus')}${offer('noads')}</div>
       <h3 class="sub-h">${t('shop.sets')}</h3><div class="rows">${offer('set_strand')}${offer('set_pastel')}</div>
       <h3 class="sub-h">${t('shop.sprinkles')}</h3><div class="rows">${offer('sprinkles1')}${offer('sprinkles2')}${offer('sprinkles3')}</div>
       <p class="sheet-text small test-note">${t('shop.testNote')}</p>`;
@@ -605,7 +605,7 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       return `<div class="pass-row ${i < tier ? 'reached' : ''}"><span class="pass-n">${i + 1}</span>${cell(false)}${cell(true)}</div>`;
     }).join('');
     body.innerHTML = `<p class="sheet-text">${t('pass.text')}</p>
-      ${G.pass.premium ? '' : `<button class="buy can" data-iap="pass"><span>${t('pass.buy')}</span><b>${store.PRODUCTS.find((p) => p.id === 'pass').price}</b></button>`}
+      ${G.pass.premium ? '' : `<button class="buy can" data-iap="pass"><span>${t('pass.buy')}</span><b>${realPrice(store.PRODUCTS.find((p) => p.id === 'pass').eur)}</b></button>`}
       <div class="pass-head"><span></span><b>${t('pass.free')}</b><b>${t('pass.premium')}</b></div>
       <div class="pass-list">${rows}</div>
       <p class="sheet-text small test-note">${t('shop.testNote')}</p>`;

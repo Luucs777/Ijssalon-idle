@@ -10,16 +10,16 @@ export const CHEST_EVERY = 4 * 60 * 60 * 1000; // gratis kist elke 4 uur
 export const AD_DAILY = { boost: 8, chest: 3, upgrade: 6, offline: 4, speed: 6, job: 6, decor: 1, style: 3, reroll: 2 };
 
 export const PRODUCTS = [
-  { id: 'starter', price: '€ 0,99', once: true, sprinkles: 50, perk: 'starter', cosmetic: 'awning.nacht' },
-  { id: 'noads', price: '€ 2,99', once: true, sprinkles: 10, perk: 'noads' },
-  { id: 'pass', price: '€ 4,99', pass: true },
-  { id: 'builder', price: '€ 2,99', once: true, perk: 'builder' },
-  { id: 'kluisplus', price: '€ 1,99', once: true, perk: 'kluisPlus' },
-  { id: 'set_strand', price: '€ 1,99', once: true, decor: SETS.strand, sprinkles: 20 },
-  { id: 'set_pastel', price: '€ 1,99', once: true, decor: SETS.pastel, sprinkles: 20 },
-  { id: 'sprinkles1', price: '€ 0,99', sprinkles: 60 },
-  { id: 'sprinkles2', price: '€ 4,99', sprinkles: 350 },
-  { id: 'sprinkles3', price: '€ 9,99', sprinkles: 800 },
+  { id: 'starter', eur: 0.99, once: true, sprinkles: 50, perk: 'starter', cosmetic: 'awning.nacht' },
+  { id: 'noads', eur: 2.99, once: true, sprinkles: 10, perk: 'noads' },
+  { id: 'pass', eur: 4.99, pass: true },
+  { id: 'builder', eur: 2.99, once: true, perk: 'builder' },
+  { id: 'kluisplus', eur: 1.99, once: true, perk: 'kluisPlus' },
+  { id: 'set_strand', eur: 1.99, once: true, decor: SETS.strand, sprinkles: 20 },
+  { id: 'set_pastel', eur: 1.99, once: true, decor: SETS.pastel, sprinkles: 20 },
+  { id: 'sprinkles1', eur: 0.99, sprinkles: 60 },
+  { id: 'sprinkles2', eur: 4.99, sprinkles: 350 },
+  { id: 'sprinkles3', eur: 9.99, sprinkles: 800 },
 ];
 
 /* ---------------- IJspas: 25 treden, gratis + premium ---------------- */

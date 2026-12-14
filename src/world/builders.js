@@ -1,5 +1,6 @@
 // Alle modellen in code gebouwd: plein, zaak, vitrines, decor en mascotte Bolle.
 import * as THREE from 'three';
+import { t as tr } from '../i18n.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PAL, toon, texturedToon } from './materials.js';
 import {
@@ -743,7 +744,7 @@ export function buildVitrine(index, flavor) {
 
   const front = (d) => new THREE.Vector3(g.position.x + Math.sin(g.rotation.y) * d, 0, g.position.z + Math.cos(g.rotation.y) * d);
   function makeBadge(level) {
-    const sp = spriteFrom(pillTexture('niv. ' + level), 0.46);
+    const sp = spriteFrom(pillTexture(tr('lvl.short', { n: level })), 0.46);
     sp.position.copy(front(0.6)).setY(2.55);
     return sp;
   }

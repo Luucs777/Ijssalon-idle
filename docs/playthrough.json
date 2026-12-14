@@ -1,0 +1,357 @@
+{
+ "checks": {
+  "klantenVoorOpen": 0,
+  "eersteKlant": {
+   "aantal": 1,
+   "naam": "Bram",
+   "eerste": false
+  },
+  "opbouw": [
+   {
+    "sec": 30,
+    "klanten": 3,
+    "geholpen": 2,
+    "geld": 15.95
+   },
+   {
+    "sec": 60,
+    "klanten": 1,
+    "geholpen": 5,
+    "geld": 21.8
+   },
+   {
+    "sec": 90,
+    "klanten": 3,
+    "geholpen": 7,
+    "geld": 25.7
+   },
+   {
+    "sec": 120,
+    "klanten": 4,
+    "geholpen": 10,
+    "geld": 31.75
+   },
+   {
+    "sec": 150,
+    "klanten": 1,
+    "geholpen": 13,
+    "geld": 37.6
+   }
+  ]
+ },
+ "stappen": [
+  {
+   "n": 1,
+   "stap": "intro-1",
+   "file": "shots/eval/01-intro-1.png",
+   "loading": true
+  },
+  {
+   "n": 2,
+   "stap": "intro-3",
+   "file": "shots/eval/02-intro-3.png",
+   "loading": true
+  },
+  {
+   "n": 3,
+   "stap": "startscherm-naam",
+   "file": "shots/eval/03-startscherm-naam.png",
+   "loading": true
+  },
+  {
+   "n": 4,
+   "stap": "startscherm-uiterlijk",
+   "file": "shots/eval/04-startscherm-uiterlijk.png",
+   "loading": true
+  },
+  {
+   "n": 5,
+   "stap": "leeg-pand",
+   "file": "shots/eval/05-leeg-pand.png",
+   "tut": "key",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 6,
+   "stap": "tut-key",
+   "file": "shots/eval/06-tut-key.png",
+   "tut": "key",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 7,
+   "stap": "tut-buyVit",
+   "file": "shots/eval/07-tut-buyVit.png",
+   "tut": "buyVit",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": "Gratis"
+  },
+  {
+   "n": 8,
+   "stap": "tut-placeVit",
+   "file": "shots/eval/08-tut-placeVit.png",
+   "tut": "placeVit",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": "Klaar"
+  },
+  {
+   "n": 9,
+   "stap": "tut-build2",
+   "file": "shots/eval/09-tut-build2.png",
+   "tut": "build2",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 10,
+   "stap": "tut-buyCnt",
+   "file": "shots/eval/10-tut-buyCnt.png",
+   "tut": "buyCnt",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": "Gratis"
+  },
+  {
+   "n": 11,
+   "stap": "tut-placeCnt",
+   "file": "shots/eval/11-tut-placeCnt.png",
+   "tut": "placeCnt",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": "Klaar"
+  },
+  {
+   "n": 12,
+   "stap": "tut-open",
+   "file": "shots/eval/12-tut-open.png",
+   "tut": "open",
+   "klanten": 0,
+   "open": false,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": "🔑Open je zaak!"
+  },
+  {
+   "n": 13,
+   "stap": "eerste-klant",
+   "file": "shots/eval/13-eerste-klant.png",
+   "tut": "serve",
+   "klanten": 1,
+   "open": true,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 14,
+   "stap": "tut-serve",
+   "file": "shots/eval/14-tut-serve.png",
+   "tut": "serve",
+   "klanten": 1,
+   "open": true,
+   "geholpen": 0,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "stap": "cash",
+   "nietBereikt": true
+  },
+  {
+   "n": 15,
+   "stap": "tut-build",
+   "file": "shots/eval/15-tut-build.png",
+   "tut": "build",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 6,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 16,
+   "stap": "tut-buyBoard",
+   "file": "shots/eval/16-tut-buyBoard.png",
+   "tut": "buyBoard",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 6,
+   "panelen": [],
+   "tekstwolk": "🪙 6"
+  },
+  {
+   "n": 17,
+   "stap": "tut-boardWait",
+   "file": "shots/eval/17-tut-boardWait.png",
+   "tut": "boardWait",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 18,
+   "stap": "tut-placeBoard",
+   "file": "shots/eval/18-tut-placeBoard.png",
+   "tut": "placeBoard",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 0,
+   "panelen": [],
+   "tekstwolk": "Klaar"
+  },
+  {
+   "n": 19,
+   "stap": "tut-vitrine",
+   "file": "shots/eval/19-tut-vitrine.png",
+   "tut": "vitrine",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 8,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 20,
+   "stap": "tut-upgrade",
+   "file": "shots/eval/20-tut-upgrade.png",
+   "tut": "upgrade",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 8,
+   "panelen": [],
+   "tekstwolk": "+1 niveau🪙 8"
+  },
+  {
+   "n": 21,
+   "stap": "tut-decorShop",
+   "file": "shots/eval/21-tut-decorShop.png",
+   "tut": "decorShop",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 6,
+   "panelen": [],
+   "tekstwolk": ""
+  },
+  {
+   "n": 22,
+   "stap": "tut-decorBuy",
+   "file": "shots/eval/22-tut-decorBuy.png",
+   "tut": "decorBuy",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 6,
+   "panelen": [],
+   "tekstwolk": "🪙 6"
+  },
+  {
+   "n": 23,
+   "stap": "tut-decorPlace",
+   "file": "shots/eval/23-tut-decorPlace.png",
+   "tut": "decorPlace",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 6,
+   "panelen": [],
+   "tekstwolk": "Klaar"
+  },
+  {
+   "n": 24,
+   "stap": "tutorial-klaar",
+   "file": "shots/eval/24-tutorial-klaar.png",
+   "tut": "klaar",
+   "klanten": 0,
+   "open": true,
+   "geholpen": 1,
+   "geld": 14,
+   "panelen": [
+    "tut-final"
+   ],
+   "tekstwolk": ""
+  },
+  {
+   "n": 25,
+   "stap": "na-3-min",
+   "file": "shots/eval/25-na-3-min.png",
+   "tut": "klaar",
+   "klanten": 1,
+   "open": true,
+   "geholpen": 13,
+   "geld": 37.6,
+   "panelen": [
+    "tut-final"
+   ],
+   "tekstwolk": ""
+  },
+  {
+   "n": 26,
+   "stap": "scherm-bouwen",
+   "file": "shots/eval/26-scherm-bouwen.png",
+   "tut": "klaar",
+   "klanten": 1,
+   "open": true,
+   "geholpen": 13,
+   "geld": 37.6,
+   "panelen": [
+    "tut-final"
+   ],
+   "tekstwolk": ""
+  },
+  {
+   "n": 27,
+   "stap": "scherm-boek",
+   "file": "shots/eval/27-scherm-boek.png",
+   "tut": "klaar",
+   "klanten": 1,
+   "open": true,
+   "geholpen": 13,
+   "geld": 37.6,
+   "panelen": [
+    "tut-final"
+   ],
+   "tekstwolk": ""
+  }
+ ],
+ "fouten": []
+}

@@ -3,6 +3,7 @@
 // Winkels in de buurt hebben elk een eigen pui, bord en etalage. Alles eigen ontwerp, procedureel.
 // Prestaties: per pand worden alle onderdelen per materiaal samengevoegd (weinig tekenopdrachten).
 import * as THREE from 'three';
+import { t as tr } from '../i18n.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { toon } from './materials.js';
 import { M } from './builders.js';
@@ -554,7 +555,7 @@ const SHOP_TYPES = {
   tehuur(g, w, d) {
     const z = d / 2;
     g.add(M(new THREE.BoxGeometry(w - 1.45, 1.5, 0.03), toon(0xf1ece2), -0.45, 1.3, z + 0.06));
-    const t = plane(textTexture('TE HUUR', { font: '800 80px Outfit, sans-serif', fg: '#b23a2e', bg: '#f5eee3', w: 384, h: 160 }), 1.0, 0.42);
+    const t = plane(textTexture(tr('sign.forRent'), { font: '800 80px Outfit, sans-serif', fg: '#b23a2e', bg: '#f5eee3', w: 384, h: 160 }), 1.0, 0.42);
     t.position.set(-0.45, 1.35, z + 0.09);
     g.add(t);
     awning(g, w, d, 'geen');

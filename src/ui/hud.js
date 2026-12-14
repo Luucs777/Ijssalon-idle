@@ -8,7 +8,7 @@ import * as store from "../game/store.js";
 import { decorEffects } from "../game/decor.js";
 import * as platform from "../platform/index.js";
 import { bus } from "../bus.js";
-import { t, money, short } from "../i18n.js";
+import { t, money, short, amount, dateText } from "../i18n.js";
 import { INGREDIENTS } from "../game/metadata.js";
 import * as ST from "../game/staff.js";
 
@@ -41,7 +41,7 @@ export function createHud(state, audio) {
   const root = document.getElementById("hud");
   root.innerHTML = `
     <div class="top">
-      <div class="money" id="money-pill"><span class="coin">${ICON.coin}</span><span class="money-col"><b id="money">${money(state.money)}</b><small id="money-rate"></small></span></div>
+      <div class="money" id="money-pill"><span class="coin">${ICON.coin}</span><span class="money-col"><b id="money">${amount(state.money)}</b><small id="money-rate"></small></span></div>
       <div class="top-right">
         <div class="pill small" id="sprinkle-pill" hidden><span class="ic">${ICON.sprinkle}</span><b id="sprinkles">0</b></div>
         <button class="round-btn" id="mute" aria-label=""></button>
@@ -87,7 +87,7 @@ export function createHud(state, audio) {
 
   /* ---------------- geld ---------------- */
   function renderMoney() {
-    moneyEl.textContent = money(shown.v);
+    moneyEl.textContent = amount(shown.v);
   }
   let refreshT = 0;
   bus.on("money", (v, delta, src) => {
@@ -226,6 +226,8 @@ export function createHud(state, audio) {
     return parts.join("");
   }
   function renderGoal() {
+    // zolang de zaak nog dicht is: geen doelbalk (de gids wijst de weg, één ding tegelijk)
+    $("goal").hidden = state.opened === false;
     const g = goals.currentGoal(state);
     const stars = goals.starsOf(state);
     $("goal-stars").innerHTML = [1, 2, 3]
@@ -290,6 +292,7 @@ export function createHud(state, audio) {
     if (rw.ing) toast(t("toast.ingredients"));
     renderGoal();
   });
+  bus.on("shopOpened", () => renderGoal());
   bus.on("goal", (n, r, newStars) => {
     if (newStars) celebrateStars(newStars);
   });
@@ -471,7 +474,7 @@ export function createHud(state, audio) {
         <span>${ms ? t("sheet.milestone", { n: ms }) : t("sheet.allMilestones")}</span>
       </div>
       <div class="seg" role="group" aria-label="${t("sheet.buyAmount")}">
-        ${[1, 10, "max"].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === "max" ? "Max" : "×" + c}</button>`).join("")}
+        ${[1, 10, "max"].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === "max" ? t("buy.max") : "×" + c}</button>`).join("")}
       </div>
       <div class="stats">
         <div><span>${t("sheet.price")}</span><b>${money(eco.priceOf(state, id))}${max ? "" : ` <em>→ ${money(eco.priceAtLevel(id, to, state))}</em>`}</b></div>
@@ -978,7 +981,7 @@ export function createHud(state, audio) {
     const avg = flavs.length ? flavs.reduce((a, id) => a + eco.priceOf(state, id), 0) / flavs.length : 1;
     const guests = Math.max(1, Math.round(res.amount / Math.max(0.5, avg)));
     const shopName = state.G.brand?.name || "Zoet";
-    const day = new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" });
+    const day = dateText(new Date(), { weekday: "long", day: "numeric", month: "long" });
     const m = openModal(`
       <div class="modal-card welcome paper">
         <div class="np-head"><span>${day}</span><b>${t("np.name")}</b><span>${t("np.price")}</span></div>

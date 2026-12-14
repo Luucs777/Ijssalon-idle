@@ -3549,3 +3549,14 @@ button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .task-medium .task-tier { color: #b97c3a; }
 .task-hard .task-tier { color: #9c5341; }
 .bs-eff { display: inline-block; margin: 2px 0 4px; padding: 2px 8px; border-radius: 999px; background: #e6f0e3; color: #3f6b48; font-size: 11.5px; font-weight: 700; }
+.set-lang {
+  font: 600 15px var(--font);
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid rgba(80, 50, 30, 0.15);
+  background: #fffaf2;
+  color: inherit;
+}
+#goal[hidden] {
+  display: none !important;
+}
