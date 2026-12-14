@@ -12,7 +12,7 @@ Doel: een gezellige ijssalon-tycoon die mensen **wekenlang** speelt, in korte se
 | Bouwtijd | Een paar grote dingen hebben bouwtijd (zaak vergroten 1,5 min, binnenzaal 15 min) | De meeste upgrades zijn direct; er gaat geen tijd overheen |
 | Bouwers | 1 bouwer voor "lange klussen" | Geen systeem dat bij het verhaal past |
 | Begin | Tutorial ~3 min, daarna snel vrij spel | Voelt dun ("de opstart was 1 minuut") |
-| Offline | 2 uur, met kantoor tot 12 uur | Prima basis |
+| Offline | 4 uur tegen 70%, met kantoor tot 12 uur | Keuze van Lucas |
 | Content | 7 locaties, 45 doelen per locatie, decor, thema's, events | Komt te snel vrij; geen pijplijn per week |
 
 ---
@@ -103,7 +103,7 @@ Upgrades per vitrine en kassa; terras (4 onderdelen, meerdere niveaus); decorthe
 - Op drukke momenten (events, recensent) helpen ze gratis een uurtje mee achter de toonbank.
 
 **Versnellen (alle wachttijden)**
-- **Sprinkels:** 1 ✦ per begonnen 5 minuten restant (minimaal 1). Klussen korter dan 1 minuut zijn gratis af te maken.
+- **Sprinkels:** 1 ✦ per begonnen 10 minuten restant (minimaal 1). Klussen korter dan 1 minuut zijn gratis af te maken.
 - **Filmpje (plaatshouder, later AdMob):** –30 minuten, maximaal 6× per dag.
 - **Familie:** 1× per dag gratis.
 - Nooit verplicht: alles is ook gewoon af te wachten. Wachten = "kom straks terug".
@@ -175,8 +175,8 @@ Na het eerste uur: doel ~10 van 45, 2 vitrines, 1 personeelslid, 1 recept, zaak 
 5. **Langetermijn-simulatie:** dag 1/3/7/14/30 met 3–5 sessies per dag, vergeleken met §7. Daarna bijstellen.
 6. Daarna fase 2: strand, fietsorders, events, ranglijst, leveranciers.
 
-**Openstaande keuzes voor Lucas**
-- **(a) Versnelprijs:** 1 ✦ per 5 min (voorstel). Of goedkoper/duurder?
-- **(b) Ambachtslui:** maximaal 5? De 3e via doel, de 4e voor geld, de 5e voor Sprinkels?
-- **(c) Offline-opbrengst:** 70% van actief, maximaal 4 uur bij de start?
-- **(d) Bestaande saves:** voortgang houden en alleen de nieuwe tempo's laten gelden (voorstel), of opnieuw beginnen?
+**Keuzes van Lucas (vastgelegd)**
+- **(a) Versnelprijs:** 1 ✦ per begonnen 10 minuten. Filmpje −30 min (max 6× per dag) en familie 1× per dag gratis.
+- **(b) Ambachtslui:** maximaal 5. Er zijn er 2 bij de start (Joop, Fatima); de 3e komt via een doel (Kees, na Zaak vergroten), de 4e is voor geld (Mo) en de 5e voor Sprinkels (Lotte).
+- **(c) Offline-opbrengst:** 70% van de gemeten verkoop, maximaal 4 uur bij de start. Met kantoor, manager en lange klussen loopt dat op tot 12 uur en 95%. De gemeten verkoop telt alleen echte verkopen (geen offline-geld, doelen of cadeaus).
+- **(d) Savegames:** iedereen begint opnieuw (save-versie 7), met de melding "Nieuwe versie: je begint opnieuw".

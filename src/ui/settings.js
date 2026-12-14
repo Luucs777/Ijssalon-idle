@@ -25,7 +25,15 @@ export function createSettings({ state, hud, audio }) {
     api.$('sheet-swatch').style.background = '#F5EEE3';
     api.$('sheet-swatch').innerHTML = GEAR;
     api.$('sheet-buy').hidden = true;
-    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}</div>`;
+    const vol = G.settings.vol || { music: 0.5, fx: 0.55, amb: 0.5 };
+    const slider = (ch) => `<label class="set-row set-vol"><span><b>${t('set.vol.' + ch)}</b></span><input type="range" min="0" max="100" step="5" value="${Math.round((vol[ch] ?? 0.5) * 100)}" data-vol="${ch}"></label>`;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}</div>`;
+    body.querySelectorAll('[data-vol]').forEach((i) =>
+      i.addEventListener('input', () => {
+        audio.setVolume(i.dataset.vol, +i.value / 100);
+        if (i.dataset.vol === 'fx') audio.play('tap');
+      }),
+    );
     body.querySelectorAll('[data-set]').forEach((i) =>
       i.addEventListener('change', () => {
         const k = i.dataset.set;

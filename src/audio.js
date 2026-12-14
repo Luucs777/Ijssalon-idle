@@ -2,6 +2,7 @@
 import { Howl, Howler } from 'howler';
 
 const RATE = 22050;
+const TAU = Math.PI * 2;
 
 function toWavUrl(samples) {
   const buf = new ArrayBuffer(44 + samples.length * 2);
@@ -28,14 +29,26 @@ function toWavUrl(samples) {
   return 'data:audio/wav;base64,' + btoa(bin);
 }
 
-function render(dur, fn) {
+function render(dur, fn, { lp = 3500 } = {}) {
   const n = Math.floor(dur * RATE);
   const s = new Float32Array(n);
   for (let i = 0; i < n; i++) s[i] = fn(i / RATE);
+  // eenpolige laagdoorlaat, twee keer (zachter, telefoonspeakers versterken hoog)
+  if (lp) {
+    const a = 1 - Math.exp((-TAU * lp) / RATE);
+    for (let pass = 0; pass < 2; pass++) {
+      let y = 0;
+      for (let i = 0; i < n; i++) s[i] = y += a * (s[i] - y);
+    }
+  }
+  // 3 ms fade in en 8 ms fade uit
+  const fi = Math.floor(0.003 * RATE),
+    fo = Math.floor(0.008 * RATE);
+  for (let i = 0; i < fi && i < n; i++) s[i] *= i / fi;
+  for (let i = 0; i < fo && i < n; i++) s[n - 1 - i] *= i / fo;
   return s;
 }
 
-const TAU = Math.PI * 2;
 const sin = (f, t) => Math.sin(TAU * f * t);
 const tri = (f, t) => 2 * Math.abs(2 * ((t * f) % 1) - 1) - 1;
 const env = (t, a, d) => (t < a ? t / a : Math.exp(-(t - a) * d));
@@ -43,14 +56,14 @@ const note = (t, start, f, d = 12, vol = 1, shape = sin) => (t < start ? 0 : sha
 
 const SOUNDS = {
   pop: () => render(0.18, (t) => sin(380 + 900 * Math.exp(-t * 30), t) * env(t, 0.003, 22) * 0.7),
-  tap: () => render(0.08, (t) => tri(880, t) * env(t, 0.002, 60) * 0.35),
+  tap: () => render(0.08, (t) => sin(660, t) * env(t, 0.003, 55) * 0.3),
   order: () => render(0.2, (t) => sin(620 + 500 * Math.min(1, t * 10), t) * env(t, 0.01, 18) * 0.25),
-  coin: () => render(0.35, (t) => (t < 0.07 ? tri(1318, t) * 0.4 : tri(1760, t) * env(t - 0.07, 0.002, 9) * 0.45)),
+  coin: () => render(0.35, (t) => (t < 0.06 ? sin(880, t) * env(t, 0.003, 30) * 0.35 : sin(1175, t) * env(t - 0.06, 0.004, 10) * 0.35)),
   cash: () =>
-    render(0.6, (t) => (note(t, 0, 1046, 8, 0.35) + note(t, 0.05, 1318, 8, 0.3) + note(t, 0.1, 1568, 7, 0.3)) * 0.8),
+    render(0.6, (t) => (note(t, 0, 784, 8, 0.32) + note(t, 0.05, 988, 8, 0.28) + note(t, 0.1, 1175, 7, 0.26)) * 0.8),
   upgrade: () =>
-    render(0.9, (t) => [523, 659, 784, 1046, 1318].reduce((a, f, i) => a + note(t, i * 0.075, f, 7, 0.28, tri), 0) + note(t, 0.38, 2093, 5, 0.12)),
-  hire: () => render(0.8, (t) => [392, 523, 659, 784, 659, 784].reduce((a, f, i) => a + note(t, i * 0.09, f, 10, 0.3, tri), 0)),
+    render(0.9, (t) => [392, 494, 587, 784, 988].reduce((a, f, i) => a + note(t, i * 0.075, f, 7, 0.24), 0) + note(t, 0.38, 1175, 5, 0.08)),
+  hire: () => render(0.8, (t) => [330, 392, 494, 587, 494, 587].reduce((a, f, i) => a + note(t, i * 0.09, f, 10, 0.26), 0)),
   giggle: () =>
     render(0.7, (t) => {
       const k = Math.floor(t / 0.11);
@@ -72,15 +85,15 @@ const SOUNDS = {
     render(0.9, (t) => {
       const k = t < 0.42 ? t : t - 0.45;
       if (k < 0) return 0;
-      const f = 1700 - k * 1600 + Math.sin(t * 90) * 60;
+      const f = 1250 - k * 1100 + Math.sin(t * 90) * 50;
       return Math.sin(TAU * f * k) * env(k, 0.02, 7) * 0.12 * (0.6 + 0.4 * Math.sin(TAU * 3 * f * k));
     }),
   // fietsbel: tring-tring
   bell: () =>
     render(0.6, (t) => {
       const k = t % 0.16;
-      const ring = Math.sin(TAU * 2350 * k) + 0.6 * Math.sin(TAU * 3320 * k) + 0.3 * Math.sin(TAU * 4700 * k);
-      return t < 0.32 ? ring * env(k, 0.001, 22) * 0.1 : 0;
+      const ring = Math.sin(TAU * 1760 * k) + 0.4 * Math.sin(TAU * 2490 * k);
+      return t < 0.32 ? ring * env(k, 0.002, 22) * 0.06 : 0;
     }),
   // bootje: putt-putt van een motortje
   boat: () =>
@@ -94,8 +107,8 @@ const SOUNDS = {
       const n = Math.random() * 2 - 1;
       return n * Math.sin(TAU * (300 + t * 900) * t) * env(t, 0.02, 9) * 0.12;
     }),
-  tick: () => render(0.06, (t) => tri(1500 + Math.random() * 300, t) * env(t, 0.002, 70) * 0.18),
-  nope: () => render(0.22, (t) => tri(220 - t * 200, t) * env(t, 0.005, 14) * 0.3),
+  tick: () => render(0.06, (t) => sin(1000 + Math.random() * 150, t) * env(t, 0.003, 70) * 0.15),
+  nope: () => render(0.22, (t) => sin(220 - t * 200, t) * env(t, 0.006, 14) * 0.3),
 };
 
 // Muziek per seizoen (eigen composities, in code opgewekt), 8 maten, naadloos te herhalen.
@@ -154,44 +167,85 @@ function waterLoop() {
 }
 
 export function createAudio(state, { season = 'lente' } = {}) {
+  const G = state.G || {};
+  G.settings = G.settings || {};
+  // volumes per kanaal (0..1), bewaard in de save
+  G.settings.vol = { music: 0.5, fx: 0.55, amb: 0.5, ...(G.settings.vol || {}) };
+  const V = () => G.settings.vol;
+  const musicOn = () => G.settings.music !== false;
+  // effecten zitten ±12 dB onder de muziek: de basisvolumes hieronder zijn daarop afgestemd
+  const FX_BASE = 0.32,
+    MUSIC_BASE = 0.55,
+    AMB_BASE = 0.35;
   const howls = {};
-  for (const [name, gen] of Object.entries(SOUNDS)) {
-    howls[name] = new Howl({ src: [toWavUrl(gen())], format: ['wav'], volume: 0.8 });
-  }
-  let musicHowl = null;
-  let musicStarted = false;
+  for (const [name, gen] of Object.entries(SOUNDS)) howls[name] = new Howl({ src: [toWavUrl(gen())], format: ['wav'], volume: 1 });
+  const AMB = new Set(['gull', 'bell', 'boat']);
+  let musicHowl = null,
+    waterHowl = null,
+    musicStarted = false;
   Howler.mute(!!state.muted);
+
+  // master: zachte compressor/limiter zodat snelle combo's nooit optellen tot een schelle piek
+  function masterChain() {
+    try {
+      const ctx = Howler.ctx;
+      if (!ctx || Howler.__comp) return;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -20;
+      comp.knee.value = 12;
+      comp.ratio.value = 6;
+      comp.attack.value = 0.003;
+      comp.release.value = 0.2;
+      Howler.masterGain.disconnect();
+      Howler.masterGain.connect(comp);
+      comp.connect(ctx.destination);
+      Howler.__comp = comp;
+    } catch {
+      /* geen WebAudio: dan zonder */
+    }
+  }
 
   function startMusic() {
     if (musicStarted) return;
     musicStarted = true;
-    // even wachten met opwekken zodat het eerste tikje niet hapert
+    masterChain();
     setTimeout(() => {
-      musicHowl = new Howl({ src: [toWavUrl(music(season))], format: ['wav'], loop: true, volume: musicOn() ? 0.28 : 0 });
+      musicHowl = new Howl({ src: [toWavUrl(music(season))], format: ['wav'], loop: true, volume: musicOn() ? MUSIC_BASE * V().music : 0 });
       musicHowl.play();
-      waterHowl = new Howl({ src: [toWavUrl(waterLoop())], format: ['wav'], loop: true, volume: 0.22 });
+      waterHowl = new Howl({ src: [toWavUrl(waterLoop())], format: ['wav'], loop: true, volume: AMB_BASE * V().amb });
       waterHowl.play();
     }, 120);
   }
-  let waterHowl = null;
-  const musicOn = () => state.G?.settings?.music !== false;
-  // muziek pas na de eerste aanraking (browsers blokkeren autoplay)
   const kick = () => {
     startMusic();
     removeEventListener('pointerdown', kick);
   };
   addEventListener('pointerdown', kick);
+  // app naar de achtergrond: muziek en sfeer pauzeren
+  document.addEventListener('visibilitychange', () => {
+    const hidden = document.visibilityState === 'hidden';
+    for (const h of [musicHowl, waterHowl]) if (h) hidden ? h.pause() : h.playing() || h.play();
+  });
 
   const last = {};
+  let voices = 0;
+  const MAX_VOICES = 4;
   return {
     play(name, rate) {
       const h = howls[name];
-      if (!h) return;
+      if (!h || voices >= MAX_VOICES) return;
       const now = performance.now();
-      if (last[name] && now - last[name] < 45) return; // niet stapelen
+      if (last[name] && now - last[name] < 60) return; // niet stapelen
       last[name] = now;
+      const vol = (AMB.has(name) ? AMB_BASE * V().amb : FX_BASE * V().fx);
+      if (vol <= 0.001) return;
       const id = h.play();
-      h.rate(rate ?? 0.94 + Math.random() * 0.12, id);
+      h.volume(vol, id);
+      // toonhoogte: kleine variatie, en nooit meer dan ± 6 halve tonen omhoog
+      h.rate(Math.min(1.41, rate ?? 0.96 + Math.random() * 0.08), id);
+      // stemmen tellen (veilig: ook als 'end' niet komt, telt hij na de duur weer af)
+      voices++;
+      setTimeout(() => (voices = Math.max(0, voices - 1)), (h.duration() || 0.6) * 1000 + 50);
     },
     setMuted(m) {
       state.muted = m;
@@ -199,7 +253,13 @@ export function createAudio(state, { season = 'lente' } = {}) {
     },
     /** Muziek aan/uit (geluiden blijven). */
     setMusic(on) {
-      musicHowl?.volume(on ? 0.28 : 0);
+      musicHowl?.volume(on ? MUSIC_BASE * V().music : 0);
+    },
+    /** Volume per kanaal: 'music' | 'fx' | 'amb' (0..1). */
+    setVolume(ch, v) {
+      V()[ch] = v;
+      if (ch === 'music') musicHowl?.volume(musicOn() ? MUSIC_BASE * v : 0);
+      if (ch === 'amb') waterHowl?.volume(AMB_BASE * v);
     },
   };
 }
