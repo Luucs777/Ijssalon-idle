@@ -38,8 +38,26 @@ export function createOpening({ state, hud, audio, world }) {
     audio.play('upgrade');
     bus.emit('shopOpened');
     hud.toast(t('open.done'));
-    // de eerste klant staat al te wachten
-    setTimeout(() => world.sim.spawn(true), 900);
+    // de eerste klant: een eigen moment (naam, ballon, confetti als hij zijn ijsje heeft)
+    setTimeout(() => {
+      const name = t('first.names').split(',')[Math.floor(Math.random() * 6)].trim();
+      const c = world.sim.spawn(true, { extra: { first: true, firstName: name } });
+      if (!c) return;
+      hud.toast(t('first.arrives', { name }));
+      const shout = setInterval(() => {
+        if (state.served > 0 || !c.p.root.parent) return clearInterval(shout);
+        world.fx.floatText(c.p.root.position.clone().setY(2.7), t('first.bubble'), '#FFF4E3', 0.42);
+      }, 2600);
+      const off = bus.on('sold', () => {
+        off();
+        clearInterval(shout);
+        const at = c.p.root.position.clone().setY(2.2);
+        world.fx.confetti(at, 50);
+        world.fx.heart?.(at.clone().setY(2.6));
+        audio.play('clap');
+        hud.toast(t('first.done', { name }));
+      });
+    }, 900);
   });
   if (state.opened === false) loop();
   return { button: btn };

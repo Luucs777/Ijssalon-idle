@@ -92,7 +92,7 @@ export function applyQueue(s) {
   const dir = head.x > (lo + hi) / 2 ? -1 : 1;
   const inside = [];
   for (let k = 1; k <= 7; k++) {
-    const x = head.x + dir * 0.9 * k;
+    const x = head.x + dir * 1.1 * k; // één voor één, met ruimte ertussen
     if (x < lo || x > hi) break;
     inside.push([x, qz]);
   }

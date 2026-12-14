@@ -247,6 +247,7 @@ export function earn(s, amount, src) {
 export function addCounterCash(s, spot, amount, flavor) {
   s.counterCash[spot] += amount;
   s.served++;
+  if (!s.firstServedAt) s.firstServedAt = Date.now();
   if (flavor) s.servedBy[flavor] = (s.servedBy[flavor] || 0) + 1;
   bus.emit('counterCash', spot, s.counterCash[spot], amount);
   bus.emit('sold', flavor, amount);

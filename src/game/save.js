@@ -166,6 +166,7 @@ export function cleanLoc(d) {
   for (const k of ['cnt', 'vit']) if (Array.isArray(d.floorPos?.[k])) s.floorPos[k] = d.floorPos[k].map((v) => (Array.isArray(v) ? [num(v[0]), num(v[1]), num(v[2])] : null));
   // leeg pand bij de start (oudere v7-saves zonder deze velden: gewoon open)
   s.opened = d.opened !== false;
+  s.firstServedAt = num(d.firstServedAt) || ((num(d.served) || 0) > 0 ? 1 : null);
   s.placed = { vit0: d.placed?.vit0 !== false, cnt0: d.placed?.cnt0 !== false };
   s.doorX = typeof d.doorX === 'number' && isFinite(d.doorX) ? d.doorX : undefined;
   s.tablePos = {};

@@ -28,6 +28,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   const bubbleFor = (flavor, n) => (n > 1 ? (countTex[flavor + n] ??= orderBubbleTexture(eco.flavorDef(flavor).color, n)) : bubbleTex[flavor]);
   let spawnTimer = 0.3;
   let warmup = 2;
+  let sinceSpawn = 99;
   let time = 0;
   let combo = 0,
     lastServe = -99;
@@ -597,6 +598,13 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
 
   function spawn(near = false, opts = {}) {
     if (state.opened === false) return null; // lege zaak: nog dicht
+    // nooit als blokje: minstens 1,6 s tussen nieuwe klanten, en eerst de allereerste klant helpen
+    if (!opts.force && !opts.extra?.first) {
+      if (sinceSpawn < 1.6) return null;
+      if (state.served === 0 && !state.firstServedAt && customers.length > 0) return null;
+      const since = state.firstServedAt > 1 ? (Date.now() - state.firstServedAt) / 1000 : 999;
+      if (since < 90 && Math.random() < 0.66 * (1 - since / 90)) return null; // rustige opbouw na de eerste klant
+    }
     const q = inQueue().length;
     if (q >= LAYOUT.queue.length) return null;
     const side = opts.side ?? (Math.random() < 0.5 ? 0 : 1);
@@ -614,14 +622,19 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (opts.extra?.group) bus.emit('visitor', 'group');
     p.hit.userData.tap = { type: 'customer', c };
     customers.push(c);
-    p.setPath([LAYOUT.entry[side], ...route(LAYOUT.entry[side], LAYOUT.queue[q])], () => arriveQueue(c));
+    sinceSpawn = 0;
+    // ieder een iets ander looppad (niet allemaal exact over hetzelfde punt)
+    const via = LAYOUT.entry[side].clone().add(new THREE.Vector3(rand(-0.6, 0.6), 0, rand(-0.4, 0.4)));
+    p.setPath([via, ...route(via, LAYOUT.queue[q])], () => arriveQueue(c));
     hooks.decorate?.(c);
     return c;
   }
 
   function arriveQueue(c) {
     c.state = 'queue';
-    c.p.lookAt = new THREE.Vector3(c.p.root.position.x, 0, -6);
+    // achter elkaar: kijk naar wie vóór je staat (de eerste kijkt naar de kassa)
+    const ahead = c.qi > 0 ? LAYOUT.queue[c.qi - 1] : LAYOUT.spots[0].stand;
+    c.p.lookAt = ahead.clone();
   }
 
   function advanceQueue() {
@@ -924,7 +937,8 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (i >= 0) customers.splice(i, 1);
   }
 
-  for (let k = 0; k < 3; k++) spawn(true);
+  // bij het laden één klant (de rest komt één voor één via de straat, nooit als blokje)
+  if (state.served > 0) spawn(true, { force: true });
 
   /* ================= tikken ================= */
   // tikreeks: snel achter elkaar zelf klanten helpen = sneller lopen en scheppen en meer fooi
@@ -996,7 +1010,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   // niet door elkaar heen lopen: wie loopt, schuift zachtjes opzij voor wie er staat of ook loopt.
   // Tegenliggers houden rechts aan; wie langer dan ~1 s geen meter opschiet, mag er even doorheen
   // (zo kan een drukke deur nooit muurvast komen te zitten).
-  const SEP = 0.52;
+  const SEP = 0.68; // persoonlijke ruimte
   let sepClock = 0;
   function progress(p, dt) {
     const tg = p.path?.[0];
@@ -1112,12 +1126,17 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     eco.tickRating(state, dt);
 
     spawnTimer -= dt;
+    sinceSpawn += dt;
+    // net open: eerst alleen de eerste klant; pas als die geholpen is komt de stroom rustig op gang
     if (spawnTimer <= 0 && !hooks.externalSpawn) {
       spawn();
       const n = eco.unlockedFlavors(state).length;
       const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * eco.ratingCrowd(state) * decorEffects(state).customers * hooks.spawnMult();
       const empty = inQueue().length === 0 && spots.some((s) => !s);
-      spawnTimer = warmup > 0 ? 0.9 : (rand(CONFIG.customers.spawnMin, CONFIG.customers.spawnMax) / pop) * (empty ? 0.5 : 1);
+      // opbouw na de eerste klant: 90 s van rustig (3×) naar normaal
+      const since = state.firstServedAt ? (Date.now() - state.firstServedAt) / 1000 : 999;
+      const ramp = since < 90 ? 3 - 2 * (since / 90) : 1;
+      spawnTimer = warmup > 0 ? rand(1.8, 3.2) : (rand(CONFIG.customers.spawnMin, CONFIG.customers.spawnMax) / pop) * (empty ? 0.5 : 1) * ramp;
       warmup--;
     }
     advanceQueue();
