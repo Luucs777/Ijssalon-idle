@@ -328,16 +328,18 @@ export function buildCanal({ zQuay = 16.6, zWater1 = 17.3, zWater2 = 23.5 } = {}
 
 /** Dag en nacht: 0 = dag, 1 = nacht. Zet ramen en lantaarns aan, maakt het licht warmer en zachter. */
 // korte cyclus op speltijd: 15 minuten, waarvan ~80% dag (avond + nacht samen ±20%)
-export const DAY_CYCLE = 900;
+export const DAY_CYCLE = 3600; // één speel-dag per uur: rustig, vooral dag
 export function nightness(date = new Date(), enabled = true) {
   const forced = new URLSearchParams(location.search).get('hour');
   if (forced == null) {
     if (!enabled) return 0;
     const f = ((date.getTime() / 1000) % DAY_CYCLE) / DAY_CYCLE;
-    if (f < 0.8) return 0;
-    if (f < 0.85) return (f - 0.8) / 0.05;
-    if (f < 0.95) return 1;
-    return 1 - (f - 0.95) / 0.05;
+    // ~49 min dag, 4 min schemer, 4 min avond, 3 min ochtendgloren; zachte (smoothstep) overgangen
+    const ss = (x) => x * x * (3 - 2 * x);
+    if (f < 0.82) return 0;
+    if (f < 0.887) return ss((f - 0.82) / 0.067);
+    if (f < 0.953) return 1;
+    return 1 - ss((f - 0.953) / 0.047);
   }
   const h = +forced;
   // schemer 19-21 uur, nacht tot 6, ochtendgloren 6-8

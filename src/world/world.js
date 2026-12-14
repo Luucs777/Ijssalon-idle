@@ -113,19 +113,36 @@ export function createWorld(canvas, state, { audio, hud }) {
     });
   }
   // dag en nacht volgens de klok (ramen en lantaarns gaan 's avonds aan)
-  const daySky = scene.background;
-  const nightSky = new THREE.Color(0x2b3352);
-  let nightK = 0;
-  function updateNight() {
-    const k = nightness(new Date(), state.G.settings?.dayNight !== false);
-    nightK = k;
-    applyNight(k, { hemi, sun });
-    scene.background = k > 0.55 ? nightSky : daySky;
-    scene.fog.color.setHex(th0.fog).lerp(new THREE.Color(0x2b3352), k);
+  // de lucht vloeit langzaam over (geen sprongen of wissel van achtergrond: dat oogde als 'pulseren')
+  const skyCols = th0.sky || ['#8fd3f4', '#cdeee9', '#fff1d6'];
+  const NIGHT_COLS = ['#1f2742', '#2f3a5c', '#58507a'];
+  const skyCanvas = scene.background?.image;
+  const mix = (a, b, k) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString();
+  let nightK = -1;
+  let shownK = -1;
+  function paintSky(k) {
+    if (!skyCanvas?.getContext) return;
+    const g = skyCanvas.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, skyCanvas.height);
+    gr.addColorStop(0, mix(skyCols[0], NIGHT_COLS[0], k));
+    gr.addColorStop(0.6, mix(skyCols[1], NIGHT_COLS[1], k));
+    gr.addColorStop(1, mix(skyCols[2], NIGHT_COLS[2], k));
+    g.fillStyle = gr;
+    g.fillRect(0, 0, skyCanvas.width, skyCanvas.height);
+    scene.background.needsUpdate = true;
+  }
+  function updateNight(dt = 1) {
+    const target = nightness(new Date(), state.G.settings?.dayNight !== false);
+    // zacht naar het doel toe (ook als de instelling ineens omgaat)
+    nightK = nightK < 0 ? target : nightK + (target - nightK) * Math.min(1, dt * 0.8);
+    if (Math.abs(nightK - shownK) < 0.004) return;
+    shownK = nightK;
+    applyNight(nightK, { hemi, sun });
+    paintSky(nightK);
+    scene.fog.color.setHex(th0.fog).lerp(new THREE.Color(0x2b3352), nightK);
   }
   updateNight();
-  setInterval(updateNight, 3000);
-  bus.on('dayNight', updateNight);
+  bus.on('dayNight', () => updateNight(0.3));
   const pets = createPets(scene, CONFIG.loc?.theme, {
     shopZone: () => {
       const x1 = F.roomX1(state) + 0.5,
@@ -818,6 +835,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     cash.update(time);
     rig.update(vdt);
     line.tick(vdt);
+    updateNight(vdt);
     terraceView.update(vdt, nightK);
     wallView.update(nightK);
     // voorgevelband: doorzichtig als je de zaak in kijkt, dicht als je uitzoomt
