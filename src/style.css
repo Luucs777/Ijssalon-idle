@@ -3396,3 +3396,12 @@ body { -webkit-font-smoothing: antialiased; }
 .wk-tier.done { opacity: .6; }
 .wk-done { font-weight: 700; color: #2f6b3a; }
 .wk-n { font-weight: 700; font-size: 13px; }
+/* eerste maand */
+.rm-card { text-align: left; }
+.rm-badge { display: inline-block; background: #e8a33d; color: #fff; font-weight: 700; border-radius: 999px; padding: 4px 12px; margin-bottom: 10px; }
+.rm-gift { background: rgba(255,255,255,.7); border-radius: 12px; padding: 10px 12px; font-weight: 700; margin-bottom: 12px; }
+.rm-up { margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: rgba(0,0,0,.05); font-size: 13px; }
+.rm-up b { display: block; margin-bottom: 4px; }
+.rm-row { display: flex; gap: 8px; padding: 3px 0; }
+.rm-day { flex: none; min-width: 84px; opacity: .7; }
+.rm-card svg, .rm-up svg, .wk-tier svg, .crew-card .row-buy svg { width: 18px; height: 18px; vertical-align: -3px; display: inline-block; }

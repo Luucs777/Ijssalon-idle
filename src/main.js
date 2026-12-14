@@ -25,6 +25,7 @@ import { createSettings } from './ui/settings.js';
 import { createBook } from './ui/book.js';
 import { createMilestones } from './ui/milestone.js';
 import { createWeekly } from './ui/weekly.js';
+import { createRoadmap } from './ui/roadmap.js';
 import { seasonId } from './game/seasons.js';
 import * as F from './game/floor.js';
 import * as goals from './game/goals.js';
@@ -143,6 +144,7 @@ async function boot() {
   createBook({ state, hud, audio, menus });
   const milestones = createMilestones({ state, hud, audio, world });
   const weekly = createWeekly({ state, hud, audio });
+  const roadmap = createRoadmap({ state, hud, audio });
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
@@ -182,7 +184,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly };
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly, roadmap };
 
   let last = performance.now();
   function frame(now) {

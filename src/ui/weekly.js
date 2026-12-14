@@ -5,6 +5,7 @@ import { t } from '../i18n.js';
 import * as W from '../game/weekly.js';
 import * as D from '../game/decor.js';
 import { ICON } from './hud.js';
+import { upcomingHtml } from './roadmap.js';
 
 function fmtLeft(ms) {
   const h = Math.max(0, ms / 3600e3);
@@ -38,7 +39,7 @@ export function createWeekly({ state, hud, audio }) {
     body.innerHTML = `<p class="sheet-text">${t('wk.' + ev.id + '.txt')}</p>
       <div class="wk-boost"><span>${t('wk.boost', { a: Math.round(ev.attract * 100), p: Math.round(ev.price * 100) })}</span></div>
       <div class="wk-tiers">${tiers}</div>
-      <p class="sheet-text small">${t('wk.next')}</p>`;
+      <p class="sheet-text small">${t('wk.next')}</p>${upcomingHtml(G)}`;
     body.querySelectorAll('[data-claim]').forEach((b) =>
       b.addEventListener('click', () => {
         const r = W.claim(state, +b.dataset.claim, D.addToInventory);
