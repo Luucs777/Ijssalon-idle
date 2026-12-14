@@ -88,6 +88,7 @@ export function createFx(scene, overlay) {
       }
     },
     confetti(pos, n = 40) {
+      if (window.__calm) n = Math.ceil(n * 0.3);
       for (let i = 0; i < n; i++)
         spawn(confettiGeo, toon(pick(SPRINKLES), { outline: false }), pos, new THREE.Vector3(rand(-2.5, 2.5), rand(3, 6), rand(-2, 2.5)), {
           life: rand(1.2, 1.8),
@@ -108,6 +109,7 @@ export function createFx(scene, overlay) {
     },
     /** glinstering: een paar sterretjes die oplichten en vervagen (upgrade, nieuw object) */
     sparkle(pos, n = 7, spread = 0.8) {
+      if (window.__calm) n = Math.min(n, 2);
       for (let i = 0; i < n; i++) {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
         sp.position.copy(pos).add(new THREE.Vector3(rand(-spread, spread), rand(-0.3, 0.6), rand(-spread * 0.6, spread * 0.6)));

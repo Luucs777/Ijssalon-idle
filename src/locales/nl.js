@@ -915,6 +915,8 @@ export default {
   'gate.mins': '{m} minuten',
   'gate.hours': '{h} uur',
   'job.longTitle': 'Lange klussen',
+  'set.calm': 'Effecten verminderen',
+  'set.calm.sub': 'Minder confetti en glinstering, zachtere regen. Prettig als je gevoelig bent voor bewegend of flikkerend beeld.',
   'set.saver': 'Spaarstand',
   'set.saver.sub': 'Zachtere schaduwen en minder effecten: soepeler op oudere telefoons en zuiniger met je batterij. Gaat vanzelf aan als je telefoon het zwaar heeft.',
   'mgr.story.verbouw': 'Joop en Fatima slopen de oude opslag eruit! Je zaak blijft gewoon open. Kijk ondertussen of je vitrines beter kunnen.',

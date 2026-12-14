@@ -293,6 +293,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   const fx = createFx(scene, overlay);
   const eventDecor = createEventDecor(scene);
   let evT = 0;
+  const HEAT_COL = new THREE.Color(0xffd9a8);
   let steamT = 0;
   // één doorlopende toonbank: opvulling tussen vitrines en kassa's
   const line = createCounterLine({ scene, state, counters, vitrines });
@@ -856,6 +857,13 @@ export function createWorld(canvas, state, { audio, hud }) {
     rig.update(vdt);
     line.tick(vdt);
     updateNight(vdt);
+    // licht in één keer per beeldje: dag/nacht als basis, daarboven hitte (warmer) en regen (iets donkerder)
+    {
+      const hk = specials.heatK?.() || 0, rk = specials.rainK?.() || 0;
+      if (sun.userData.nightColor) sun.color.copy(sun.userData.nightColor).lerp(HEAT_COL, hk * 0.6);
+      if (sun.userData.baseI != null) sun.intensity = sun.userData.baseI * (1 - 0.22 * rk);
+      if (hemi.userData.baseI != null) hemi.intensity = hemi.userData.baseI * (1 - 0.1 * rk);
+    }
     terraceView.update(vdt, nightK);
     wallView.update(nightK);
     // voorgevelband: doorzichtig als je de zaak in kijkt, dicht als je uitzoomt

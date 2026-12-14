@@ -26,7 +26,9 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
 
   /* ================= weer ================= */
   const weather = { kind: 'none', until: 0, next: rand(70, 110) };
-  const sunBase = sun.color.clone();
+  // hittegolf: alleen een factor; de zonkleur zelf wordt in world.js samen met dag/nacht bepaald
+  let heatK = 0;
+  let rainK = 0;
   const rain = makeRain();
   overlay.add(rain.obj);
   sim.hooks.spawnMult = () => (weather.kind === 'heat' ? (mech === 'heatwave' ? 3 : 2.2) : weather.kind === 'rain' ? 0.6 : 1);
@@ -327,7 +329,8 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
       bus.emit('weather', 'none');
     }
     const heat = weather.kind === 'heat' ? 1 : 0;
-    sun.color.lerp(heat ? new THREE.Color(0xffd9a8) : sunBase, Math.min(1, dt * 2));
+    heatK += (heat - heatK) * Math.min(1, dt / 20); // ± 20 s overgang
+    rainK += ((weather.kind === 'rain' ? 1 : 0) - rainK) * Math.min(1, dt / 12);
     rain.update(dt, weather.kind === 'rain');
     if (heat && Math.random() < dt * 3) {
       const c = sim.customers[Math.floor(Math.random() * sim.customers.length)];
@@ -344,10 +347,18 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
     update,
     claimVan,
     hits: () => (van.visible ? [vanHit] : []),
+    heatK: () => heatK,
+    rainK: () => rainK,
     get weather() {
       return weather.kind;
     },
     weatherLeft: () => Math.max(0, weather.until - time),
+    /** test/debug: weer forceren */
+    forceWeather(kind, sec = 35) {
+      weather.kind = kind;
+      weather.until = time + sec;
+      bus.emit('weather', kind);
+    },
   };
 }
 
@@ -363,7 +374,7 @@ function makeRain() {
   return {
     obj,
     update(dt, on) {
-      mat.opacity += ((on ? 0.55 : 0) - mat.opacity) * Math.min(1, dt * 2);
+      mat.opacity += ((on ? (window.__calm ? 0.22 : 0.45) : 0) - mat.opacity) * Math.min(1, dt / 6);
       obj.visible = mat.opacity > 0.02;
       if (!obj.visible) return;
       drops.forEach((d, i) => {

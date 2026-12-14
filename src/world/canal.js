@@ -353,11 +353,14 @@ export function applyNight(k, { hemi, sun, scene }) {
   lampGlow.emissiveIntensity = 0.2 + k * 1.2;
   if (hemi) {
     hemi.intensity = 1.45 - k * 0.75;
+    hemi.userData.baseI = hemi.intensity;
     hemi.color.setHex(0xeaf3ff).lerp(new THREE.Color(0x8e9fd0), k);
   }
   if (sun) {
     sun.intensity = 2.25 - k * 1.5;
+    sun.userData.baseI = sun.intensity;
     sun.color.setHex(0xffe6c2).lerp(new THREE.Color(0xffb27a), k);
+    sun.userData.nightColor = sun.color.clone();
   }
   if (scene?.background?.isColor) scene.background.setHex(0xbfe3d0).lerp(new THREE.Color(0x2d3550), k);
 }
