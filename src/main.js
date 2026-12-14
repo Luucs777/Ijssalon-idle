@@ -23,10 +23,15 @@ import { createAtelier } from './ui/atelier.js';
 import { createSeason } from './ui/season.js';
 import { createSettings } from './ui/settings.js';
 import { createBook } from './ui/book.js';
+import { createMilestones } from './ui/milestone.js';
 import { seasonId } from './game/seasons.js';
 import * as F from './game/floor.js';
 import * as goals from './game/goals.js';
 import * as staff from './game/staff.js';
+import * as terraceMod from './game/terrace.js';
+import * as creaMod from './game/creations.js';
+import * as crewMod from './game/crew.js';
+import * as longMod from './game/longjobs.js';
 import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
@@ -135,6 +140,7 @@ async function boot() {
   createSeason({ state, hud, audio });
   createSettings({ state, hud, audio });
   createBook({ state, hud, audio, menus });
+  const milestones = createMilestones({ state, hud, audio, world });
   // bouwen en inrichten bovenaan de zijbalk
   for (const id of ['edit', 'build']) menus.buttons[id] && menus.nav?.prepend(menus.buttons[id]);
   createSources({ state, hud, audio });
@@ -155,11 +161,14 @@ async function boot() {
   if (off.amount > 0) setTimeout(() => hud.welcomeBack(off, (amount) => eco.earn(state, amount, 'offline')), 600);
 
   // inkomsten per seconde meten (voor offline-opbrengst)
-  let lastEarned = state.earned;
+  // alleen echte verkoop telt (geen offline-geld, doelen of cadeaus: anders groeit offline als een sneeuwbal)
+  let sales = 0;
+  bus.on('money', (m, amount, src) => {
+    if (amount > 0 && (!src || src === 'tip' || src === 'menu')) sales += amount;
+  });
   setInterval(() => {
-    const rate = Math.max(0, state.earned - lastEarned);
-    lastEarned = state.earned;
-    state.incomeRate = state.incomeRate * 0.97 + rate * 0.03;
+    state.incomeRate = state.incomeRate * 0.97 + sales * 0.03;
+    sales = 0;
   }, 1000);
 
   // verbouwingen die klaar zijn afronden (ook na terugkomen)
@@ -171,7 +180,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff };
+  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones };
 
   let last = performance.now();
   function frame(now) {

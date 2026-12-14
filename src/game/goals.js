@@ -38,9 +38,9 @@ const TEMPLATE = [
   { t: 'stat', key: 'campaigns', n: 1, r: { money: 600 } },
   { t: 'menu', id: 'coupe', n: 1, r: { money: 900 } },
   { t: 'level', f: 0, n: 25, r: { money: 1200, ing: { kers: 1, slagroom: 1 } } },
-  { t: 'build', id: 'hall', r: { money: 2000, sprinkles: 15 } },
+  { t: 'build', id: 'hall', r: { money: 100000, sprinkles: 15 } },
   { t: 'build', id: 'binnen2', r: { money: 1800 } },
-  { t: 'rating', n: 4, r: { money: 2000, ing: { kers: 1 } } },
+  { t: 'rating', n: 3.8, r: { money: 50000, ing: { kers: 1 } } },
   // Hoofdstuk 4 (week 2): team en terras compleet
   { t: 'terrace', n: 6, r: { money: 2500 } },
   { t: 'hire', n: 3, r: { money: 3000 } },
@@ -49,11 +49,11 @@ const TEMPLATE = [
   { t: 'serve', n: 1500, r: { money: 4000, ing: { munt: 1 }, sprinkles: 5 } },
   { t: 'manager', n: 2, r: { money: 5000, sprinkles: 10 } },
   { t: 'build', id: 'tafel4', r: { money: 5000 } },
-  { t: 'earn', n: 60000, r: { money: 6000, ing: { honing: 1 } } },
+  { t: 'earn', n: 5000000, r: { money: 200000, ing: { honing: 1 } } },
   // Hoofdstuk 5–6 (week 2–3): grand café en de weg naar het strand
   { t: 'level', f: 1, n: 25, r: { money: 8000, ing: { kers: 1, slagroom: 1 } } },
   { t: 'menu', id: 'wafel', n: 1, r: { money: 9000 } },
-  { t: 'build', id: 'grandcafe', r: { money: 20000, sprinkles: 20 } },
+  { t: 'build', id: 'grandcafe', r: { money: 2000000, sprinkles: 20 } },
   { t: 'level', f: 0, n: 50, r: { money: 25000, sprinkles: 15 } },
   { t: 'serve', n: 5000, r: { money: 30000, sprinkles: 20 } },
 ];

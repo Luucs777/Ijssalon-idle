@@ -18,11 +18,11 @@ export const CONFIG = {
   /* ---------------- vitrines (A4) ---------------- */
   vitrine: {
     maxLevel: 100,
-    upgradeGrowth: 1.15, // kosten × dit per niveau (sneller dan de opbrengst: geleidelijk trager, geen muur)
+    upgradeGrowth: 1.16, // kosten × dit per niveau (sneller dan de opbrengst: geleidelijk trager, geen muur)
     upgradeBase: [20, 45, 140], // kosten niveau 1→2 per vitrine
-    pricePerLevel: 0.1, // +10% basisprijs per niveau
+    pricePerLevel: 0.07, // +7% basisprijs per niveau
     milestones: [10, 25, 50, 75, 100], // bij elk: prijs ×2 en de vitrine wordt mooier
-    milestoneMult: 1.8,
+    milestoneMult: 1.5,
     scoopTime: 1.5, // seconden scheppen op niveau 1
     scoopTimeFactor: 0.99, // × dit per niveau (sneller)
     minScoopTime: 0.45,
@@ -54,13 +54,13 @@ export const CONFIG = {
   /* ---------------- manager & offline (A5) ---------------- */
   manager: {
     // niveau 1 = bij het bouwen van het kantoor
-    capHours: [6, 8, 10, 12, 12],
-    efficiency: [0.6, 0.7, 0.8, 0.9, 1],
-    upgradeCosts: [900, 4500, 20000, 90000], // naar niveau 2..5 (× mult)
+    capHours: [4, 5, 6, 8, 10],
+    efficiency: [0.2, 0.25, 0.3, 0.35, 0.4],
+    upgradeCosts: [20000, 150000, 1500000, 8000000], // naar niveau 2..5 (× mult)
     minAwaySeconds: 60,
     // zonder kantoor verdien je ook een beetje als je weg bent
-    baseHours: 4,
-    baseEfficiency: 0.5,
+    baseHours: 3,
+    baseEfficiency: 0.15,
   },
 
   /* ---------------- zelf tikken ---------------- */
@@ -96,8 +96,8 @@ export const CONFIG = {
     items: {
       coupe: { factor: 2.4, prep: 2.6, cost: 60 },
       shake: { factor: 2.0, prep: 2.0, cost: 220, after: 'coupe' },
-      wafel: { factor: 3.0, prep: 3.4, cost: 900, after: 'shake', needs: 'hall' },
-      bolbom: { factor: 5.0, prep: 4.5, cost: 6000, after: 'wafel', needs: 'grandcafe' },
+      wafel: { factor: 3.0, prep: 3.4, cost: 20000, after: 'shake', needs: 'hall' },
+      bolbom: { factor: 5.0, prep: 4.5, cost: 2000000, after: 'wafel', needs: 'grandcafe' },
     },
     perLevel: 0.15, // +15% prijs per niveau
     maxLevel: 20,
@@ -169,17 +169,17 @@ const BUILD_TEMPLATE = [
   { id: 'staff', kind: 'staffroom', cost: 150, after: 'tafel1', pos: [-8.0, 4.4], size: [2.3, 1.8], buildTime: 300 },
   { id: 'tafel2', kind: 'table', table: 1, cost: 300, after: 'tafel1', pos: [2.4, 4.8], size: [2.9, 1.9], buildTime: 600 },
   { id: 'flavor3', kind: 'flavor', flavorIndex: 2, cost: 2500, after: 'verbouw', pos: [-1.5, -1.0], size: [1.9, 0.85], buildTime: 3600 },
-  { id: 'office', kind: 'office', cost: 4000, after: 'staff', pos: [-8.0, 8.6], size: [2.3, 1.8], buildTime: 7200 },
+  { id: 'office', kind: 'office', cost: 25000, after: 'staff', pos: [-8.0, 8.6], size: [2.3, 1.8], buildTime: 7200 },
   // fase 2: groter terras
   { id: 'tafel3', kind: 'table', table: 2, cost: 1500, after: 'tafel2', pos: [-2.0, 7.0], size: [2.5, 1.6], phase: 2, buildTime: 1200 },
-  { id: 'tafel4', kind: 'table', table: 3, cost: 6000, after: 'tafel3', pos: [2.2, 7.4], size: [2.5, 1.6], phase: 2, buildTime: 2400 },
+  { id: 'tafel4', kind: 'table', table: 3, cost: 120000, after: 'tafel3', pos: [2.2, 7.4], size: [2.5, 1.6], phase: 2, buildTime: 2400 },
   // fase 3: binnenzaal (rechts van het plein)
-  { id: 'hall', kind: 'hall', cost: 15000, after: 'tafel3', pos: [12.2, 3.4], size: [3.0, 1.8], phase: 3, buildTime: 43200 },
+  { id: 'hall', kind: 'hall', cost: 1200000, after: 'tafel3', pos: [12.2, 3.4], size: [3.0, 1.8], phase: 3, buildTime: 43200 },
   ...[0, 1, 2, 3, 4, 5].map((i) => ({
     id: 'binnen' + (i + 1),
     kind: 'table',
     table: 4 + i,
-    cost: [4000, 6000, 9000, 13000, 19000, 28000][i],
+    cost: [600000, 1000000, 1600000, 2500000, 4000000, 6000000][i],
     buildTime: [1800, 2700, 3600, 5400, 7200, 10800][i],
     after: i ? 'binnen' + i : 'hall',
     pos: [[9.2, 12.2, 15.2][i % 3], i < 3 ? -2.9 : 0.0],
@@ -187,7 +187,7 @@ const BUILD_TEMPLATE = [
     phase: 3,
   })),
   // fase 4: grand café (kroonluchters, piano, gouden luifel: alles op de kaart is meer waard)
-  { id: 'grandcafe', kind: 'phase', cost: 120000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 172800 },
+  { id: 'grandcafe', kind: 'phase', cost: 45000000, after: 'binnen4', pos: [12.2, -1.4], size: [3.2, 1.2], phase: 4, buildTime: 172800 },
 ];
 
 // fases van de zaak (voor de titel en "Mijn zaken")

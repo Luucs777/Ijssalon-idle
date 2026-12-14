@@ -266,6 +266,7 @@ export function stat(s, key, add = 1) {
 /* ================= bouwplekken (A2) ================= */
 
 export const buildDef = (id) => CONFIG.builds.find((b) => b.id === id);
+export const buildDefs = () => CONFIG.builds;
 export const buildForFlavor = (fid) => CONFIG.builds.find((b) => b.kind === 'flavor' && b.flavor === fid);
 export const buildPaid = (s, id) => s.buildPaid[id] || 0;
 export const isBuilt = (s, id) => !!buildDef(id) && buildPaid(s, id) >= buildDef(id).cost && !s.construction?.[id];

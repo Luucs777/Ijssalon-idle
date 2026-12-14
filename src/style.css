@@ -3367,3 +3367,13 @@ body { -webkit-font-smoothing: antialiased; }
 .crew-st.busy { display: flex; flex-direction: column; background: #fff1d6; cursor: pointer; }
 .crew-st.busy em { font-style: normal; font-weight: 700; }
 .fam-line { margin-top: 2px; }
+/* voorpagina bij een grote mijlpaal */
+.paper.front .np-kicker { text-align: center; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .7; margin-top: 6px; }
+.paper.front .np-title.big { font-size: 26px; line-height: 1.1; margin: 4px 0 8px; }
+.paper.front .np-lead { font-size: 14px; line-height: 1.4; margin: 0 0 10px; font-style: italic; }
+.ms-new { background: rgba(255,255,255,.6); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; }
+.ms-new ul { margin: 6px 0 0; padding-left: 18px; }
+.ms-new li { margin: 3px 0; font-size: 14px; }
+.ms-fien { display: flex; gap: 10px; align-items: center; margin-bottom: 12px; }
+.ms-fien p { margin: 0; font-size: 14px; }
+.ms-fien .tut-ava { flex: none; width: 46px; height: 46px; }
