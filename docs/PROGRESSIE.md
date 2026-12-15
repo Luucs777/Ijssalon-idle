@@ -46,3 +46,33 @@ Een gewone speler zit 1,5–2× langzamer, dus het grand café rond dag 25–30.
 
 Conclusie: tot het grand café is er bij elke sessie iets te kopen of te starten en komt er elke 1–2 dagen een groot doel.
 Na het grand café blijven vooral vitrines over en loopt het geld op; daar hoort de stap naar een tweede zaak.
+
+
+## 60 dagen met de tweede zaak (december 2026)
+
+`BASE=… DAYS=60 node scripts/longsim.cjs`: na het grand café reist de bot naar **Aan de kust** (zaak 1 verdient door met de manager).
+De run stopte op dag 51 doordat de headless browser uit zijn geheugen liep (na ±50 uur gesimuleerde speeltijd in één pagina); de cijfers tot dan:
+
+| Dag | Zaak | Doel | Volgende stap | Saldo | Verdiend totaal | Geholpen |
+|---|---|---|---|---|---|---|
+| 1 | gracht | 20 | terrace: 3 | 9,1K | 86,2K | 254 |
+| 3 | gracht | 29 | build:hall | 44,1K | 1,6M | 959 |
+| 7 | gracht | 29 | build:hall | 579,1K | 7,7M | 2355 |
+| 10 | gracht | 42 | build:binnen4 | 28,5K | 15,8M | 3713 |
+| 14 | gracht | 46 | build:binnen6 | 2,0M | 46,7M | 5742 |
+| 18 | gracht | 50 | build:grandcafe | 1,5M | 117,9M | 7887 |
+| 21 | gracht | 50 | build:grandcafe | 6,4M | 186,8M | 9490 |
+| 22 | kust | 17 | build:flavor3 | 27,7K | 409,0K | 272 |
+| 23 | kust | 30 | build:hall | 198,5K | 3,3M | 627 |
+| 25 | kust | 30 | build:hall | 1,1M | 14,8M | 1290 |
+| 30 | kust | 43 | build:binnen4 | 4,6M | 64,7M | 3420 |
+| 35 | kust | 47 | build:binnen6 | 9,9M | 209,8M | 6053 |
+| 40 | kust | 51 | build:grandcafe | 14,1M | 539,3M | 8697 |
+| 44 | kust | 51 | build:grandcafe | 51,6M | 896,5M | 10857 |
+| 45 | kust | 52 | build:koffiehoek | 2,6M | 991,8M | 11393 |
+| 50 | kust | 52 | build:koffiehoek | 140,8M | 1,5B | 14026 |
+| 51 | kust | 52 | build:koffiehoek | 40,2M | 1,6B | 14573 |
+
+- Reis naar de kust: **dag 22**. De kust begint klein (eigen doelen, prijzen ×5) en groeit sneller dan de gracht dankzij de ervaring en het hogere prijsniveau.
+- Grand café aan de kust: **dag 44**; daarna koffiehoek (240M) en de luxe kade (tot ±3,6B) als doelen tot ver na dag 60.
+- Er is dus de hele eerste twee maanden een duidelijk volgend doel.
