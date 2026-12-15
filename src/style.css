@@ -51,6 +51,18 @@ body {
   height: 100%;
   display: block;
   touch-action: none;
+  /* kleurcorrectie: warmer en levendiger (als een ansichtkaart), zonder extra rekenwerk in 3D */
+  filter: saturate(1.22) contrast(1.06) brightness(1.02);
+}
+/* zachte vignet-rand, zodat het oog naar de zaak in het midden gaat */
+#vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse 85% 70% at 50% 48%, transparent 58%, rgba(70, 40, 20, 0.22) 100%);
+}
+body.saver #scene {
+  filter: none;
 }
 #hud {
   position: fixed;

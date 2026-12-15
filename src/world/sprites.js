@@ -595,6 +595,38 @@ export function plasterTexture() {
   }
   return finishTex(c);
 }
+/** Behang binnen: zachte pastel strepen met kleine bolletjes-ijsjes (vermenigvuldigd met de wandkleur). */
+export function wallpaperTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff6ee';
+  x.fillRect(0, 0, 256, 256);
+  // brede en smalle strepen
+  for (let i = 0; i < 4; i++) {
+    x.fillStyle = 'rgba(240, 170, 160, 0.28)';
+    x.fillRect(i * 64 + 6, 0, 22, 256);
+    x.fillStyle = 'rgba(160, 200, 180, 0.22)';
+    x.fillRect(i * 64 + 40, 0, 5, 256);
+  }
+  // kleine ijsjes tussen de strepen
+  for (let i = 0; i < 4; i++)
+    for (let j = 0; j < 4; j++) {
+      const cx = i * 64 + 52 + (j % 2) * 0,
+        cy = j * 64 + 20 + (i % 2) * 32;
+      x.fillStyle = 'rgba(214, 165, 72, 0.55)';
+      x.beginPath();
+      x.moveTo(cx - 4, cy);
+      x.lineTo(cx + 4, cy);
+      x.lineTo(cx, cy + 10);
+      x.fill();
+      x.fillStyle = ['rgba(233,140,140,0.7)', 'rgba(143,181,166,0.7)', 'rgba(245,214,150,0.8)'][(i + j) % 3];
+      x.beginPath();
+      x.arc(cx, cy - 2, 4.5, 0, Math.PI * 2);
+      x.fill();
+    }
+  return finishTex(c);
+}
 /** Baksteen (grijswaarden, wordt met de gevelkleur vermenigvuldigd): 1 m × 1 m, 8 lagen halfsteens verband. */
 export function brickGrayTexture() {
   const c = document.createElement('canvas');

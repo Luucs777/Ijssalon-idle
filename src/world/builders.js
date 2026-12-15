@@ -12,6 +12,7 @@ import {
   menuBoardTexture,
   tileTexture,
   plasterTexture,
+  wallpaperTexture,
   brickGrayTexture,
   boxUVMeters,
   pillTexture,
@@ -247,14 +248,16 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     D = S.z2 - S.z1,
     cx = (S.x1 + S.x2) / 2,
     cz = (S.z1 + S.z2) / 2;
-  const wallMat = toon(PAL.vanille, { params: { map: plasterTexture() } });
+  const wpTex = wallpaperTexture();
+  wpTex.repeat.set(5, 1.4);
+  const wallMat = toon(0xfff4ea, { params: { map: wpTex } });
   const brick = toon(0x9c5a43);
   // baksteen met textuur voor rechte blokken (pilaren, gevelbalk); de borstwering blijft effen
   const brickTex = toon(0xb06a52, { params: { map: brickGrayTexture() } });
   const trim = toon(PAL.white);
 
   // vloer: tegels in de winkel, lichte vloer in de keuken
-  const checker = tileTexture();
+  const checker = tileTexture('#F7ECDD', '#A6D9C6');
   checker.repeat.set(W / 1.2, (S.z2 - S.kitchenZ) / 1.2);
   const floor = M(new THREE.PlaneGeometry(W, S.z2 - S.kitchenZ), texturedToon(checker, { outline: false }), cx, 0.012, (S.z2 + S.kitchenZ) / 2, { cast: false });
   floor.rotation.x = -Math.PI / 2;
@@ -286,8 +289,9 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(M(new THREE.BoxGeometry(W, 0.9, 0.05), toon(PAL.mint), cx, 0.45, K + 0.17)); // lambrisering
   const bz = K + 0.48; // werkbank
   const bench = (x1, x2) => {
-    g.add(M(rbox(x2 - x1, 0.9, 0.62, 0.05), toon(0xc9cfd2), (x1 + x2) / 2, 0.45, bz));
-    g.add(M(rbox(x2 - x1 + 0.04, 0.06, 0.68, 0.02), toon(0xe9edef), (x1 + x2) / 2, 0.92, bz));
+    g.add(M(rbox(x2 - x1, 0.9, 0.62, 0.05), toon(0xe7a79b), (x1 + x2) / 2, 0.45, bz));
+    for (let px = x1 + 0.45; px < x2 - 0.2; px += 0.9) g.add(M(rbox(0.7, 0.6, 0.03, 0.02), toon(0xf1bdb2), px, 0.46, bz + 0.32, { cast: false }));
+    g.add(M(rbox(x2 - x1 + 0.04, 0.06, 0.68, 0.02), toon(0xf6efe6), (x1 + x2) / 2, 0.92, bz));
   };
   const sd = LAYOUT.staffDoor.x; // deur naar de keuken
   bench(S.split + 0.2, sd - 0.62);
@@ -317,6 +321,33 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   const menuHit = hitbox(3.0, 1.2, 0.4, { type: 'menu' });
   menuHit.position.set(2.45, 2.45, K + 0.3);
   kit.add(menuHit);
+  // sfeer: lichtslinger langs de achterwand en twee hangplanten (horen bij de inrichting)
+  {
+    const bulbCols = [0xffd27a, 0xf6a6a0, 0xbfe3d0, 0xfff2c4];
+    const wire = [];
+    for (let i = 0; i <= 24; i++) {
+      const px = S.x1 + 0.4 + (i / 24) * (W - 0.8);
+      const sag = Math.sin((i % 6) / 6 * Math.PI) * 0.22;
+      wire.push(new THREE.Vector3(px, 3.35 - sag, K + 0.2));
+    }
+    const curve = new THREE.CatmullRomCurve3(wire);
+    kit.add(M(new THREE.TubeGeometry(curve, 96, 0.012, 4), toon(0x3a3330, { outline: false }), 0, 0, 0, { cast: false }));
+    for (let i = 1; i < 24; i += 1) {
+      const pnt = wire[i];
+      const c = bulbCols[i % bulbCols.length];
+      kit.add(M(new THREE.SphereGeometry(0.055, 8, 6), toon(c, { outline: false, params: { emissive: c, emissiveIntensity: 0.65 } }), pnt.x, pnt.y - 0.07, pnt.z + 0.02, { cast: false }));
+    }
+    for (const px of [S.x1 + 0.9, S.x2 - 0.9]) {
+      kit.add(M(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 4), toon(0x3a3330, { outline: false }), px, 3.3, K + 0.45));
+      kit.add(M(new THREE.CylinderGeometry(0.2, 0.15, 0.22, 10), toon(0xd98a6c), px, 2.9, K + 0.45));
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        const leaf = M(new THREE.SphereGeometry(0.13, 7, 5), toon(k % 2 ? 0x7fa66a : 0x93b97a), px + Math.cos(a) * 0.16, 2.78 - (k % 3) * 0.12, K + 0.45 + Math.sin(a) * 0.16);
+        leaf.scale.y = 1.6;
+        kit.add(leaf);
+      }
+    }
+  }
   // deur naar de keuken en koel-/vriescel
   g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), sd, 1.08, K + 0.17));
   g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xd6a548), sd + 0.35, 1.05, K + 0.25));

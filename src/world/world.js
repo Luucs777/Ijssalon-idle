@@ -1005,6 +1005,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   let qLevel = 0, qApplied = 0, qEma = 1 / 60, qT = 0, qSlow = 0, qFrame = 0;
   function applyQuality(l) {
     qApplied = l;
+    document.body.classList.toggle('saver', l >= 2);
     renderer.shadowMap.autoUpdate = l === 0;
     renderer.shadowMap.needsUpdate = true;
     sun.castShadow = l < 2;
