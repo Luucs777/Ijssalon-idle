@@ -109,6 +109,46 @@ export function buildCoast({ hallX2 = LAYOUT.hall?.x2 ?? 18.6 } = {}) {
   deck.add(plane(80, 10.2, 0xd8b88a, 0, 0.006, 6.9));
   for (let x = -40; x < 40; x += 0.6) deck.add(plane(0.04, 10.2, 0xb8956a, x, 0.009, 6.9));
   g.add(deck);
+  // strandsfeer op de vlonder: vlaggetjeslijn, parasols met ligstoelen aan de randen, een reddingsboei en surfplanken
+  const flagCols = [0xe9a6a0, 0x8fb5c9, 0xf2d27a, 0xa7bf9c, 0xfaf6ee];
+  for (const side of [-1, 1]) {
+    const x0 = side * 7.4,
+      x1 = side * 15;
+    g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 6), toon(0xfaf6ee), x0, 1.6, 9.6));
+    g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 6), toon(0xfaf6ee), x1, 1.6, 9.6));
+    for (let i = 0; i < 12; i++) {
+      const k = (i + 0.5) / 12;
+      const fx = x0 + (x1 - x0) * k;
+      const fy = 3.0 - Math.sin(k * Math.PI) * 0.45;
+      const f = M(new THREE.ConeGeometry(0.16, 0.34, 3), toon(flagCols[i % flagCols.length], { outline: false }), fx, fy, 9.6, { cast: false });
+      f.rotation.x = Math.PI;
+      g.add(f);
+    }
+    for (let j = 0; j < 2; j++) {
+      const pz = 5.2 + j * 2.6;
+      const ps = parasolBeach(flagCols[(j + (side > 0 ? 2 : 0)) % flagCols.length]);
+      ps.position.set(side * (9.5 + j * 2.4), 0, pz);
+      g.add(ps);
+    }
+  }
+  // reddingsboei aan een paaltje en een rek met surfplanken naast de deur
+  const post = new THREE.Group();
+  post.add(M(new THREE.BoxGeometry(0.12, 1.6, 0.12), toon(0xfaf6ee), 0, 0.8, 0));
+  const ring = M(new THREE.TorusGeometry(0.32, 0.1, 8, 16), toon(0xe0543e), 0, 1.25, 0.1);
+  post.add(ring);
+  for (let k = 0; k < 4; k++) {
+    const band = M(new THREE.TorusGeometry(0.32, 0.105, 4, 4, 0.35), toon(0xfaf6ee, { outline: false }), 0, 1.25, 0.1, { cast: false });
+    band.rotation.z = (k * Math.PI) / 2;
+    post.add(band);
+  }
+  post.position.set(-6.2, 0, 3.4);
+  g.add(post);
+  [0xf2d27a, 0x8fb5c9, 0xe9a6a0].forEach((c, i) => {
+    const b = M(new THREE.CapsuleGeometry(0.16, 1.4, 4, 8), toon(c), 7.6 + i * 0.4, 0.95, 3.0);
+    b.scale.z = 0.25;
+    b.rotation.z = 0.12;
+    g.add(b);
+  });
   // achter de zaak: duinen
   g.add(plane(140, 60, 0xe9d2a0, 0, 0.002, -36));
   for (const [x, z, w, h] of [
