@@ -28,7 +28,10 @@ const { chromium } = require('playwright');
   R.sill = sill;
   R.outside = outside;
   // aankleden
-  await p.evaluate(() => [...document.querySelectorAll('#nav button')].find((x) => x.getAttribute('aria-label') === 'Stijl').click());
+  // Stijl zit sinds de release-ronde onder de sprinkel-teller (tab "Stijl")
+  await p.evaluate(() => document.getElementById('sprinkle-pill').click());
+  await p.waitForTimeout(800);
+  await p.evaluate(() => [...document.querySelectorAll('#sheet-tabs button')].find((x) => x.textContent === 'Stijl')?.click());
   await p.waitForTimeout(800);
   await p.evaluate(() => document.querySelector('[data-buy="pet.kroon"]')?.click());
   await p.waitForTimeout(600);

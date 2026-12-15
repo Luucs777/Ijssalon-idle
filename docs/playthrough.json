@@ -3,39 +3,39 @@
   "klantenVoorOpen": 0,
   "eersteKlant": {
    "aantal": 1,
-   "naam": "Noor",
+   "naam": "Sanne",
    "eerste": true
   },
   "opbouw": [
    {
     "sec": 30,
-    "klanten": 1,
-    "geholpen": 5,
-    "geld": 20.05
+    "klanten": 4,
+    "geholpen": 8,
+    "geld": 23.95
    },
    {
     "sec": 60,
-    "klanten": 3,
-    "geholpen": 6,
-    "geld": 22
+    "klanten": 1,
+    "geholpen": 10,
+    "geld": 27.85
    },
    {
     "sec": 90,
-    "klanten": 0,
-    "geholpen": 8,
-    "geld": 26.1
+    "klanten": 5,
+    "geholpen": 11,
+    "geld": 29.8
    },
    {
     "sec": 120,
-    "klanten": 0,
-    "geholpen": 8,
-    "geld": 26.1
+    "klanten": 3,
+    "geholpen": 18,
+    "geld": 45.63
    },
    {
     "sec": 150,
-    "klanten": 3,
-    "geholpen": 10,
-    "geld": 30
+    "klanten": 1,
+    "geholpen": 19,
+    "geld": 47.58
    }
   ]
  },
@@ -193,7 +193,7 @@
    "stap": "tut-build",
    "file": "shots/eval/15-tut-build.png",
    "tut": "build",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
    "geholpen": 1,
    "geld": 6,
@@ -205,7 +205,7 @@
    "stap": "tut-buyBoard",
    "file": "shots/eval/16-tut-buyBoard.png",
    "tut": "buyBoard",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
    "geholpen": 1,
    "geld": 6,
@@ -217,7 +217,7 @@
    "stap": "tut-boardWait",
    "file": "shots/eval/17-tut-boardWait.png",
    "tut": "boardWait",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
    "geholpen": 1,
    "geld": 0,
@@ -229,10 +229,10 @@
    "stap": "tut-placeBoard",
    "file": "shots/eval/18-tut-placeBoard.png",
    "tut": "placeBoard",
-   "klanten": 1,
+   "klanten": 3,
    "open": true,
-   "geholpen": 1,
-   "geld": 0,
+   "geholpen": 2,
+   "geld": 1.84,
    "panelen": [],
    "tekstwolk": "Klaar"
   },
@@ -241,9 +241,9 @@
    "stap": "tut-vitrine",
    "file": "shots/eval/19-tut-vitrine.png",
    "tut": "vitrine",
-   "klanten": 1,
+   "klanten": 2,
    "open": true,
-   "geholpen": 1,
+   "geholpen": 3,
    "geld": 8,
    "panelen": [],
    "tekstwolk": ""
@@ -253,10 +253,10 @@
    "stap": "tut-upgrade",
    "file": "shots/eval/20-tut-upgrade.png",
    "tut": "upgrade",
-   "klanten": 1,
+   "klanten": 2,
    "open": true,
-   "geholpen": 2,
-   "geld": 9.84,
+   "geholpen": 3,
+   "geld": 8,
    "panelen": [],
    "tekstwolk": "+1 niveau 8"
   },
@@ -265,9 +265,9 @@
    "stap": "tut-decorShop",
    "file": "shots/eval/21-tut-decorShop.png",
    "tut": "decorShop",
-   "klanten": 1,
+   "klanten": 2,
    "open": true,
-   "geholpen": 2,
+   "geholpen": 3,
    "geld": 6,
    "panelen": [],
    "tekstwolk": ""
@@ -277,10 +277,10 @@
    "stap": "tut-decorBuy",
    "file": "shots/eval/22-tut-decorBuy.png",
    "tut": "decorBuy",
-   "klanten": 1,
+   "klanten": 2,
    "open": true,
-   "geholpen": 2,
-   "geld": 6,
+   "geholpen": 4,
+   "geld": 7.95,
    "panelen": [],
    "tekstwolk": " 6"
   },
@@ -289,10 +289,10 @@
    "stap": "tut-decorPlace",
    "file": "shots/eval/23-tut-decorPlace.png",
    "tut": "decorPlace",
-   "klanten": 2,
+   "klanten": 3,
    "open": true,
-   "geholpen": 2,
-   "geld": 6,
+   "geholpen": 4,
+   "geld": 7.95,
    "panelen": [],
    "tekstwolk": "Klaar"
   },
@@ -301,10 +301,10 @@
    "stap": "tutorial-klaar",
    "file": "shots/eval/24-tutorial-klaar.png",
    "tut": "klaar",
-   "klanten": 3,
+   "klanten": 2,
    "open": true,
-   "geholpen": 2,
-   "geld": 14,
+   "geholpen": 4,
+   "geld": 15.95,
    "panelen": [
     "tut-final"
    ],
@@ -315,10 +315,10 @@
    "stap": "na-3-min",
    "file": "shots/eval/25-na-3-min.png",
    "tut": "klaar",
-   "klanten": 3,
+   "klanten": 1,
    "open": true,
-   "geholpen": 11,
-   "geld": 32.15,
+   "geholpen": 19,
+   "geld": 47.58,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -327,10 +327,10 @@
    "stap": "scherm-bouwen",
    "file": "shots/eval/26-scherm-bouwen.png",
    "tut": "klaar",
-   "klanten": 2,
+   "klanten": 0,
    "open": true,
-   "geholpen": 11,
-   "geld": 32.15,
+   "geholpen": 19,
+   "geld": 47.58,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -339,10 +339,10 @@
    "stap": "scherm-inrichten",
    "file": "shots/eval/27-scherm-inrichten.png",
    "tut": "klaar",
-   "klanten": 3,
+   "klanten": 0,
    "open": true,
-   "geholpen": 11,
-   "geld": 32.15,
+   "geholpen": 19,
+   "geld": 47.58,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -351,10 +351,10 @@
    "stap": "scherm-vandaag",
    "file": "shots/eval/28-scherm-vandaag.png",
    "tut": "klaar",
-   "klanten": 3,
+   "klanten": 0,
    "open": true,
-   "geholpen": 11,
-   "geld": 32.15,
+   "geholpen": 19,
+   "geld": 47.58,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -363,10 +363,10 @@
    "stap": "scherm-verzamelboek",
    "file": "shots/eval/29-scherm-verzamelboek.png",
    "tut": "klaar",
-   "klanten": 3,
+   "klanten": 0,
    "open": true,
-   "geholpen": 11,
-   "geld": 32.15,
+   "geholpen": 19,
+   "geld": 47.58,
    "panelen": [],
    "tekstwolk": ""
   }
