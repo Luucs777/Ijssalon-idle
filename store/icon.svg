@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <clipPath id="cone"><path d="M14 34 L32 82 L50 34 z"/></clipPath>
+    <radialGradient id="bg" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#FFF6E6"/><stop offset="1" stop-color="#F3DDC2"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g transform="translate(256 270) scale(4.2) translate(-32 -46)">
+    <path d="M14 34 L32 82 L50 34 z" fill="#E2A75E" stroke="#8A5A2B" stroke-width="2.4" stroke-linejoin="round"/>
+    <path clip-path="url(#cone)" d="M14 40 l26 36 M50 40 l-26 36 M22 34 l20 28 M42 34 l-20 28" stroke="#B97C3A" stroke-width="1.8" opacity="0.6"/>
+    <circle cx="22" cy="30" r="12" fill="#E9A6A0" stroke="#2F2A26" stroke-width="2"/>
+    <circle cx="42" cy="30" r="12" fill="#A7BF9C" stroke="#2F2A26" stroke-width="2"/>
+    <circle cx="32" cy="17" r="13" fill="#F5EEE3" stroke="#2F2A26" stroke-width="2"/>
+    <circle cx="36" cy="12" r="3" fill="#fff" opacity="0.85"/>
+    <circle cx="32" cy="3" r="3.4" fill="#C0392B" stroke="#2F2A26" stroke-width="1.4"/>
+  </g>
+</svg>

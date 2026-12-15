@@ -1404,4 +1404,6 @@ export default {
   'save.err.format': 'Dat is geen geldige Scoop Empire-code.',
   'save.err.damaged': 'Deze code is beschadigd of niet compleet.',
   'cloud.newer': 'Er staat een nieuwere voortgang in de cloud. Wil je die laden?',
+  'note.jobDone': '{name} is klaar met {what}! Kom kijken.',
+  'note.full': 'Je kassa zit vol: kom je verdiensten ophalen.',
 };

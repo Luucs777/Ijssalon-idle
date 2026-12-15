@@ -1,13 +1,14 @@
 {
-  "appId": "nl.zoet.ijssalonidle",
-  "appName": "Zoet IJssalon",
+  "appId": "nl.blomsoftware.scoopempire",
+  "appName": "Scoop Empire",
   "webDir": "dist",
   "android": {
     "backgroundColor": "#F5EEE3"
   },
   "plugins": {
-    "AdMob": {
-      "initializeForTesting": true
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon",
+      "iconColor": "#C9735C"
     }
   }
 }

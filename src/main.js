@@ -41,6 +41,8 @@ import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
 import * as store from './game/store.js';
 import * as cloud from './platform/cloud.js';
+import * as platform from './platform/index.js';
+import { runningJobs as crewRunning } from './game/crew.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
 import { t } from './i18n.js';
@@ -223,6 +225,19 @@ async function boot() {
   setInterval(save, CONFIG.save.intervalSec * 1000);
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
+  // lokale meldingen (alleen in de app, alleen met toestemming): klussen klaar en "kassa vol"
+  document.addEventListener('visibilitychange', () => {
+    if (!state.G.notify) return;
+    if (document.hidden) {
+      for (const j of crewRunning(state)) {
+        const name = j.who ? t('crew.' + j.who) : '';
+        const keys = ['build.' + j.label, 'bs.bld.' + j.label, 'job.' + j.label];
+        const what = j.label ? keys.map((k) => [k, t(k)]).find(([k, v]) => v !== k)?.[1] || '' : '';
+        platform.scheduleNotification('job-' + j.key, j.until, t('note.jobDone', { name, what }));
+      }
+      platform.scheduleNotification('kassa', Date.now() + eco.managerCapHours(state) * 3600e3, t('note.full'));
+    } else platform.cancelNotification('kassa');
+  });
 
   if (params.has('debug')) window.__game = { saveNow: () => save(), state, world, root, hud, eco, bus, F, goals, meta, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly, roadmap, opening, pet };
 

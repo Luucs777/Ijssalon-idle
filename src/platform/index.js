@@ -19,31 +19,30 @@ export const SKU = {
   sprinkles3: 'zoet_sprinkles_800',
 };
 
-// Laadt een native plugin alleen in de app (in de browser bestaat hij niet).
-async function plugin(name) {
-  if (!isNative()) return null;
-  try {
-    return await import(/* @vite-ignore */ name);
-  } catch {
-    return null;
-  }
-}
+// Native plugins (Capacitor). In de browser bestaan ze ook, maar we roepen ze alleen aan in de app.
+import { AdMob, RewardAdPluginEvents } from '@capacitor-community/admob';
+import { LocalNotifications } from '@capacitor/local-notifications';
+
+// Google's officiële TEST-ID's (veilig om mee te testen). Echte ID's pas vlak voor de release invullen
+// via de build-variabelen VITE_ADMOB_REWARDED_ID (zie docs/ANDROID.md).
+const TEST_REWARDED = 'ca-app-pub-3940256099942544/5224354917';
+const REWARDED_ID = import.meta.env?.VITE_ADMOB_REWARDED_ID || TEST_REWARDED;
+export const adsAreTest = REWARDED_ID === TEST_REWARDED;
 
 /* ---------------- beloningsvideo's ---------------- */
 let admobReady = null;
-async function admob() {
-  const mod = await plugin('@capacitor-community/admob');
-  if (!mod) return null;
+function admob() {
+  if (!isNative()) return null;
   admobReady ??= (async () => {
-    await mod.AdMob.initialize({});
+    await AdMob.initialize({ initializeForTesting: adsAreTest });
     // toestemming (AVG/GDPR) via Google's UMP-formulier
     try {
-      const info = await mod.AdMob.requestConsentInfo();
-      if (info.isConsentFormAvailable && info.status === 'REQUIRED') await mod.AdMob.showConsentForm();
+      const info = await AdMob.requestConsentInfo();
+      if (info.isConsentFormAvailable && info.status === 'REQUIRED') await AdMob.showConsentForm();
     } catch {
       /* geen formulier nodig */
     }
-    return mod.AdMob;
+    return AdMob;
   })();
   return admobReady;
 }
@@ -56,69 +55,61 @@ export async function showRewarded(fallback) {
   const ad = await admob();
   if (!ad) return fallback();
   try {
-    const adId = window.__ADMOB_REWARDED_ID__; // wordt in de app-build ingevuld
-    await ad.prepareRewardVideoAd({ adId });
+    let earned = false;
+    const h = await ad.addListener(RewardAdPluginEvents.Rewarded, () => (earned = true));
+    await ad.prepareRewardVideoAd({ adId: REWARDED_ID, isTesting: adsAreTest });
     const r = await ad.showRewardVideoAd();
-    return !!r;
+    h?.remove?.();
+    return earned || !!r;
   } catch {
     return false;
   }
 }
 
 /* ---------------- aankopen ---------------- */
-async function purchases() {
-  const mod = await plugin('@revenuecat/purchases-capacitor');
-  if (!mod) return null;
-  if (!purchases.ok) {
-    await mod.Purchases.configure({ apiKey: window.__REVENUECAT_KEY__ });
-    purchases.ok = true;
-  }
-  return mod.Purchases;
-}
-
-/** Koopt een product. In de browser: testaankoop (direct gelukt). */
+// Google Play Billing staat nog in TESTMODUS: elke aankoop "lukt" direct, er wordt niets afgerekend.
+// Voor de echte release: RevenueCat (of cordova-plugin-purchase) toevoegen en hier aansluiten (docs/ANDROID.md, stap 5).
+export const billingIsTest = true;
+/** Koopt een product. Nu: testaankoop (direct gelukt). */
 export async function buy(id) {
-  const p = await purchases();
-  if (!p) return true; // preview: testmodus
-  try {
-    const { products } = await p.getProducts({ productIdentifiers: [SKU[id]] });
-    if (!products?.length) return false;
-    const res = await p.purchaseStoreProduct({ product: products[0] });
-    return !!res?.customerInfo;
-  } catch {
-    return false; // geannuleerd of mislukt
-  }
+  void SKU[id];
+  return true;
 }
-
-/** Herstelt eerdere aankopen (verplicht knopje voor de stores). */
+/** Herstelt eerdere aankopen (verplicht knopje voor de stores). In testmodus: niets te herstellen. */
 export async function restore() {
-  const p = await purchases();
-  if (!p) return null;
-  try {
-    return (await p.restorePurchases())?.customerInfo ?? null;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
-/* ---------------- meldingen (plaatshouder) ---------------- */
-// In de app: @capacitor/local-notifications. In de browser doen we niets (alleen de instelling bewaren).
+/* ---------------- lokale meldingen ---------------- */
+// Alleen in de app, en alleen na toestemming. In de browser doen we niets.
 export async function askNotifications() {
-  const mod = await plugin('@capacitor/local-notifications');
+  if (!isNative()) return false;
   try {
-    await mod?.LocalNotifications?.requestPermissions();
+    const r = await LocalNotifications.requestPermissions();
+    return r.display === 'granted';
   } catch {
-    /* geen meldingen */
+    return false;
   }
 }
-export async function scheduleNotification(key, at, body) {
-  const mod = await plugin('@capacitor/local-notifications');
-  if (!mod) return;
+const idOf = (key) => {
   let id = 0;
   for (const ch of key) id = (id * 31 + ch.charCodeAt(0)) % 2000000;
+  return id;
+};
+export async function scheduleNotification(key, at, body) {
+  if (!isNative() || at <= Date.now() + 5000) return;
   try {
-    await mod.LocalNotifications.schedule({ notifications: [{ id, title: 'Zoet', body, schedule: { at: new Date(at) } }] });
+    await LocalNotifications.cancel({ notifications: [{ id: idOf(key) }] });
+    await LocalNotifications.schedule({ notifications: [{ id: idOf(key), title: 'Scoop Empire', body, schedule: { at: new Date(at), allowWhileIdle: true } }] });
   } catch {
     /* geen meldingen */
+  }
+}
+export async function cancelNotification(key) {
+  if (!isNative()) return;
+  try {
+    await LocalNotifications.cancel({ notifications: [{ id: idOf(key) }] });
+  } catch {
+    /* negeren */
   }
 }

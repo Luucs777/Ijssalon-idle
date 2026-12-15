@@ -1404,4 +1404,6 @@ export default {
   'save.err.format': 'That is not a valid Scoop Empire code.',
   'save.err.damaged': 'This code is damaged or incomplete.',
   'cloud.newer': 'There is newer progress in the cloud. Load it?',
+  'note.jobDone': '{name} has finished {what}! Come and have a look.',
+  'note.full': 'Your till is full: come and collect your earnings.',
 };
