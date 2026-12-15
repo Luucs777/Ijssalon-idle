@@ -3681,3 +3681,5 @@ button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .save-btns .row-buy { flex: 1 1 0; min-width: 120px; text-align: center; }
 .save-pick { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
 .save-msg { min-height: 18px; font-weight: 700; color: #3f6b48; margin: 0 0 8px; }
+.set-ver { text-align: center; font-size: 12px; opacity: 0.45; margin: 14px 0 4px; user-select: none; }
+.stats-pre { white-space: pre-wrap; font: 12.5px/1.5 ui-monospace, monospace; background: #fffaf2; border-radius: 12px; padding: 10px; border: 2px solid rgba(47, 42, 38, 0.1); }

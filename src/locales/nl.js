@@ -1406,4 +1406,7 @@ export default {
   'cloud.newer': 'Er staat een nieuwere voortgang in de cloud. Wil je die laden?',
   'note.jobDone': '{name} is klaar met {what}! Kom kijken.',
   'note.full': 'Je kassa zit vol: kom je verdiensten ophalen.',
+  'stats.title': 'Testscherm: speelstatistiek',
+  'stats.sub': 'Alleen op dit toestel, er wordt niets verstuurd',
+  'stats.reset': 'Statistiek wissen',
 };

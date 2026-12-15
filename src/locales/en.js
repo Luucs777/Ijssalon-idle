@@ -1406,4 +1406,7 @@ export default {
   'cloud.newer': 'There is newer progress in the cloud. Load it?',
   'note.jobDone': '{name} has finished {what}! Come and have a look.',
   'note.full': 'Your till is full: come and collect your earnings.',
+  'stats.title': 'Test screen: play statistics',
+  'stats.sub': 'Only on this device, nothing is sent',
+  'stats.reset': 'Clear statistics',
 };

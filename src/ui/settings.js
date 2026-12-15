@@ -2,10 +2,12 @@
 import { bus } from '../bus.js';
 import { t, lang, setLanguage, dateText } from '../i18n.js';
 import { exportCode, importCode, listBackups, restoreBackup } from '../game/save.js';
+import { summary } from '../game/playstats.js';
+const VERSION = '0.2.0';
 
 const GEAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l3 1 1 4 3 2 4-1 2 3-2 4v3l2 4-2 3-4-1-3 2-1 4-3 1-3-1-1-4-3-2-4 1-2-3 2-4v-3l-2-4 2-3 4 1 3-2 1-4z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="#8FB5A6" stroke="#2F2A26" stroke-width="2.6"/></svg>`;
 
-export function createSettings({ state, hud, audio, root, save }) {
+export function createSettings({ state, hud, audio, root, save, playstats }) {
   const G = state.G;
   G.settings = G.settings || {};
   if (G.settings.dayNight == null) G.settings.dayNight = true;
@@ -28,13 +30,20 @@ export function createSettings({ state, hud, audio, root, save }) {
     api.$('sheet-buy').hidden = true;
     const vol = G.settings.vol || { music: 0.5, fx: 0.55, amb: 0.5 };
     const slider = (ch) => `<label class="set-row set-vol"><span><b>${t('set.vol.' + ch)}</b></span><input type="range" min="0" max="100" step="5" value="${Math.round((vol[ch] ?? 0.5) * 100)}" data-vol="${ch}"></label>`;
-    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}<label class="set-row"><span><b>${t('set.lang')}</b></span><select class="set-lang" id="set-lang">${['nl', 'en'].map((l) => `<option value="${l}" ${l === lang ? 'selected' : ''}>${t('lang.' + l)}</option>`).join('')}</select></label><button class="set-row set-link" id="set-save"><span><b>${t('save.title')}</b><small>${t('save.sub')}</small></span><i>›</i></button></div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}`;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}<label class="set-row"><span><b>${t('set.lang')}</b></span><select class="set-lang" id="set-lang">${['nl', 'en'].map((l) => `<option value="${l}" ${l === lang ? 'selected' : ''}>${t('lang.' + l)}</option>`).join('')}</select></label><button class="set-row set-link" id="set-save"><span><b>${t('save.title')}</b><small>${t('save.sub')}</small></span><i>›</i></button></div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}<p class="set-ver" id="set-ver">Scoop Empire v${VERSION}</p>`;
     body.querySelector('#set-skip')?.addEventListener('click', () => {
       if (!confirm(t('tut.skipAsk'))) return;
       bus.emit('skipTutorial');
       api.closeSheet();
     });
     body.querySelector('#set-lang')?.addEventListener('change', (e) => setLanguage(e.target.value));
+    // verborgen testscherm: 5× op het versienummer tikken
+    let taps = 0;
+    body.querySelector('#set-ver')?.addEventListener('click', () => {
+      if (++taps < 5) return;
+      taps = 0;
+      hud.openSheet({ kind: 'playstats', render: renderStats });
+    });
     body.querySelector('#set-save')?.addEventListener('click', () => {
       audio.play('tap');
       hud.openSheet({ kind: 'savecode', render: renderSave });
@@ -57,6 +66,20 @@ export function createSettings({ state, hud, audio, root, save }) {
         audio.play('tap');
       }),
     );
+  }
+  // Testscherm met de lokale speelstatistiek (voor speltesters; niets wordt verstuurd)
+  function renderStats(body, api) {
+    api.$('sheet-title').textContent = t('stats.title');
+    api.$('sheet-sub').textContent = t('stats.sub');
+    api.$('sheet-buy').hidden = true;
+    const txt = playstats ? summary(playstats.get()) : '-';
+    body.innerHTML = `<pre class="stats-pre">${txt.replace(/</g, '&lt;')}</pre><div class="save-btns"><button class="row-buy can" id="st-copy">${t('save.copy')}</button><button class="row-buy" id="st-reset">${t('stats.reset')}</button></div>`;
+    body.querySelector('#st-copy').addEventListener('click', () => navigator.clipboard?.writeText(txt).catch(() => {}));
+    body.querySelector('#st-reset').addEventListener('click', () => {
+      if (!confirm(t('stats.reset') + '?')) return;
+      playstats?.reset();
+      renderStats(body, api);
+    });
   }
   // Voortgang bewaren of overzetten: code kopiëren, als bestand bewaren, terugzetten, of een automatische back-up kiezen
   function renderSave(body, api) {

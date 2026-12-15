@@ -43,6 +43,7 @@ import * as store from './game/store.js';
 import * as cloud from './platform/cloud.js';
 import * as platform from './platform/index.js';
 import { runningJobs as crewRunning } from './game/crew.js';
+import { createPlayStats } from './game/playstats.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
 import { t } from './i18n.js';
@@ -180,7 +181,8 @@ async function boot() {
   createObjects({ state, hud, audio, world });
   createAtelier({ state, hud, audio, menus });
   createSeason({ state, hud, audio });
-  createSettings({ state, hud, audio, root, save: () => save() });
+  const playstats = createPlayStats({ state, root, bus });
+  createSettings({ state, hud, audio, root, save: () => save(), playstats });
   createBook({ state, hud, audio, menus });
   const milestones = createMilestones({ state, hud, audio, world });
   const weekly = createWeekly({ state, hud, audio });
