@@ -1,6 +1,6 @@
 import './style.css';
 import { CONFIG, applyLocation } from './config.js';
-import { loadSave, writeSave, clearSave, createRoot, hydrate, wasReset } from './game/save.js';
+import { loadSave, writeSave, clearSave, createRoot, hydrate, wasReset, setCloudHook } from './game/save.js';
 import { LOCATIONS, locationById } from './game/locations.js';
 import * as eco from './game/economy.js';
 import { createAudio } from './audio.js';
@@ -40,6 +40,7 @@ import { tickLong } from './game/longjobs.js';
 import { createSources } from './game/sources.js';
 import { createEditorUi } from './ui/editorUi.js';
 import * as store from './game/store.js';
+import * as cloud from './platform/cloud.js';
 import * as meta from './game/meta.js';
 import { bus } from './bus.js';
 import { t } from './i18n.js';
@@ -68,6 +69,22 @@ async function boot() {
   root.current = loc.id;
   applyLocation(loc);
   const state = hydrate(root);
+  // cloud-save (alleen als hij bij het bouwen is aangezet): elke opslag gaat mee, en een nieuwere cloudversie wordt aangeboden
+  if (cloud.cloudEnabled) {
+    setCloudHook(cloud.push);
+    cloud.pull().then((row) => {
+      const at = row?.data?.savedAt || 0;
+      if (row && at > (root.savedAt || 0) + 60e3 && confirm(t('cloud.newer'))) {
+        try {
+          localStorage.setItem(CONFIG.save.key, JSON.stringify(row.data));
+          window.__resetting = true;
+          location.reload();
+        } catch {
+          /* negeren */
+        }
+      }
+    });
+  }
   // tweede (en latere) zaak: Fien heeft de eerste vitrine en toonbank al neergezet; jij opent de deur
   if (LOCATIONS.indexOf(loc) > 0 && state.opened === false && state.placed?.vit0 === false) state.placed = { vit0: true, cnt0: true };
   // tests en debug: zaak meteen open en ingericht, tenzij je de lege start wilt zien (?tut of ?empty)
@@ -161,7 +178,7 @@ async function boot() {
   createObjects({ state, hud, audio, world });
   createAtelier({ state, hud, audio, menus });
   createSeason({ state, hud, audio });
-  createSettings({ state, hud, audio });
+  createSettings({ state, hud, audio, root, save: () => save() });
   createBook({ state, hud, audio, menus });
   const milestones = createMilestones({ state, hud, audio, world });
   const weekly = createWeekly({ state, hud, audio });

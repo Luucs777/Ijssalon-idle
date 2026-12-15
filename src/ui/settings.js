@@ -1,10 +1,11 @@
 // Instellingen (tandwiel rechtsboven): geluid, dag en nacht, trillen.
 import { bus } from '../bus.js';
-import { t, lang, setLanguage } from '../i18n.js';
+import { t, lang, setLanguage, dateText } from '../i18n.js';
+import { exportCode, importCode, listBackups, restoreBackup } from '../game/save.js';
 
 const GEAR = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6l3 1 1 4 3 2 4-1 2 3-2 4v3l2 4-2 3-4-1-3 2-1 4-3 1-3-1-1-4-3-2-4 1-2-3 2-4v-3l-2-4 2-3 4 1 3-2 1-4z" fill="#F5EEE3" stroke="#2F2A26" stroke-width="2.6" stroke-linejoin="round"/><circle cx="20" cy="20" r="5" fill="#8FB5A6" stroke="#2F2A26" stroke-width="2.6"/></svg>`;
 
-export function createSettings({ state, hud, audio }) {
+export function createSettings({ state, hud, audio, root, save }) {
   const G = state.G;
   G.settings = G.settings || {};
   if (G.settings.dayNight == null) G.settings.dayNight = true;
@@ -27,13 +28,17 @@ export function createSettings({ state, hud, audio }) {
     api.$('sheet-buy').hidden = true;
     const vol = G.settings.vol || { music: 0.5, fx: 0.55, amb: 0.5 };
     const slider = (ch) => `<label class="set-row set-vol"><span><b>${t('set.vol.' + ch)}</b></span><input type="range" min="0" max="100" step="5" value="${Math.round((vol[ch] ?? 0.5) * 100)}" data-vol="${ch}"></label>`;
-    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}<label class="set-row"><span><b>${t('set.lang')}</b></span><select class="set-lang" id="set-lang">${['nl', 'en'].map((l) => `<option value="${l}" ${l === lang ? 'selected' : ''}>${t('lang.' + l)}</option>`).join('')}</select></label></div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}`;
+    body.innerHTML = `<div class="set-list">${row('sound', !state.muted)}${slider('music')}${slider('fx')}${slider('amb')}${row('music', G.settings.music)}${row('dayNight', G.settings.dayNight)}${row('depth', G.settings.depth)}${row('saver', !!G.settings.saver)}${row('calm', !!G.settings.calm)}${row('vibrate', G.settings.vibrate)}<label class="set-row"><span><b>${t('set.lang')}</b></span><select class="set-lang" id="set-lang">${['nl', 'en'].map((l) => `<option value="${l}" ${l === lang ? 'selected' : ''}>${t('lang.' + l)}</option>`).join('')}</select></label><button class="set-row set-link" id="set-save"><span><b>${t('save.title')}</b><small>${t('save.sub')}</small></span><i>›</i></button></div>${G.tutDone ? '' : `<button class="set-skip" id="set-skip">${t('set.skipTut')}</button>`}`;
     body.querySelector('#set-skip')?.addEventListener('click', () => {
       if (!confirm(t('tut.skipAsk'))) return;
       bus.emit('skipTutorial');
       api.closeSheet();
     });
     body.querySelector('#set-lang')?.addEventListener('change', (e) => setLanguage(e.target.value));
+    body.querySelector('#set-save')?.addEventListener('click', () => {
+      audio.play('tap');
+      hud.openSheet({ kind: 'savecode', render: renderSave });
+    });
     body.querySelectorAll('[data-vol]').forEach((i) =>
       i.addEventListener('input', () => {
         audio.setVolume(i.dataset.vol, +i.value / 100);
@@ -50,6 +55,69 @@ export function createSettings({ state, hud, audio }) {
         if (k === 'dayNight') bus.emit('dayNight');
         if (k === 'music') audio.setMusic(i.checked);
         audio.play('tap');
+      }),
+    );
+  }
+  // Voortgang bewaren of overzetten: code kopiëren, als bestand bewaren, terugzetten, of een automatische back-up kiezen
+  function renderSave(body, api) {
+    api.$('sheet-title').textContent = t('save.title');
+    api.$('sheet-sub').textContent = t('save.sub');
+    api.$('sheet-buy').hidden = true;
+    save?.();
+    const code = exportCode(root);
+    const baks = listBackups();
+    body.innerHTML = `<div class="save-box">
+        <h3 class="sub-h">${t('save.export')}</h3><p class="save-p">${t('save.exportText')}</p>
+        <textarea class="save-code" id="save-out" readonly rows="3">${code}</textarea>
+        <div class="save-btns"><button class="row-buy can" id="save-copy">${t('save.copy')}</button><button class="row-buy can" id="save-file">${t('save.file')}</button></div>
+        <h3 class="sub-h">${t('save.import')}</h3><p class="save-p">${t('save.importText')}</p>
+        <textarea class="save-code" id="save-in" rows="3" placeholder="SCOOP1-…"></textarea>
+        <div class="save-btns"><button class="row-buy can" id="save-load">${t('save.load')}</button><label class="row-buy can save-pick">${t('save.pick')}<input type="file" id="save-pickf" accept=".txt,text/plain" hidden></label></div>
+        <p class="save-msg" id="save-msg" role="status"></p>
+        ${baks.length ? `<h3 class="sub-h">${t('save.backups')}</h3>${baks.map((b, i) => `<div class="row"><span class="row-txt"><b>${dateText(new Date(b.at), { weekday: 'short', day: 'numeric', month: 'short' })} ${new Date(b.at).toTimeString().slice(0, 5)}</b><small>${t('save.backupAuto')}</small></span><button class="row-buy" data-bak="${i}">${t('save.restore')}</button></div>`).join('')}` : ''}
+      </div>`;
+    const msg = (k) => (body.querySelector('#save-msg').textContent = t(k));
+    body.querySelector('#save-copy').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(code);
+        msg('save.copied');
+      } catch {
+        const ta = body.querySelector('#save-out');
+        ta.select();
+        msg('save.selectCopy');
+      }
+    });
+    body.querySelector('#save-file').addEventListener('click', () => {
+      try {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
+        a.download = 'scoop-empire-voortgang.txt';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        msg('save.saved');
+      } catch {
+        msg('save.selectCopy');
+      }
+    });
+    const load = (txt) => {
+      if (!confirm(t('save.confirm'))) return;
+      const r = importCode(txt);
+      if (!r.ok) return msg('save.err.' + r.error);
+      window.__resetting = true;
+      location.reload();
+    };
+    body.querySelector('#save-load').addEventListener('click', () => load(body.querySelector('#save-in').value));
+    body.querySelector('#save-pickf').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (f) load(await f.text());
+    });
+    body.querySelectorAll('[data-bak]').forEach((b) =>
+      b.addEventListener('click', () => {
+        if (!confirm(t('save.confirm'))) return;
+        if (restoreBackup(+b.dataset.bak)) {
+          window.__resetting = true;
+          location.reload();
+        }
       }),
     );
   }

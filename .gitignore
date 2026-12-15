@@ -3,3 +3,10 @@ dist-artifact
 *.log
 .DS_Store
 screens/
+
+# lokale sleutels (cloud-save, signing)
+.env.local
+.env.*.local
+*.keystore
+*.jks
+keystore.properties

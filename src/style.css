@@ -3660,3 +3660,12 @@ button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
 #hud.mode-empire .status-row {
   display: none;
 }
+/* voortgang bewaren */
+.set-link { width: 100%; text-align: left; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+.set-link i { font-style: normal; font-size: 22px; opacity: 0.5; }
+.save-box .save-p { font-size: 13.5px; opacity: 0.8; margin: 0 0 8px; }
+.save-code { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospace; border-radius: 12px; border: 2px solid rgba(47, 42, 38, 0.15); padding: 8px; background: #fffaf2; color: inherit; resize: none; word-break: break-all; }
+.save-btns { display: flex; gap: 8px; margin: 8px 0 14px; flex-wrap: wrap; }
+.save-btns .row-buy { flex: 1 1 0; min-width: 120px; text-align: center; }
+.save-pick { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.save-msg { min-height: 18px; font-weight: 700; color: #3f6b48; margin: 0 0 8px; }

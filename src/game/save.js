@@ -35,9 +35,83 @@ export function loadSave() {
 export function writeSave(root) {
   try {
     root.savedAt = Date.now();
-    localStorage.setItem(CONFIG.save.key, JSON.stringify(root));
+    const json = JSON.stringify(root);
+    localStorage.setItem(CONFIG.save.key, json);
+    autoBackup(json);
+    cloudHook?.(json);
   } catch {
     /* opslag niet beschikbaar (privévenster) — spel werkt gewoon door */
+  }
+}
+
+/* ---------- voortgang bewaren en overzetten ---------- */
+let cloudHook = null;
+/** Cloud-save (indien aangezet) krijgt elke opslag mee. */
+export const setCloudHook = (fn) => (cloudHook = fn);
+const BAK = () => CONFIG.save.key + '.backup';
+/** Automatische back-up: één keer per uur een kopie, de laatste 3 blijven bewaard. */
+function autoBackup(json) {
+  try {
+    const list = JSON.parse(localStorage.getItem(BAK()) || '[]');
+    if (list.length && Date.now() - list[0].at < 3600e3) return;
+    list.unshift({ at: Date.now(), data: json });
+    localStorage.setItem(BAK(), JSON.stringify(list.slice(0, 3)));
+  } catch {
+    /* vol of niet beschikbaar: geen back-up */
+  }
+}
+export function listBackups() {
+  try {
+    return JSON.parse(localStorage.getItem(BAK()) || '[]').map((b) => ({ at: b.at }));
+  } catch {
+    return [];
+  }
+}
+export function restoreBackup(i) {
+  try {
+    const b = JSON.parse(localStorage.getItem(BAK()) || '[]')[i];
+    if (!b) return false;
+    localStorage.setItem(CONFIG.save.key, b.data);
+    return true;
+  } catch {
+    return false;
+  }
+}
+const PREFIX = 'SCOOP1-';
+function crc(str) {
+  let c = 0;
+  for (let i = 0; i < str.length; i++) c = (c * 31 + str.charCodeAt(i)) >>> 0;
+  return c.toString(36);
+}
+/** De hele voortgang als één code (tekst), om over te zetten naar een ander toestel of als reservekopie. */
+export function exportCode(root) {
+  const json = JSON.stringify(root);
+  const b64 = btoa(unescape(encodeURIComponent(json)));
+  return PREFIX + crc(b64) + '-' + b64;
+}
+/** Code terugzetten. Geeft { ok, error } terug; bij ok staat de voortgang klaar en moet de pagina herladen. */
+export function importCode(code) {
+  try {
+    const c = String(code || '').trim().replace(/\s+/g, '');
+    if (!c.startsWith(PREFIX)) return { ok: false, error: 'format' };
+    const rest = c.slice(PREFIX.length);
+    const dash = rest.indexOf('-');
+    const sum = rest.slice(0, dash),
+      b64 = rest.slice(dash + 1);
+    if (crc(b64) !== sum) return { ok: false, error: 'damaged' };
+    const root = JSON.parse(decodeURIComponent(escape(atob(b64))));
+    if (!root || typeof root !== 'object' || !root.G || !root.locs) return { ok: false, error: 'format' };
+    // huidige stand eerst als back-up bewaren
+    const cur = localStorage.getItem(CONFIG.save.key);
+    if (cur) {
+      const list = JSON.parse(localStorage.getItem(BAK()) || '[]');
+      list.unshift({ at: Date.now(), data: cur });
+      localStorage.setItem(BAK(), JSON.stringify(list.slice(0, 3)));
+    }
+    localStorage.setItem(CONFIG.save.key, JSON.stringify(root));
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'damaged' };
   }
 }
 
