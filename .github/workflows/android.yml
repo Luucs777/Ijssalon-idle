@@ -1,10 +1,19 @@
 name: Android debug-APK
 
-# Bouwt bij elke push naar main een installeerbare debug-APK (test-reclame, testaankopen).
+# Bouwt een installeerbare debug-APK (test-reclame, testaankopen).
 # Download: GitHub → Actions → "Android debug-APK" → laatste run → Artifacts → scoop-empire-debug-apk.
+# Draait alleen als er iets aan de app-kant verandert, bij een tag (v*), of handmatig (Run workflow).
 on:
   push:
     branches: [main]
+    tags: ['v*']
+    paths:
+      - 'android/**'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/platform/**'
+      - '.github/workflows/android.yml'
   workflow_dispatch:
 
 permissions:
