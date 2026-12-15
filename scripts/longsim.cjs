@@ -13,7 +13,8 @@ const MIN = +(process.env.MIN || 6);
   // nep-klok: Date loopt met de simulatie mee
   await p.addInitScript(() => {
     const RD = Date;
-    let off = 0;
+    // de nep-klok overleeft herladen (reizen naar een andere zaak)
+    let off = +(sessionStorage.getItem('__off') || 0);
     class FD extends RD {
       constructor(...a) {
         if (a.length === 0) super(RD.now() + off);
@@ -24,7 +25,7 @@ const MIN = +(process.env.MIN || 6);
       }
     }
     window.Date = FD;
-    window.__adv = (ms) => (off += ms);
+    window.__adv = (ms) => (off += ms, sessionStorage.setItem('__off', off), off);
   });
 
   // alle soorten aankopen (zoals een speler ze in het spel ziet)
@@ -44,7 +45,7 @@ const MIN = +(process.env.MIN || 6);
       return out;
     };
   });
-  await p.goto('http://localhost:4173/?debug&reset&hour=13');
+  await p.goto((process.env.BASE || 'http://localhost:4173') + '/?debug&reset&hour=13');
   await p.waitForFunction(() => window.__game && window.__game.goals, null, { timeout: 60000 });
   await p.waitForTimeout(1500);
   await p.evaluate(() => {
@@ -175,6 +176,30 @@ const MIN = +(process.env.MIN || 6);
         }, gapH * 3600e3);
       }
       clock = target;
+      // tweede zaak: zodra "Aan de kust" vrij is, reist de bot erheen (zaak 1 verdient door met de manager)
+      const moved = await p.evaluate(() => {
+        const g = window.__game;
+        if (g.root.current !== 'dorpsplein' || !g.root.G.unlocked.includes('strand')) return false;
+        g.meta.travel(g.root, 'strand');
+        g.saveNow();
+        sessionStorage.setItem('__bot', JSON.stringify(window.__bot));
+        return true;
+      });
+      if (moved) {
+        await p.goto((process.env.BASE || 'http://localhost:4173') + '/?debug&hour=13');
+        await p.waitForFunction(() => window.__game && window.__game.goals, null, { timeout: 60000 });
+        await p.waitForTimeout(1500);
+        await p.evaluate(() => {
+          const g = window.__game;
+          window.__bot = JSON.parse(sessionStorage.getItem('__bot') || '{}');
+          window.__bot.src = {};
+          window.__bot.lastSales = 0;
+          g.bus.on('money', (m, a, src) => a > 0 && (window.__bot.src[src || '?'] = (window.__bot.src[src || '?'] || 0) + a));
+          window.__builds = g.eco.buildDefs ? g.eco.buildDefs() : [];
+          window.__menu = g.eco.MENU_IDS || [];
+        });
+        console.log('  >> reis naar de kust op dag', day);
+      }
       // meting aan het begin van de sessie: saldo, wat er te koop is, en hoe lang tot de volgende aankoop
       const m0 = await p.evaluate(() => {
         const g = window.__game, s = g.state, eco = g.eco;
@@ -182,7 +207,7 @@ const MIN = +(process.env.MIN || 6);
         const can = opts.filter((o) => o[1] <= s.money);
         const big = opts.filter((o) => o[0].startsWith('bouw:')).sort((a, b) => a[1] - b[1])[0];
         const cheapest = opts.sort((a, b) => a[1] - b[1])[0];
-        return { money: s.money, can: can.length, canKinds: [...new Set(can.map((o) => o[0].split(':')[0]))].join('+'), cheapest: cheapest ? cheapest[1] : 0, big: big ? big[0].slice(5) + ' ' + Math.round(big[1]) : '-' };
+        return { loc: g.root.current, money: s.money, can: can.length, canKinds: [...new Set(can.map((o) => o[0].split(':')[0]))].join('+'), cheapest: cheapest ? cheapest[1] : 0, big: big ? big[0].slice(5) + ' ' + Math.round(big[1]) : '-' };
       });
       let earned = 0;
       for (let m = 0; m < MIN; m++) {
@@ -206,6 +231,7 @@ const MIN = +(process.env.MIN || 6);
       const g = window.__game, s = g.state, B = window.__bot;
       const goal = g.goals.currentGoal(s);
       const out = {
+        loc: g.root.current,
         goal: s.goal,
         what: goal ? goal.t + ':' + (goal.id || goal.key || goal.f || '') + ' ' + (goal.n || '') : 'klaar',
         money: Math.round(s.money),
@@ -239,13 +265,13 @@ const MIN = +(process.env.MIN || 6);
     }
   }
   // tabel per tijdsblok
-  console.log('\nDAG | saldo bij start (gem) | inkomen/min (actief) | wachten tot volgende aankoop | te koop bij start | volgend bouwdoel');
-  for (const d of [1, 2, 3, 5, 7, 10, 14, 21, 30]) {
+  console.log('\nDAG | zaak | saldo bij start (gem) | inkomen/min (actief) | wachten tot volgende aankoop | te koop bij start | volgend bouwdoel');
+  for (const d of [1, 2, 3, 5, 7, 10, 14, 21, 30, 40, 50, 60]) {
     const ss = window_sessions[d];
     if (!ss) continue;
     const avg = (k) => ss.reduce((a, x) => a + x[k], 0) / ss.length;
     const kinds = [...new Set(ss.flatMap((x) => (x.canKinds || '').split('+').filter(Boolean)))].join(', ');
-    console.log(`${d} | ${Math.round(avg('money'))} | ${Math.round(avg('perMin'))} | ${avg('wait').toFixed(1)} min | ${avg('can').toFixed(1)} (${kinds}) | ${ss[ss.length - 1].big}`);
+    console.log(`${d} | ${ss[ss.length - 1].loc || '-'} | ${Math.round(avg('money'))} | ${Math.round(avg('perMin'))} | ${avg('wait').toFixed(1)} min | ${avg('can').toFixed(1)} (${kinds}) | ${ss[ss.length - 1].big}`);
   }
   console.log('errors', errs.slice(0, 5));
   await b.close();

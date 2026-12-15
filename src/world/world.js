@@ -29,6 +29,7 @@ import { VIEWS, LAYOUT, setRouter, setShopView } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
 import { createPremium } from './premium.js';
+import { buildCoast, buildCoastLot } from './coast.js';
 import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
 import { buildHall, buildLot, buildIndoorTable, buildTuin } from './hall.js';
@@ -106,6 +107,16 @@ export function createWorld(canvas, state, { audio, hud }) {
   const canal = isVillage ? buildCanal() : null;
   if (canal) scene.add(canal);
   // winkelstraat: buren links en rechts sluiten aan op jouw gevel (en op het buurpand/de binnenzaal)
+  // tweede zaak aan de kust: strand, zee, duinen, vuurtoren en strandhuisjes
+  const isCoast = CONFIG.loc?.theme === 'beach';
+  const coast = isCoast ? buildCoast() : null;
+  if (coast) {
+    scene.add(coast.group);
+    plaza.traverse((o) => {
+      if (o.isMesh && !o.userData.water) o.visible = false;
+    });
+    decor.visible = false;
+  }
   if (isVillage) {
     const tex = (name, col) => boardTexture(name, '#' + col.toString(16).padStart(6, '0'), '#F5EEE3');
     scene.add(buildShopRow(tex, { gaps: [[-34, SHOPDEF.x1 - 0.2], [LAYOUT.hall.x2 + 0.2, 36]] }));
@@ -234,7 +245,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     editor?.redrawGrid();
   });
   bus.on('built', refreshTuin);
-  const lot = buildLot();
+  const lot = isCoast ? buildCoastLot(LAYOUT.hall) : buildLot();
   lot.visible = !hall.visible;
   shop.hallFiller.visible = !hall.visible;
   scene.add(lot);
@@ -967,6 +978,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     for (const o of swayers) o.rotation.x = o.userData.awnSway.base + Math.sin(time * 1.6 + o.userData.awnSway.ph) * 0.03 * wind;
     for (const o of spinners) o.userData.mill ? (o.rotation.z -= vdt * 0.35) : (o.rotation.y += vdt * 1.2);
     canal?.userData.update(vdt);
+    coast?.update(vdt, time);
     // grachtgeluiden af en toe: meeuwen (overdag) en een bootje
     ambT -= vdt;
     if (ambT <= 0) {

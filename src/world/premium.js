@@ -59,7 +59,56 @@ function statue() {
   g.add(M(new THREE.SphereGeometry(0.07, 8, 6), toon(0xc0392b), 0, 2.25, 0));
   return g;
 }
-const MAKERS = { lux1: planters, lux2: lanterns, lux3: lounge, lux4: fountain, lux5: statue };
+function deckchairs() {
+  const g = new THREE.Group();
+  [0xe9a6a0, 0x8fb5c9].forEach((c, i) => {
+    const x = i ? 0.5 : -0.5;
+    g.add(M(new THREE.BoxGeometry(0.55, 0.05, 1.0), toon(0x9a7a58), x, 0.3, 0.1));
+    const seat = M(new THREE.BoxGeometry(0.5, 0.03, 0.9), toon(c), x, 0.36, 0.15);
+    seat.rotation.x = -0.15;
+    g.add(seat);
+    const back = M(new THREE.BoxGeometry(0.5, 0.75, 0.03), toon(c), x, 0.62, -0.38);
+    back.rotation.x = -0.45;
+    g.add(back);
+  });
+  return g;
+}
+function surfboards() {
+  const g = new THREE.Group();
+  g.add(M(new THREE.BoxGeometry(1.4, 0.08, 0.2), toon(0x9a7a58), 0, 0.9, -0.1));
+  [0xf2d27a, 0x8fb5c9, 0xe9a6a0].forEach((c, i) => {
+    const b = M(new THREE.CapsuleGeometry(0.17, 1.5, 4, 8), toon(c), -0.45 + i * 0.45, 1.0, 0);
+    b.scale.z = 0.25;
+    b.rotation.x = -0.2;
+    g.add(b);
+  });
+  return g;
+}
+function windbreak() {
+  const g = new THREE.Group();
+  for (let i = 0; i < 4; i++) {
+    g.add(M(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), toon(0x9a7a58), -0.75 + i * 0.5, 0.6, 0));
+    if (i < 3) g.add(M(new THREE.BoxGeometry(0.5, 0.9, 0.02), toon(i % 2 ? 0xfaf6ee : 0x6d8fb0), -0.5 + i * 0.5, 0.65, 0));
+  }
+  g.add(M(new THREE.SphereGeometry(0.22, 12, 8), toon(0xe9a6a0), 0.6, 0.22, 0.5));
+  return g;
+}
+function sandcastle() {
+  const g = new THREE.Group();
+  const sand = toon(0xe2c48c);
+  g.add(M(new THREE.BoxGeometry(1.2, 0.35, 1.0), sand, 0, 0.18, 0));
+  for (const [x, z] of [[-0.45, -0.35], [0.45, -0.35], [-0.45, 0.35], [0.45, 0.35]]) {
+    g.add(M(new THREE.CylinderGeometry(0.18, 0.2, 0.6, 8), sand, x, 0.5, z));
+    g.add(M(new THREE.ConeGeometry(0.2, 0.25, 8), sand, x, 0.92, z));
+  }
+  g.add(M(new THREE.CylinderGeometry(0.25, 0.28, 0.8, 10), sand, 0, 0.6, 0));
+  g.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 4), toon(0x7a5a40), 0, 1.25, 0));
+  g.add(M(new THREE.BoxGeometry(0.25, 0.14, 0.01), toon(0xe9a6a0), 0.12, 1.42, 0));
+  return g;
+}
+const MAKERS_CANAL = { lux1: planters, lux2: lanterns, lux3: lounge, lux4: fountain, lux5: statue };
+const MAKERS_BEACH = { lux1: deckchairs, lux2: surfboards, lux3: windbreak, lux4: sandcastle, lux5: statue };
+const makersFor = () => (CONFIG.loc?.theme === 'beach' ? MAKERS_BEACH : MAKERS_CANAL);
 
 /** Koffiebar voor in de binnenzaal (positie in wereld-coördinaten van de zaal). */
 export function buildCoffeeBar() {
@@ -81,6 +130,7 @@ export function buildCoffeeBar() {
 
 export function createPremium({ scene, state, isBuilt }) {
   const items = {};
+  const MAKERS = makersFor();
   for (const b of CONFIG.builds.filter((b) => b.kind === 'premium' && MAKERS[b.id])) {
     const g = MAKERS[b.id]();
     g.position.set(b.pos[0], 0, b.pos[1]);

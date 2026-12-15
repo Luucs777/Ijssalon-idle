@@ -28,6 +28,12 @@ const fmtMin = (m) => (m >= 60 ? `${Math.round((m / 60) * 10) / 10} u`.replace('
 const TABS = ['vit', 'cnt', 'table', 'terras', 'thema', 'bld', 'decor'];
 const V0 = () => new THREE.Vector3();
 
+// namen per thema (de luxe kade heet aan de kust anders)
+const bldName = (id) => {
+  const k = 'bs.bld.' + id + '.' + (CONFIG.loc?.theme || '');
+  const v = t(k);
+  return v !== k ? v : t('bs.bld.' + id);
+};
 export function createBuildShop({ state, world, hud, audio, menus }) {
   let tab = 'vit';
   const ed = world.editor;
@@ -152,7 +158,7 @@ export function createBuildShop({ state, world, hud, audio, menus }) {
             key: b.id,
             img: make ? thumb('hut' + b.id, make) : '',
             icon: make ? null : HAMMER,
-            name: t('bs.bld.' + b.id),
+            name: bldName(b.id),
             sub: t('ns.' + b.kind),
             eff: t('eff.bld.' + b.id) !== 'eff.bld.' + b.id ? t('eff.bld.' + b.id) : '',
             owned,

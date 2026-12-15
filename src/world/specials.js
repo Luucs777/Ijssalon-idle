@@ -91,7 +91,7 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   const vanState = { phase: 'off', t: 0, next: rand(60, 100), claimed: false };
 
   function cartZ() {
-    return cart?.boat ? 18.6 : 10.9;
+    return cart?.boat ? (CONFIG.loc?.theme === 'beach' ? 26 : 18.6) : 10.9;
   }
   // Rijden: wielen draaien, de verkoper trapt met squash & stretch, het bolletje wiebelt.
   function cartRide(dt, moving) {

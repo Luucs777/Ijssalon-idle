@@ -68,6 +68,8 @@ async function boot() {
   root.current = loc.id;
   applyLocation(loc);
   const state = hydrate(root);
+  // tweede (en latere) zaak: Fien heeft de eerste vitrine en toonbank al neergezet; jij opent de deur
+  if (LOCATIONS.indexOf(loc) > 0 && state.opened === false && state.placed?.vit0 === false) state.placed = { vit0: true, cnt0: true };
   // tests en debug: zaak meteen open en ingericht, tenzij je de lege start wilt zien (?tut of ?empty)
   if (params.has('debug') && !params.has('tut') && !params.has('empty') && !state.opened) {
     state.opened = true;
@@ -111,6 +113,15 @@ async function boot() {
       const r = meta.eventComplete(root, id);
       if (r) setTimeout(() => hud.toast(t('event.reward')), 1500);
     } else meta.onLocationComplete(root, id);
+  });
+  // tweede zaak: na het grand café komt "Aan de kust" vrij
+  bus.on('built', (id) => {
+    if (id !== 'grandcafe' || root.current !== LOCATIONS[0].id) return;
+    const next = LOCATIONS[1];
+    if (!next || meta.isUnlocked(root, next.id)) return;
+    root.G.unlocked.push(next.id);
+    bus.emit('locationUnlocked', next.id);
+    setTimeout(() => hud.toast(t('coast.unlocked')), 2500);
   });
   const onTravel = (stars) => {
       writeSave(root);
@@ -196,7 +207,7 @@ async function boot() {
   addEventListener('visibilitychange', () => document.hidden && save());
   addEventListener('pagehide', save);
 
-  if (params.has('debug')) window.__game = { state, world, root, hud, eco, bus, F, goals, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly, roadmap, opening, pet };
+  if (params.has('debug')) window.__game = { saveNow: () => save(), state, world, root, hud, eco, bus, F, goals, meta, staff, terrace: terraceMod, crea: creaMod, crew: crewMod, long: longMod, milestones, weekly, roadmap, opening, pet };
 
   let last = performance.now();
   function frame(now) {

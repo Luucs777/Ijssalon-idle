@@ -29,10 +29,10 @@ export const isUnlocked = (root, id) => root.G.unlocked.includes(id);
 /** Reizen: sterren van de huidige zaak innen en naar de andere locatie gaan (pagina laadt opnieuw). */
 export function travel(root, id) {
   if (!canVisit(root, id) || id === root.current) return 0;
-  const n = claimStars(root, root.current);
+  // geen sterren meer bij reizen: je zaken blijven gewoon van jou en blijven verdienen
   if (root.locs[root.current]) root.locs[root.current].leftAt = Date.now();
   root.current = id;
-  return n;
+  return 0;
 }
 
 /** Wat een zaak verdiend heeft terwijl je ergens anders was (alleen met manager). */
