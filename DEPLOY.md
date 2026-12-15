@@ -88,7 +88,14 @@ https://luucs777.github.io/Ijssalon-idle/
 
 Eenmalig aanzetten (alleen de eigenaar van de repo kan dit): op GitHub, Settings → Pages → bij "Source" kies **GitHub Actions**. Daarna gaat het vanzelf; de voortgang zie je onder het tabblad Actions.
 
-Let op: de voortgang wordt per adres bewaard. Wie op de VPS speelt en daarna op GitHub Pages, begint daar opnieuw.
+Let op: de voortgang wordt per adres bewaard. Wie wil overstappen (ander adres, andere telefoon, de Android-app):
+Instellingen → **Voortgang bewaren of overzetten** → code kopiëren, en op het nieuwe adres dezelfde knop → **Terugzetten**.
+
+## 7. Android-app (test-APK)
+
+Bij elke push bouwt GitHub Actions ook een installeerbare test-APK (workflow **Android debug-APK**).
+Downloaden: Actions → Android debug-APK → laatste groene run → onderaan **scoop-empire-debug-apk**.
+Alles over de Play Store-release staat in `docs/ANDROID.md`.
 
 ## Wat zit er in dist/
 
@@ -101,7 +108,8 @@ Let op: de voortgang wordt per adres bewaard. Wie op de VPS speelt en daarna op 
 ## Nieuwe build maken (alleen voor ontwikkelaars)
 
 ```
-npm install
+npm install          # Node 24 of nieuwer
 npm run build        # maakt dist/ opnieuw
+npx cap sync android # web naar het Android-project kopiëren (alleen voor de app)
 python3 scripts/make_lofi.py   # alleen als je de muziek opnieuw wilt opwekken (ffmpeg + numpy nodig)
 ```
