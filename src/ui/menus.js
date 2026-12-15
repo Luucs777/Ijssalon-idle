@@ -46,7 +46,68 @@ const NAV_ICON = {
 export function createMenus({ root, state, hud, audio, onTravel }) {
   const nav = hud.nav;
   const buttons = {};
+  // Maximaal ±5 hoofdknoppen: lab, dagelijks en klussen samen onder "Vandaag";
+  // winkel en kledingkast onder de sprinkel-teller; de oude sterrenwinkel is weg (reizen vervangt prestige).
+  const GROUP = { lab: 'today', daily: 'today', jobs: 'today', shop: 'shop', wardrobe: 'shop', stars: 'hidden' };
+  const groups = { today: [], shop: [] };
+  const dots = {};
+  function openGroup(gid, which) {
+    const live = groups[gid].filter((m) => !buttons[m.id].classList.contains('feature-off'));
+    if (!live.length) return;
+    const m = live.find((x) => x.id === which) || live.find((x) => x.id === groups[gid].last) || live[0];
+    groups[gid].last = m.id;
+    hud.setTabs(live.length > 1 ? live.map((x) => ({ id: x.id, label: x.label, dot: !!dots[x.id] })) : null, m.id, (id) => openGroup(gid, id));
+    m.onClick();
+  }
+  function groupButton(gid) {
+    if (gid === 'shop') {
+      const pill = document.getElementById('sprinkle-pill');
+      if (pill && !pill.dataset.wired) {
+        pill.dataset.wired = 1;
+        pill.insertAdjacentHTML('beforeend', '<span class="dot" hidden></span>');
+        pill.setAttribute('role', 'button');
+        pill.setAttribute('aria-label', t('shop.title'));
+        pill.addEventListener('click', () => {
+          audio.play('tap');
+          gsap.fromTo(pill, { scale: 0.88 }, { scale: 1, duration: 0.4, ease: 'back.out(3)' });
+          openGroup('shop');
+        });
+      }
+      return pill;
+    }
+    if (!buttons[gid]) {
+      const b = makeNav(gid, NAV_ICON.daily, t('today.title'), () => openGroup(gid));
+      buttons[gid] = b;
+    }
+    return buttons[gid];
+  }
   function addNav(id, icon, label, onClick) {
+    const gid = GROUP[id];
+    if (gid) {
+      // leden krijgen een onzichtbaar stand-in-element, zodat de functie-vrijgave (features.js) blijft werken
+      const stand = document.createElement('span');
+      buttons[id] = stand;
+      if (gid === 'hidden') return stand;
+      groups[gid].push({ id, label: t('tab.' + id), onClick });
+      groupButton(gid);
+      return stand;
+    }
+    const b = makeNav(id, icon, label, onClick);
+    buttons[id] = b;
+    return b;
+  }
+  // groepsknop uit als alle leden nog op slot zitten
+  setInterval(() => {
+    for (const gid of ['today', 'shop']) {
+      const el = gid === 'shop' ? document.getElementById('sprinkle-pill') : buttons.today;
+      if (!el) continue;
+      const anyOn = groups[gid].some((m) => !buttons[m.id].classList.contains('feature-off'));
+      if (gid === 'today') el.classList.toggle('feature-off', !anyOn);
+      const d = el.querySelector('.dot');
+      if (d) d.hidden = !groups[gid].some((m) => dots[m.id]);
+    }
+  }, 700);
+  function makeNav(id, icon, label, onClick) {
     const b = document.createElement('button');
     b.innerHTML = icon + '<span class="dot" hidden></span>';
     b.setAttribute('aria-label', label);
@@ -56,10 +117,13 @@ export function createMenus({ root, state, hud, audio, onTravel }) {
       onClick();
     });
     nav.appendChild(b);
-    buttons[id] = b;
     return b;
   }
-  const dot = (id, on) => buttons[id] && (buttons[id].querySelector('.dot').hidden = !on);
+  const dot = (id, on) => {
+    dots[id] = !!on;
+    const d = !GROUP[id] && buttons[id]?.querySelector?.('.dot');
+    if (d) d.hidden = !on;
+  };
 
   /* ================= kaart (B1) ================= */
   let picked = null;

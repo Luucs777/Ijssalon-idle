@@ -291,28 +291,32 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   };
   const sd = LAYOUT.staffDoor.x; // deur naar de keuken
   bench(S.split + 0.2, sd - 0.62);
+  // inventaris van de keuken (apparaten, potten, menubord): pas zichtbaar als de zaak opengaat
+  const kit = new THREE.Group();
+  g.add(kit);
+  g.userData.kit = kit;
   // apparaten: wafelijzer, koffiemachine, blender, bekers, schepijs-koeler
-  g.add(M(rbox(0.5, 0.18, 0.4, 0.05), toon(0x3a3330), -0.6, 1.04, bz));
-  g.add(M(rbox(0.46, 0.06, 0.36, 0.03), toon(0xd9a24e), -0.6, 1.16, bz));
-  g.add(M(rbox(0.55, 0.62, 0.45, 0.06), toon(0xc9cfd2), 0.55, 1.26, bz));
-  g.add(M(rbox(0.45, 0.12, 0.08, 0.02), toon(0x2e2e33), 0.55, 1.36, bz + 0.24));
-  g.add(M(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), toon(0xf3ece0), 0.55, 1.0, bz + 0.15));
-  g.add(M(new THREE.CylinderGeometry(0.1, 0.12, 0.4, 10), toon(0xdff4ff), 1.5, 1.2, bz));
-  g.add(M(rbox(0.26, 0.14, 0.26, 0.04), toon(PAL.aardbei), 1.5, 1.0, bz));
-  for (let k = 0; k < 4; k++) g.add(M(new THREE.CylinderGeometry(0.08, 0.065, 0.12, 10), toon(PAL.white), 2.3, 1.01 + k * 0.08, bz));
-  g.add(M(rbox(0.9, 0.3, 0.5, 0.05), toon(PAL.white), 3.25, 1.1, bz));
-  [PAL.aardbei, PAL.vanille, PAL.mint].forEach((c, k) => g.add(M(rbox(0.24, 0.05, 0.36, 0.02), toon(c), 2.97 + k * 0.28, 1.27, bz)));
+  kit.add(M(rbox(0.5, 0.18, 0.4, 0.05), toon(0x3a3330), -0.6, 1.04, bz));
+  kit.add(M(rbox(0.46, 0.06, 0.36, 0.03), toon(0xd9a24e), -0.6, 1.16, bz));
+  kit.add(M(rbox(0.55, 0.62, 0.45, 0.06), toon(0xc9cfd2), 0.55, 1.26, bz));
+  kit.add(M(rbox(0.45, 0.12, 0.08, 0.02), toon(0x2e2e33), 0.55, 1.36, bz + 0.24));
+  kit.add(M(new THREE.CylinderGeometry(0.06, 0.05, 0.1, 10), toon(0xf3ece0), 0.55, 1.0, bz + 0.15));
+  kit.add(M(new THREE.CylinderGeometry(0.1, 0.12, 0.4, 10), toon(0xdff4ff), 1.5, 1.2, bz));
+  kit.add(M(rbox(0.26, 0.14, 0.26, 0.04), toon(PAL.aardbei), 1.5, 1.0, bz));
+  for (let k = 0; k < 4; k++) kit.add(M(new THREE.CylinderGeometry(0.08, 0.065, 0.12, 10), toon(PAL.white), 2.3, 1.01 + k * 0.08, bz));
+  kit.add(M(rbox(0.9, 0.3, 0.5, 0.05), toon(PAL.white), 3.25, 1.1, bz));
+  [PAL.aardbei, PAL.vanille, PAL.mint].forEach((c, k) => kit.add(M(rbox(0.24, 0.05, 0.36, 0.02), toon(c), 2.97 + k * 0.28, 1.27, bz)));
   // schappen met potten links boven de werkbank
-  for (let i = 0; i < 2; i++) g.add(M(rbox(1.3, 0.05, 0.3, 0.02), toon(0x8a6f5a), -0.55, 1.75 + i * 0.5, K + 0.3));
-  for (let i = 0; i < 6; i++) g.add(M(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 10), toon([PAL.aardbei, PAL.mint, PAL.vanille][i % 3]), -0.95 + (i % 3) * 0.4, 1.9 + Math.floor(i / 3) * 0.5, K + 0.3));
+  for (let i = 0; i < 2; i++) kit.add(M(rbox(1.3, 0.05, 0.3, 0.02), toon(0x8a6f5a), -0.55, 1.75 + i * 0.5, K + 0.3));
+  for (let i = 0; i < 6; i++) kit.add(M(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 10), toon([PAL.aardbei, PAL.mint, PAL.vanille][i % 3]), -0.95 + (i % 3) * 0.4, 1.9 + Math.floor(i / 3) * 0.5, K + 0.3));
   // menubord: recht en goed leesbaar boven de toonbank
   const board = M(new THREE.PlaneGeometry(3.0, 1.15), new THREE.MeshBasicMaterial({ map: menuBoardTexture() }), 2.45, 2.45, K + 0.2, { cast: false });
   board.material.userData.outlineParameters = { visible: false };
-  g.add(M(rbox(3.16, 1.3, 0.06, 0.03), toon(0x8a6f5a), 2.45, 2.45, K + 0.15));
-  g.add(board);
+  kit.add(M(rbox(3.16, 1.3, 0.06, 0.03), toon(0x8a6f5a), 2.45, 2.45, K + 0.15));
+  kit.add(board);
   const menuHit = hitbox(3.0, 1.2, 0.4, { type: 'menu' });
   menuHit.position.set(2.45, 2.45, K + 0.3);
-  g.add(menuHit);
+  kit.add(menuHit);
   // deur naar de keuken en koel-/vriescel
   g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), sd, 1.08, K + 0.17));
   g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xd6a548), sd + 0.35, 1.05, K + 0.25));
@@ -528,7 +532,7 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     g.traverse((o) => o.isMesh && o.userData.brickPart && o.material !== brick && o.material !== brickTex && o.material.color.setHex(hex));
   };
   g.traverse((o) => o.isMesh && (o.material === brick || o.material === brickTex) && (o.userData.brickPart = true));
-  return { group: g, signTop: new THREE.Vector3(cx, 4.2, S.z2), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning, setFacade };
+  return { group: g, kit, signTop: new THREE.Vector3(cx, 4.2, S.z2), hallFiller: filler, setBig, storage: small, setFrontAlpha, buildFront, awning, setFacade };
 }
 
 /* ---------------- Toonbankdeel (los te plaatsen, met kassa en geldmatje) ---------------- */

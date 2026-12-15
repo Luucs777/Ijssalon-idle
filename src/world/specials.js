@@ -2,6 +2,7 @@
 // Weer, voedselcriticus, toeristenbus, kind dat zijn ijsje laat vallen, ijscokar,
 // VIP-gasten, bezorgfietsen, gondelgroepen, lopende band en raketten.
 import { season, seasonId } from '../game/seasons.js';
+import { OBSTACLES } from './obstacles.js';
 import * as THREE from 'three';
 import { decorEffects, sfeerLevel } from '../game/decor.js';
 import gsap from 'gsap';
@@ -76,6 +77,8 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
     vendor.pose = cart.boat || tier === 0 ? 'idle' : 'sit';
   }
   rebuildCart();
+  const cartObs = { pos: van.position, hx: 1.6, hz: 0.75, on: false };
+  OBSTACLES.add(cartObs);
   const vanHit = hitbox(3.6, 2.6, 2.2, { type: 'van' });
   vanHit.position.y = 1.2;
   van.add(vanHit);
@@ -111,6 +114,8 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
     }
   }
   function vanTick(dt) {
+    cartObs.on = van.visible && !cart?.boat;
+    cartObs.hx = cartTierNow === 0 ? 1.1 : 1.6;
     if (theme === 'moon') return;
     vanState.t += dt;
     if (vanState.phase === 'off') {

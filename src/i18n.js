@@ -76,7 +76,7 @@ export function short(n) {
 }
 
 // Spelgeld is geen echte valuta: een munt in plaats van €.
-export const COIN = '🪙';
+export const COIN = '\uE000';
 const cents = new Intl.NumberFormat(LOCALE[lang] || 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export function money(n) {
   n = Math.max(0, n);

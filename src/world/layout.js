@@ -90,15 +90,16 @@ export const OBSTACLE_CIRCLES = [];
 
 // punten die de camera standaard in beeld houdt (zaak, terras en het bord bovenop de gevel)
 export const VIEW_POINTS = [
-  new THREE.Vector3(-7.0, 0, -5.8),
-  new THREE.Vector3(7.0, 0, -5.8),
-  new THREE.Vector3(-7.0, 0, 9.0),
-  new THREE.Vector3(7.0, 0, 9.0),
-  new THREE.Vector3(0, 4.6, 2.0),
+  // de zaak vult het beeld (±65%): zijmuren mogen net buiten beeld, weinig lege straat eronder
+  new THREE.Vector3(-5.9, 0, -5.4),
+  new THREE.Vector3(5.9, 0, -5.4),
+  new THREE.Vector3(-5.9, 0, 3.4),
+  new THREE.Vector3(5.9, 0, 3.4),
+  new THREE.Vector3(0, 3.8, 2.0),
 ];
 export const VIEW_CENTER = new THREE.Vector3(0, 0.6, 1.6);
 // kleine startzaak: dichterbij, met de opslag nog net in beeld
-const SMALL_POINTS = [new THREE.Vector3(-2.6, 0, -4.0), new THREE.Vector3(7.0, 0, -4.0), new THREE.Vector3(-2.6, 0, 4.4), new THREE.Vector3(7.0, 0, 4.4), new THREE.Vector3(0, 5.0, -3.8)];
+const SMALL_POINTS = [new THREE.Vector3(-1.8, 0, -4.0), new THREE.Vector3(6.4, 0, -4.0), new THREE.Vector3(-1.8, 0, 3.2), new THREE.Vector3(6.4, 0, 3.2), new THREE.Vector3(0, 4.2, -3.8)];
 const BIG_POINTS = VIEW_POINTS.map((v) => v.clone());
 /** Standaardbeeld van de zaak passend maken bij de grootte (klein = alleen het rechterdeel). */
 export function setShopView(big) {

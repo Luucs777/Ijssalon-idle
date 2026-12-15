@@ -1,5 +1,6 @@
 // Het leven in de zaak: klanten komen, wachten, bestellen; personeel schept, levert af en ruimt tafels af.
 import * as THREE from 'three';
+import { avoidObstacles } from './obstacles.js';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import { LAYOUT, route } from './layout.js';
@@ -1144,6 +1145,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     for (const c of [...customers]) {
       tickWait(c, dt);
       c.p.update(dt);
+      if (c.p.root.position.z > 4) avoidObstacles(c.p.root.position);
       if (c.bubble) {
         let shake = 0;
         if (c.state === 'waiting' && !c.claimedBy) {

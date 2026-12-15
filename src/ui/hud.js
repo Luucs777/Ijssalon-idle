@@ -57,8 +57,11 @@ export function createHud(state, audio) {
       <span class="goal-reward" id="goal-reward"></span>
     </button>
     <div class="hint" id="hint" hidden></div>
-    <button class="attract" id="attract" hidden>${ICON.megaphone}<b id="attract-p"></b></button>
-    <button class="rating" id="rating"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#E07A6E" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/></svg><b id="rating-v"></b><span id="weather-ic"></span></button>
+    <div class="status-row" id="status-row">
+      <button class="rating" id="rating"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 34S6 25 6 15a7 7 0 0 1 14-2 7 7 0 0 1 14 2c0 10-14 19-14 19z" fill="#E07A6E" stroke="#2F2A26" stroke-width="3" stroke-linejoin="round"/></svg><b id="rating-v"></b><span id="weather-ic"></span></button>
+      <span class="status-gap"></span>
+      <button class="attract" id="attract" hidden>${ICON.megaphone}<b id="attract-p"></b></button>
+    </div>
     <div class="turbo" id="turbo" hidden>${ICON.boot}<b id="turbo-t"></b></div>
     <div class="combo" id="combo" hidden><b id="combo-x"></b><span>${t("hud.combo")}</span><i><em id="combo-bar"></em></i></div>
     <nav class="nav" id="nav"></nav>
@@ -71,6 +74,7 @@ export function createHud(state, audio) {
         <span class="swatch" id="sheet-swatch"></span>
         <div><h2 id="sheet-title"></h2><p id="sheet-sub"></p></div>
       </div>
+      <div class="sheet-tabs" id="sheet-tabs" hidden></div>
       <div id="sheet-body"></div>
       <button class="buy" id="sheet-buy"></button>
     </section>
@@ -362,12 +366,35 @@ export function createHud(state, audio) {
 
   /* ---------------- panelen ---------------- */
   let openedAt = 0;
+  // tabbladen bovenin een paneel (voor gegroepeerde knoppen zoals "Vandaag")
+  let pendingTabs = null;
+  function setTabs(tabs, active, onPick) {
+    pendingTabs = tabs ? { tabs, active, onPick } : null;
+  }
+  function renderTabs() {
+    const el = $("sheet-tabs");
+    const pt = pendingTabs;
+    pendingTabs = null;
+    el.hidden = !pt;
+    if (!pt) return (el.innerHTML = "");
+    el.innerHTML = pt.tabs.map((x) => `<button data-tab="${x.id}" aria-pressed="${x.id === pt.active}">${x.label}${x.dot ? '<i class="tab-dot"></i>' : ""}</button>`).join("");
+    el.querySelectorAll("[data-tab]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (b.dataset.tab === pt.active) return;
+        audio.play("tap");
+        pt.onPick(b.dataset.tab);
+      }),
+    );
+  }
   function openSheet(s) {
+    const wasOpen = !!sheet && !$("sheet").hidden;
     sheet = s;
     openedAt = performance.now();
+    renderTabs();
     renderSheet();
     $("sheet").hidden = false;
     $("scrim").hidden = false;
+    if (wasOpen) return;
     gsap.fromTo(
       "#sheet",
       { yPercent: 110 },
@@ -1049,24 +1076,50 @@ export function createHud(state, audio) {
   }
 
   /* ---------------- meldingen ---------------- */
+  // Meldingen: hooguit 2 tegelijk, de rest in een wachtrij; dezelfde melding wordt samengevoegd (×2).
+  const toastQ = [];
+  const toastLive = [];
   function toast(msg) {
-    const el = document.createElement("div");
-    el.className = "toast";
-    el.textContent = msg;
-    $("toasts").appendChild(el);
-    gsap.fromTo(
-      el,
-      { y: -16, opacity: 0, scale: 0.9 },
-      { y: 0, opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" },
-    );
-    gsap.to(el, {
-      opacity: 0,
-      y: -10,
-      delay: 2.2,
-      duration: 0.3,
-      onComplete: () => el.remove(),
-    });
-    while ($("toasts").children.length > 3) $("toasts").firstChild.remove();
+    const same = toastLive.find((x) => x.msg === msg) || toastQ.find((x) => x.msg === msg);
+    if (same) {
+      same.n++;
+      if (same.el) {
+        same.el.textContent = `${msg} ×${same.n}`;
+        gsap.fromTo(same.el, { scale: 1.06 }, { scale: 1, duration: 0.3 });
+        same.until = Math.max(same.until, performance.now() + 1500);
+      }
+      return;
+    }
+    toastQ.push({ msg, n: 1 });
+    if (toastQ.length > 6) toastQ.shift();
+    pumpToasts();
+  }
+  function pumpToasts() {
+    while (toastLive.length < 2 && toastQ.length) {
+      const it = toastQ.shift();
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = it.n > 1 ? `${it.msg} ×${it.n}` : it.msg;
+      $("toasts").appendChild(el);
+      it.el = el;
+      it.until = performance.now() + 2500;
+      toastLive.push(it);
+      gsap.fromTo(el, { y: -16, opacity: 0, scale: 0.9 }, { y: 0, opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" });
+      const tick = () => {
+        if (performance.now() < it.until) return setTimeout(tick, 250);
+        gsap.to(el, {
+          opacity: 0,
+          y: -10,
+          duration: 0.3,
+          onComplete: () => {
+            el.remove();
+            toastLive.splice(toastLive.indexOf(it), 1);
+            pumpToasts();
+          },
+        });
+      };
+      setTimeout(tick, 2500);
+    }
   }
 
   /* ---------------- joystick ---------------- */
@@ -1099,7 +1152,7 @@ export function createHud(state, audio) {
 
   function refresh() {
     if (sheet) renderSheet();
-    $("sprinkle-pill").hidden = !state.G.sprinkles;
+    $("sprinkle-pill").hidden = !state.G.sprinkles && !state.G.tutDone;
     $("sprinkles").textContent = short(state.G.sprinkles);
   }
   refresh();
@@ -1147,6 +1200,7 @@ export function createHud(state, audio) {
     chapterDone,
     watchAd,
     openSheet,
+    setTabs,
     closeSheet,
     openModal,
     welcomeBack,

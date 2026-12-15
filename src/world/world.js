@@ -353,7 +353,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     x.lineWidth = 10;
     x.strokeRect(6, 6, 244, 116);
     x.fillStyle = '#B23A2E';
-    x.font = '700 54px Outfit, system-ui, sans-serif';
+    x.font = '700 54px ScoopCoin, Outfit, system-ui, sans-serif';
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.fillText(t('sign.forRent'), 128, 66, 236);
@@ -368,7 +368,17 @@ export function createWorld(canvas, state, { audio, hud }) {
     scene.add(g);
     return g;
   })();
+  // leeg pand: geen keukeninventaris en geen ijsmaker tot je opent
+  shop.kit.visible = state.opened !== false;
   bus.on('shopOpened', () => {
+    shop.kit.visible = true;
+    shop.kit.children.forEach((m, i) => gsap.from(m.scale, { x: 0.01, y: 0.01, z: 0.01, duration: 0.5, delay: 0.05 * i, ease: 'back.out(2)' }));
+    if (sim.owner?.p?.root) {
+      const o = sim.owner.p.root;
+      o.visible = true;
+      gsap.from(o.scale, { x: 0.2, y: 0.2, z: 0.2, duration: 0.6, ease: 'back.out(2.2)' });
+      fx.confetti(o.position.clone().setY(2), 20);
+    }
     gsap.to(forRent.position, { y: -0.5, duration: 0.7, ease: 'back.in(1.6)', onComplete: () => (forRent.visible = false) });
     gsap.to(forRent.rotation, { z: 0.6, duration: 0.7 });
     fx.dust(forRent.position.clone().setY(0.1));
@@ -376,6 +386,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   });
   bus.on('placedFirst', syncFloor);
   const sim = createSim({ scene, overlay, state, fx, audio, vitrines });
+  if (state.opened === false && sim.owner?.p?.root) sim.owner.p.root.visible = false;
   const builds = createBuilds({
     scene,
     overlay,

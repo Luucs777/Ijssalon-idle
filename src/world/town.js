@@ -314,7 +314,7 @@ export function canalHouse(w, floors, color, top, { d = 3.2, shop = null, plaste
 }
 
 /* ---------------- winkelpuien: elke winkel anders ---------------- */
-function textTexture(text, { font = '700 64px Outfit, sans-serif', fg = '#2f2a26', bg = null, w = 512, h = 128, stroke = null, plate = null } = {}) {
+function textTexture(text, { font = '700 64px ScoopCoin, Outfit, sans-serif', fg = '#2f2a26', bg = null, w = 512, h = 128, stroke = null, plate = null } = {}) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
@@ -377,7 +377,7 @@ function awning(g, w, d, kind, color, text) {
     const val = M(new THREE.BoxGeometry(aw, 0.22, 0.03), toon(color), 0, 2.07, z + 0.71);
     g.add(val);
     if (text) {
-      const tp = plane(textTexture(text, { font: '600 54px Outfit, sans-serif', fg: '#f5eee3', w: 512, h: 64 }), aw * 0.8, 0.17);
+      const tp = plane(textTexture(text, { font: '600 54px ScoopCoin, Outfit, sans-serif', fg: '#f5eee3', w: 512, h: 64 }), aw * 0.8, 0.17);
       tp.position.set(0, 2.07, z + 0.73);
       g.add(tp);
     }
@@ -485,7 +485,7 @@ const SHOP_TYPES = {
   // Koffie: emaille bord, koffiekop-uithangbord, tafeltje buiten
   koffie(g, w, d) {
     const z = d / 2;
-    const t = plane(textTexture('KOFFIE', { font: '700 64px Outfit, sans-serif', fg: '#ffffff', plate: '#2f4e7a', w: 384, h: 128 }), 1.3, 0.43);
+    const t = plane(textTexture('KOFFIE', { font: '700 64px ScoopCoin, Outfit, sans-serif', fg: '#ffffff', plate: '#2f4e7a', w: 384, h: 128 }), 1.3, 0.43);
     t.position.set(0, 2.95, z + 0.03);
     g.add(t);
     g.add(M(new THREE.BoxGeometry(0.05, 0.05, 0.7), toon(0x2f2a26), -w / 2 + 0.4, 2.8, z + 0.35));
@@ -555,7 +555,7 @@ const SHOP_TYPES = {
   tehuur(g, w, d) {
     const z = d / 2;
     g.add(M(new THREE.BoxGeometry(w - 1.45, 1.5, 0.03), toon(0xf1ece2), -0.45, 1.3, z + 0.06));
-    const t = plane(textTexture(tr('sign.forRent'), { font: '800 80px Outfit, sans-serif', fg: '#b23a2e', bg: '#f5eee3', w: 384, h: 160 }), 1.0, 0.42);
+    const t = plane(textTexture(tr('sign.forRent'), { font: '800 80px ScoopCoin, Outfit, sans-serif', fg: '#b23a2e', bg: '#f5eee3', w: 384, h: 160 }), 1.0, 0.42);
     t.position.set(-0.45, 1.35, z + 0.09);
     g.add(t);
     awning(g, w, d, 'geen');
@@ -563,7 +563,7 @@ const SHOP_TYPES = {
   // Boeken: neon (één, subtiel)
   boeken(g, w, d) {
     const z = d / 2;
-    const tx = textTexture('boeken', { font: '600 70px Outfit, sans-serif', fg: '#ffd9e6', stroke: '#ff7aa8' });
+    const tx = textTexture('boeken', { font: '600 70px ScoopCoin, Outfit, sans-serif', fg: '#ffd9e6', stroke: '#ff7aa8' });
     const t = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: tx, transparent: true, color: 0xffffff }));
     t.position.set(-0.45, 1.75, z + 0.06);
     g.add(t);

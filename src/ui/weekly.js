@@ -18,7 +18,9 @@ export function createWeekly({ state, hud, audio }) {
   const chip = document.createElement('button');
   chip.className = 'wk-chip';
   chip.hidden = true;
-  document.getElementById('hud').appendChild(chip);
+  const row = document.getElementById('status-row');
+  if (row) row.insertBefore(chip, document.getElementById('attract'));
+  else document.getElementById('hud').appendChild(chip);
 
   function render(body, api) {
     const ev = W.active(state);

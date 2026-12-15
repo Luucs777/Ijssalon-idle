@@ -47,7 +47,7 @@ import { t } from './i18n.js';
 async function fontsReady() {
   try {
     await Promise.race([
-      Promise.all([document.fonts.load('700 64px "Outfit"'), document.fonts.load('600 64px "Outfit"'), document.fonts.load('400 64px "DM Serif Display"')]),
+      Promise.all([document.fonts.load('700 64px "Outfit"'), document.fonts.load('600 64px "Outfit"'), document.fonts.load('400 64px "DM Serif Display"'), document.fonts.load('700 64px "ScoopCoin"', '\uE000')]),
       new Promise((r) => setTimeout(r, 1800)),
     ]);
   } catch {

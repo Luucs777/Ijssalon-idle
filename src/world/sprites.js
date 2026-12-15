@@ -1,7 +1,7 @@
 // Getekende textures (canvas) voor ballonnetjes, prijskaartjes, tegels en tekst.
 import * as THREE from 'three';
 
-const FONT = '"Outfit", system-ui, sans-serif';
+const FONT = '"ScoopCoin", "Outfit", system-ui, sans-serif';
 const SERIF = '"DM Serif Display", Georgia, serif';
 const CHOC = '#2F2A26';
 

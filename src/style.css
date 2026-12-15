@@ -1,3 +1,10 @@
+/* Spelmunt als één teken (U+E000) in een eigen kleurlettertype, zodat het getekende muntje overal in tekst staat */
+@font-face {
+  font-family: 'ScoopCoin';
+  src: url(data:font/woff2;base64,d09GMgABAAAAAAJkAAwAAAAABTQAAAIYAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIiQjHgZgADQKhDiDYgE2AiQDEAsOAAQgBWYHUxv6AwCeA27TvHqqHobhNN/5I0njFYYYD1/7sT/37aIyXa3RxEORbiWaZZ9OJhG6aAmQIJHgix4cy/tqjqjE1AfbmgYy8oFv2GnmBRZpBnkk78n29T7w4ar0//+/d/pHYwyQV5bb71Jz6hw4xtQSCvBZGz91PKIIs812IhsrCi51i3yEz6CPEKhFsyyQFUhiJ0tIELlPLV19w/9j/jov/tPPPkvpZxxBiQz6esjxJC+tmFr+21hn3KNqC+QEWdIJsqVburPgxf9WrSUEEpXyVnuWl8Bf/NQdnCpEi5aq1h6VR0zEZ+kyw3b5VrHqO/MaSeGQ5DZBfidJouKJGKKnSQxIrHNVOo/og7uO99jk6G2NqaRl3Jb1G45CITUWsaN1SuUsgbPncqE2sL2EVlUuSkS2468lIiwJir6GoqAkbLU2xoaIQVAUlobnTwVNaAeD+xscrQsJZpANRuM0M5RIWIwP0W0Sc81gvirhyeTl5bqN08Z16LiPjx1Voe0dBDj8uvLYt51rf7V9hhP6/v15vQCAQDDasJLo0lxf+Ejv8Db35YTV4P9h+pfakBQgvG9X8hKA6/QOAY5ofK444mmVUhOQ5wZklY0I1VCB/75QpkISuUJoVI+LhVpt8//rkA1u55uPhf0DUDS0tbUTtDW3UTA2dbbSd4Ak7EqJIlLkKInSvLqdbwjDbt1yYA8oovYBpZTAlY6z+WYM) format('woff2');
+  unicode-range: U+E000;
+  font-display: block;
+}
 /* Sticker-stijl HUD: chocolade contouren en schaduwen, passend bij de toon-shading van de 3D-wereld. */
 :root {
   --aardbei: #cf7a62;
@@ -8,8 +15,8 @@
   --mango: #d6a548;
   --choc: #2f2a26;
   --sky: #cdeee9;
-  --font: 'Outfit', ui-rounded, system-ui, sans-serif;
-  --serif: 'DM Serif Display', Georgia, 'Times New Roman', serif;
+  --font: 'ScoopCoin', 'Outfit', ui-rounded, system-ui, sans-serif;
+  --serif: 'ScoopCoin', 'DM Serif Display', Georgia, 'Times New Roman', serif;
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
@@ -3509,7 +3516,7 @@ body { -webkit-font-smoothing: antialiased; }
 }
 
 /* krant: kop in DM Serif, lopende tekst in een rustige leesletter */
-.paper p, .paper li, .paper .np-lead, .paper .np-cols { font-family: Georgia, 'Times New Roman', serif; }
+.paper p, .paper li, .paper .np-lead, .paper .np-cols { font-family: 'ScoopCoin', Georgia, 'Times New Roman', serif; }
 .paper .np-head b { font-size: 20px; white-space: nowrap; }
 .paper .np-head span { font-size: 11px; }
 .paper .ms-new b, .paper .np-kicker { font-family: var(--font); }
@@ -3559,4 +3566,97 @@ button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
 }
 #goal[hidden] {
   display: none !important;
+}
+/* tabbladen bovenin een paneel (Vandaag, Winkel) */
+.sheet-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 10px;
+  overflow-x: auto;
+}
+.sheet-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  font: 700 14px var(--font);
+  padding: 9px 8px;
+  border-radius: 14px;
+  border: 2px solid rgba(47, 42, 38, 0.12);
+  background: #fffaf2;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sheet-tabs button[aria-pressed="true"] {
+  background: #c9735c;
+  border-color: #c9735c;
+  color: #fff;
+}
+.sheet-tabs .tab-dot {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #e8465f;
+}
+#sprinkle-pill {
+  cursor: pointer;
+  position: relative;
+}
+#sprinkle-pill .dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+}
+/* één compacte statusrij onder het doel: beoordeling, seizoen, event en reclame-% */
+.status-row {
+  position: absolute;
+  top: calc(var(--safe-t) + 112px);
+  left: max(12px, var(--safe-l, 0px));
+  right: max(12px, var(--safe-r, 0px));
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 3;
+}
+.status-row > * {
+  position: static !important;
+  top: auto !important;
+  left: auto !important;
+  right: auto !important;
+  transform: none !important;
+  pointer-events: auto;
+  flex: 0 0 auto;
+}
+.status-row .status-gap {
+  flex: 1 1 auto;
+  pointer-events: none;
+}
+.status-row .season-chip,
+.status-row .wk-chip {
+  font-size: 0.9rem;
+  padding: 0 8px 0 4px;
+  min-height: 28px;
+  border-width: 2.5px;
+  box-shadow: 0 2px 0 var(--choc);
+}
+.status-row .wk-chip {
+  padding: 2px 8px 2px 3px;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.12), inset 0 0 0 2px var(--wk);
+}
+.status-row .wk-chip .wk-ico {
+  width: 22px;
+  height: 22px;
+  font-size: 12px;
+}
+.status-row .wk-chip .wk-txt b {
+  display: none;
+}
+#hud.mode-edit .status-row,
+#hud.mode-empire .status-row {
+  display: none;
 }

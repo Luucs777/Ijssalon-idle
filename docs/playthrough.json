@@ -3,39 +3,39 @@
   "klantenVoorOpen": 0,
   "eersteKlant": {
    "aantal": 1,
-   "naam": "Daan",
+   "naam": "Noor",
    "eerste": true
   },
   "opbouw": [
    {
     "sec": 30,
-    "klanten": 0,
-    "geholpen": 2,
-    "geld": 14
+    "klanten": 1,
+    "geholpen": 5,
+    "geld": 20.05
    },
    {
     "sec": 60,
-    "klanten": 0,
-    "geholpen": 2,
-    "geld": 14
+    "klanten": 3,
+    "geholpen": 6,
+    "geld": 22
    },
    {
     "sec": 90,
-    "klanten": 3,
-    "geholpen": 4,
-    "geld": 17.9
+    "klanten": 0,
+    "geholpen": 8,
+    "geld": 26.1
    },
    {
     "sec": 120,
-    "klanten": 2,
-    "geholpen": 4,
-    "geld": 17.9
+    "klanten": 0,
+    "geholpen": 8,
+    "geld": 26.1
    },
    {
     "sec": 150,
-    "klanten": 5,
-    "geholpen": 8,
-    "geld": 25.9
+    "klanten": 3,
+    "geholpen": 10,
+    "geld": 30
    }
   ]
  },
@@ -193,10 +193,10 @@
    "stap": "tut-build",
    "file": "shots/eval/15-tut-build.png",
    "tut": "build",
-   "klanten": 1,
+   "klanten": 0,
    "open": true,
-   "geholpen": 2,
-   "geld": 7.84,
+   "geholpen": 1,
+   "geld": 6,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -205,22 +205,22 @@
    "stap": "tut-buyBoard",
    "file": "shots/eval/16-tut-buyBoard.png",
    "tut": "buyBoard",
-   "klanten": 1,
+   "klanten": 0,
    "open": true,
-   "geholpen": 2,
-   "geld": 7.84,
+   "geholpen": 1,
+   "geld": 6,
    "panelen": [],
-   "tekstwolk": "🪙 6"
+   "tekstwolk": " 6"
   },
   {
    "n": 17,
    "stap": "tut-boardWait",
    "file": "shots/eval/17-tut-boardWait.png",
    "tut": "boardWait",
-   "klanten": 1,
+   "klanten": 0,
    "open": true,
-   "geholpen": 2,
-   "geld": 1.84,
+   "geholpen": 1,
+   "geld": 0,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -229,10 +229,10 @@
    "stap": "tut-placeBoard",
    "file": "shots/eval/18-tut-placeBoard.png",
    "tut": "placeBoard",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
-   "geholpen": 2,
-   "geld": 1.84,
+   "geholpen": 1,
+   "geld": 0,
    "panelen": [],
    "tekstwolk": "Klaar"
   },
@@ -241,9 +241,9 @@
    "stap": "tut-vitrine",
    "file": "shots/eval/19-tut-vitrine.png",
    "tut": "vitrine",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
-   "geholpen": 2,
+   "geholpen": 1,
    "geld": 8,
    "panelen": [],
    "tekstwolk": ""
@@ -253,19 +253,19 @@
    "stap": "tut-upgrade",
    "file": "shots/eval/20-tut-upgrade.png",
    "tut": "upgrade",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
    "geholpen": 2,
-   "geld": 8,
+   "geld": 9.84,
    "panelen": [],
-   "tekstwolk": "+1 niveau🪙 8"
+   "tekstwolk": "+1 niveau 8"
   },
   {
    "n": 21,
    "stap": "tut-decorShop",
    "file": "shots/eval/21-tut-decorShop.png",
    "tut": "decorShop",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
    "geholpen": 2,
    "geld": 6,
@@ -277,19 +277,19 @@
    "stap": "tut-decorBuy",
    "file": "shots/eval/22-tut-decorBuy.png",
    "tut": "decorBuy",
-   "klanten": 0,
+   "klanten": 1,
    "open": true,
    "geholpen": 2,
    "geld": 6,
    "panelen": [],
-   "tekstwolk": "🪙 6"
+   "tekstwolk": " 6"
   },
   {
    "n": 23,
    "stap": "tut-decorPlace",
    "file": "shots/eval/23-tut-decorPlace.png",
    "tut": "decorPlace",
-   "klanten": 0,
+   "klanten": 2,
    "open": true,
    "geholpen": 2,
    "geld": 6,
@@ -301,7 +301,7 @@
    "stap": "tutorial-klaar",
    "file": "shots/eval/24-tutorial-klaar.png",
    "tut": "klaar",
-   "klanten": 0,
+   "klanten": 3,
    "open": true,
    "geholpen": 2,
    "geld": 14,
@@ -315,10 +315,10 @@
    "stap": "na-3-min",
    "file": "shots/eval/25-na-3-min.png",
    "tut": "klaar",
-   "klanten": 5,
+   "klanten": 3,
    "open": true,
-   "geholpen": 8,
-   "geld": 25.9,
+   "geholpen": 11,
+   "geld": 32.15,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -327,10 +327,10 @@
    "stap": "scherm-bouwen",
    "file": "shots/eval/26-scherm-bouwen.png",
    "tut": "klaar",
-   "klanten": 4,
+   "klanten": 2,
    "open": true,
-   "geholpen": 9,
-   "geld": 28.05,
+   "geholpen": 11,
+   "geld": 32.15,
    "panelen": [],
    "tekstwolk": ""
   },
@@ -341,44 +341,32 @@
    "tut": "klaar",
    "klanten": 3,
    "open": true,
-   "geholpen": 9,
-   "geld": 28.05,
+   "geholpen": 11,
+   "geld": 32.15,
    "panelen": [],
    "tekstwolk": ""
   },
   {
    "n": 28,
-   "stap": "scherm-sterrenwinkel",
-   "file": "shots/eval/28-scherm-sterrenwinkel.png",
+   "stap": "scherm-vandaag",
+   "file": "shots/eval/28-scherm-vandaag.png",
    "tut": "klaar",
    "klanten": 3,
    "open": true,
-   "geholpen": 9,
-   "geld": 28.05,
+   "geholpen": 11,
+   "geld": 32.15,
    "panelen": [],
    "tekstwolk": ""
   },
   {
    "n": 29,
-   "stap": "scherm-smakenatelier",
-   "file": "shots/eval/29-scherm-smakenatelier.png",
+   "stap": "scherm-verzamelboek",
+   "file": "shots/eval/29-scherm-verzamelboek.png",
    "tut": "klaar",
-   "klanten": 4,
+   "klanten": 3,
    "open": true,
-   "geholpen": 10,
-   "geld": 30,
-   "panelen": [],
-   "tekstwolk": ""
-  },
-  {
-   "n": 30,
-   "stap": "scherm-dagelijks",
-   "file": "shots/eval/30-scherm-dagelijks.png",
-   "tut": "klaar",
-   "klanten": 4,
-   "open": true,
-   "geholpen": 10,
-   "geld": 30,
+   "geholpen": 11,
+   "geld": 32.15,
    "panelen": [],
    "tekstwolk": ""
   }

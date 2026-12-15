@@ -1,6 +1,7 @@
 // De straat voor het plein: voorbijgangers, auto's en reclame. Een deel van de voorbijgangers
 // komt binnen (aantrekkingskracht); is de rij vol, dan lopen ze teleurgesteld door.
 import * as THREE from 'three';
+import { avoidObstacles } from './obstacles.js';
 import gsap from 'gsap';
 import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
@@ -306,6 +307,7 @@ export function createStreet({ scene, overlay, state, sim, fx, audio, hud, shop,
         }
       }
       w.p.update(dt);
+      avoidObstacles(w.p.root.position);
       if (w.wait) continue;
       if (!w.decided && (w.dir > 0 ? w.p.root.position.x > w.decideX : w.p.root.position.x < w.decideX)) {
         decide(w);
@@ -417,9 +419,9 @@ function boardTexture() {
   x.strokeRect(8, 8, 240, 304);
   x.fillStyle = '#F5EEE3';
   x.textAlign = 'center';
-  x.font = '700 52px Outfit, sans-serif';
+  x.font = '700 52px ScoopCoin, Outfit, sans-serif';
   x.fillText('IJS!', 128, 78);
-  x.font = '600 30px Outfit, sans-serif';
+  x.font = '600 30px ScoopCoin, Outfit, sans-serif';
   x.fillText('vers geschept', 128, 120);
   // hoorntje
   x.fillStyle = '#E9A955';
