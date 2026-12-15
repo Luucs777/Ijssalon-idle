@@ -1,0 +1,50 @@
+name: Android debug-APK
+
+# Bouwt bij elke push naar main een installeerbare debug-APK (test-reclame, testaankopen).
+# Download: GitHub → Actions → "Android debug-APK" → laatste run → Artifacts → scoop-empire-debug-apk.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - run: npm ci
+      - name: Webversie bouwen
+        run: npm run build
+        env:
+          VITE_CLOUD_SAVE: ${{ secrets.VITE_CLOUD_SAVE }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Web naar Android kopiëren
+        run: npx cap sync android
+      - name: Debug-APK bouwen
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scoop-empire-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 30
