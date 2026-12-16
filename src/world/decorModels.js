@@ -1,6 +1,6 @@
 // 3D-modellen voor het decor (eenvoudige low-poly vormen in de rustige kleurstijl).
 import * as THREE from 'three';
-import { toon, PAL } from './materials.js';
+import { toon, PAL, softBox } from './materials.js';
 import { M, rbox, buildParasol } from './builders.js';
 import { isWallItem } from '../game/wall.js';
 import { buildWall3D } from './wallView.js';
@@ -49,7 +49,7 @@ const B = {
   palm: (g) => {
     g.add(cyl(0.07, 0.1, 1.8, 0x9b7a55, 0.9));
     for (let i = 0; i < 6; i++) {
-      const leaf = M(new THREE.BoxGeometry(0.9, 0.03, 0.22), toon(C.leaf2), 0, 1.8, 0);
+      const leaf = M(softBox(0.9, 0.03, 0.22), toon(C.leaf2), 0, 1.8, 0);
       leaf.rotation.set(0, (i / 6) * Math.PI * 2, -0.45);
       leaf.translateX(0.4);
       g.add(leaf);
@@ -99,19 +99,19 @@ const B = {
     g.add(cyl(0.14, 0.16, 0.06, C.navy, 0.03));
     g.add(cyl(0.03, 0.03, 1.7, C.navy, 0.9));
     for (const x of [-0.2, 0.2]) g.add(ball(0.09, 0xfff1c9, x, 1.75, 0));
-    g.add(M(new THREE.BoxGeometry(0.5, 0.03, 0.03), toon(C.navy), 0, 1.7, 0));
+    g.add(M(softBox(0.5, 0.03, 0.03), toon(C.navy), 0, 1.7, 0));
   },
   bankje: (g) => {
     g.add(M(rbox(1.1, 0.07, 0.4, 0.02), toon(C.wood), 0, 0.45, 0));
     g.add(M(rbox(1.1, 0.3, 0.06, 0.02), toon(C.wood), 0, 0.68, -0.18));
-    for (const x of [-0.45, 0.45]) g.add(M(new THREE.BoxGeometry(0.06, 0.45, 0.36), toon(C.dark), x, 0.22, 0));
+    for (const x of [-0.45, 0.45]) g.add(M(softBox(0.06, 0.45, 0.36), toon(C.dark), x, 0.22, 0));
   },
   ligstoel: (g) => {
     const s = M(rbox(0.5, 0.05, 1.1, 0.02), toon(0x6f8fa6), 0, 0.3, 0);
     s.rotation.x = -0.25;
     g.add(s);
-    g.add(M(new THREE.BoxGeometry(0.5, 0.04, 0.04), toon(C.wood), 0, 0.15, 0.45));
-    g.add(M(new THREE.BoxGeometry(0.5, 0.04, 0.04), toon(C.wood), 0, 0.4, -0.45));
+    g.add(M(softBox(0.5, 0.04, 0.04), toon(C.wood), 0, 0.15, 0.45));
+    g.add(M(softBox(0.5, 0.04, 0.04), toon(C.wood), 0, 0.4, -0.45));
   },
   rozebank: (g) => {
     g.add(M(rbox(1.1, 0.12, 0.45, 0.04), toon(C.pink), 0, 0.45, 0));
@@ -122,7 +122,7 @@ const B = {
     const b = M(rbox(0.55, 0.75, 0.05, 0.02), toon(C.dark), 0, 0.5, 0);
     b.rotation.x = -0.15;
     g.add(b);
-    g.add(M(new THREE.BoxGeometry(0.45, 0.04, 0.06), toon(C.cream), 0, 0.65, 0.04));
+    g.add(M(softBox(0.45, 0.04, 0.06), toon(C.cream), 0, 0.65, 0.04));
   },
   fontein: (g) => {
     g.add(cyl(0.8, 0.85, 0.35, C.cream, 0.175, 0, 0, 20));
@@ -140,7 +140,7 @@ const B = {
       g.add(w);
     }
     g.add(cyl(0.02, 0.02, 0.45, C.dark, 0.85, 0, 0.42));
-    g.add(M(new THREE.BoxGeometry(0.5, 0.03, 0.03), toon(C.dark), 0, 1.05, 0.42));
+    g.add(M(softBox(0.5, 0.03, 0.03), toon(C.dark), 0, 1.05, 0.42));
   },
   surfplank: (g) => {
     const b = M(new THREE.CapsuleGeometry(0.2, 1.3, 4, 10), toon(0xe9b4a8), 0, 0.9, 0);

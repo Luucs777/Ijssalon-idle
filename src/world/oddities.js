@@ -9,7 +9,7 @@ import { bus } from '../bus.js';
 import * as eco from '../game/economy.js';
 import { t, money } from '../i18n.js';
 import { ASSETS } from './assets.js';
-import { toon, toonify } from './materials.js';
+import { toon, toonify, softBox } from './materials.js';
 import { hitbox } from './builders.js';
 import { Person, makeCustomer, makeCone } from './characters.js';
 import { LAYOUT } from './layout.js';
@@ -54,7 +54,7 @@ function makeBird(kind = 'pigeon') {
     g.add(pivot);
     wings.push({ pivot, sx });
   }
-  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.08 * s, 0.015, 0.12 * s), wingC);
+  const tail = new THREE.Mesh(softBox(0.08 * s, 0.015, 0.12 * s), wingC);
   tail.position.set(0, 0.13 * s, -0.16 * s);
   g.add(tail);
   for (const sx of [-1, 1]) {
@@ -208,7 +208,7 @@ export function createOddities({ scene, overlay, state, sim, fx, audio, hud, toS
     p.torso.add(acc);
     const bell = [];
     for (let i = 0; i < 5; i++) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.2), toon(i % 2 ? 0x8b2c3a : 0xf3ece0));
+      const m = new THREE.Mesh(softBox(0.06, 0.24, 0.2), toon(i % 2 ? 0x8b2c3a : 0xf3ece0));
       m.position.x = -0.12 + i * 0.06;
       acc.add(m);
       bell.push(m);
@@ -462,7 +462,7 @@ export function createOddities({ scene, overlay, state, sim, fx, audio, hud, toS
     p.speed = 1.2;
     p.root.position.set(-dir * 12, 0, 8.6);
     scene.add(p.root);
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 3.2), toon(0xb08a5c));
+    const board = new THREE.Mesh(softBox(0.12, 0.06, 3.2), toon(0xb08a5c));
     board.position.set(0.22, 0.62, 0.2);
     board.castShadow = true;
     p.torso.add(board);

@@ -6,6 +6,7 @@ import { toon } from './materials.js';
 import { CONFIG } from '../config.js';
 import { LAYOUT, route } from './layout.js';
 import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
+import * as CHARS from './characters.js';
 import { orderBubbleTexture, menuBubbleTexture, spriteFrom, creationBubbleTexture } from './sprites.js';
 import { makeMenuItem } from './hall.js';
 import { decorEffects } from '../game/decor.js';
@@ -1259,7 +1260,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     }
   }
 
-  return {
+  return { CHARS,
     update,
     tapCustomer,
     /** tik op het plein: de eigenaar even aanmoedigen (sneller lopen en scheppen) */

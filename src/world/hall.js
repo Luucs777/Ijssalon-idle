@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { t as tr } from '../i18n.js';
 import { buildCoffeeBar } from './premium.js';
-import { PAL, toon } from './materials.js';
+import { PAL, toon, softBox } from './materials.js';
 import { M, rbox, buildParasol } from './builders.js';
 import { LAYOUT } from './layout.js';
 import { boardTexture as signTexture } from './sprites.js';
@@ -20,38 +20,38 @@ export function buildHall() {
   // vloer: houten planken
   const floorMat = toon(0xe7c193, { outline: false, unique: true });
   const plankMat = toon(0xcf9f6c, { outline: false, unique: true });
-  g.add(M(new THREE.BoxGeometry(w, 0.1, d), floorMat, cx, 0.03, cz, { cast: false }));
-  for (let x = h.x1 + 0.7; x < h.x2; x += 0.7) g.add(M(new THREE.BoxGeometry(0.03, 0.02, d - 0.1), plankMat, x, 0.09, cz, { cast: false }));
+  g.add(M(softBox(w, 0.1, d), floorMat, cx, 0.03, cz, { cast: false }));
+  for (let x = h.x1 + 0.7; x < h.x2; x += 0.7) g.add(M(softBox(0.03, 0.02, d - 0.1), plankMat, x, 0.09, cz, { cast: false }));
   // loper naar de bar
-  g.add(M(new THREE.BoxGeometry(1.4, 0.02, d - 2), toon(0xb56a55, { outline: false }), cx, 0.1, cz + 0.5, { cast: false }));
+  g.add(M(softBox(1.4, 0.02, d - 2), toon(0xb56a55, { outline: false }), cx, 0.1, cz + 0.5, { cast: false }));
   const wallMat = toon(0xbfe8dc, { unique: true });
   g.userData.paint = { wall: wallMat, floor: floorMat, plank: plankMat };
   const trim = toon(PAL.white);
   // achterwand met ramen
-  g.add(M(new THREE.BoxGeometry(w + 0.3, 3.4, 0.3), wallMat, cx, 1.7, h.z1));
-  g.add(M(new THREE.BoxGeometry(w + 0.3, 0.2, 0.36), trim, cx, 3.45, h.z1));
+  g.add(M(softBox(w + 0.3, 3.4, 0.3), wallMat, cx, 1.7, h.z1));
+  g.add(M(softBox(w + 0.3, 0.2, 0.36), trim, cx, 3.45, h.z1));
   for (const x of [h.x1 + 1.6, h.x2 - 1.6]) {
     g.add(M(rbox(1.6, 1.4, 0.1, 0.05), toon(0x9fd8f0), x, 2.0, h.z1 + 0.17));
-    g.add(M(new THREE.BoxGeometry(0.08, 1.4, 0.12), trim, x, 2.0, h.z1 + 0.2));
+    g.add(M(softBox(0.08, 1.4, 0.12), trim, x, 2.0, h.z1 + 0.2));
   }
   // menubord boven de bar
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.87), new THREE.MeshBasicMaterial({ map: signTexture('Desserts', '#2E3B33', '#F5EEE3'), transparent: true }));
   sign.position.set(h.bar.x, 2.75, h.z1 + 0.17);
   g.add(sign);
   // rechterwand
-  g.add(M(new THREE.BoxGeometry(0.3, 3.4, d), wallMat, h.x2, 1.7, cz));
+  g.add(M(softBox(0.3, 3.4, d), wallMat, h.x2, 1.7, cz));
   // links grenst de zaal aan je winkel (doorgang in de gedeelde muur, zie buildShop)
   // voorgevel: borstwering met plantenbakken, hoekpilaar en gevelband met bord
   const brick = toon(0x8f6a55);
-  g.add(M(new THREE.BoxGeometry(w + 0.3, 0.6, 0.3), brick, cx, 0.3, h.z2));
-  g.add(M(new THREE.BoxGeometry(w + 0.34, 0.08, 0.36), trim, cx, 0.64, h.z2));
+  g.add(M(softBox(w + 0.3, 0.6, 0.3), brick, cx, 0.3, h.z2));
+  g.add(M(softBox(w + 0.34, 0.08, 0.36), trim, cx, 0.64, h.z2));
   for (let x = h.x1 + 1.2; x < h.x2 - 0.6; x += 2.4) {
     g.add(M(rbox(0.9, 0.3, 0.4, 0.05), toon(PAL.wafelDark), x, 0.85, h.z2));
     g.add(M(new THREE.SphereGeometry(0.28, 10, 8), toon(PAL.leaf), x, 1.1, h.z2));
   }
-  g.add(M(new THREE.BoxGeometry(0.42, 3.9, 0.42), brick, h.x2, 1.95, h.z2));
-  for (let x = h.x1 + 0.1; x < h.x2; x += 1.4) g.add(M(new THREE.BoxGeometry(0.08, 0.55, 0.1), trim, x, 0.95, h.z2));
-  g.add(M(new THREE.BoxGeometry(w, 0.06, 0.1), trim, cx, 1.22, h.z2));
+  g.add(M(softBox(0.42, 3.9, 0.42), brick, h.x2, 1.95, h.z2));
+  for (let x = h.x1 + 0.1; x < h.x2; x += 1.4) g.add(M(softBox(0.08, 0.55, 0.1), trim, x, 0.95, h.z2));
+  g.add(M(softBox(w, 0.06, 0.1), trim, cx, 1.22, h.z2));
   // dessertbar
   const bar = new THREE.Group();
   bar.position.set(h.bar.x, 0, h.bar.z);
@@ -97,11 +97,11 @@ export function buildHall() {
   const piano = new THREE.Group();
   piano.position.set(h.x2 - 1.3, 0, h.z1 + 1.4);
   piano.add(M(rbox(1.4, 1.0, 0.6, 0.06), toon(0x2b2b33), 0, 0.6, 0));
-  piano.add(M(new THREE.BoxGeometry(1.3, 0.06, 0.25), toon(PAL.white), 0, 0.82, 0.38));
+  piano.add(M(softBox(1.3, 0.06, 0.25), toon(PAL.white), 0, 0.82, 0.38));
   piano.add(M(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 10), toon(0x8b2c3a), 0, 0.2, 0.75));
   grand.add(piano);
-  grand.add(M(new THREE.BoxGeometry(w + 0.34, 0.12, 0.34), gold, cx, 3.3, h.z1));
-  grand.add(M(new THREE.BoxGeometry(1.5, 0.025, d - 2), toon(0xb3263d, { outline: false }), cx, 0.12, cz + 0.5, { cast: false }));
+  grand.add(M(softBox(w + 0.34, 0.12, 0.34), gold, cx, 3.3, h.z1));
+  grand.add(M(softBox(1.5, 0.025, d - 2), toon(0xb3263d, { outline: false }), cx, 0.12, cz + 0.5, { cast: false }));
   grand.visible = false;
   g.add(grand);
   g.userData.grand = grand;
@@ -200,14 +200,14 @@ export function buildTuin(zones) {
     zones.forEach((z, i) => {
       const w = z.x2 - z.x1, d = z.z2 - z.z1, cx = (z.x1 + z.x2) / 2, cz = (z.z1 + z.z2) / 2;
       if (bought[i]) {
-        g.add(M(new THREE.BoxGeometry(w, 0.12, d), deck, cx, 0.06, cz, { cast: false }));
-        for (let x = z.x1 + 0.45; x < z.x2; x += 0.45) g.add(M(new THREE.BoxGeometry(0.025, 0.02, d - 0.05), plank, x, 0.125, cz, { cast: false }));
-        g.add(M(new THREE.BoxGeometry(w, 0.08, 0.06), fence, cx, 0.6, z.z2));
-        for (let x = z.x1; x <= z.x2 + 0.01; x += 0.7) g.add(M(new THREE.BoxGeometry(0.07, 0.7, 0.07), fence, x, 0.35, z.z2));
+        g.add(M(softBox(w, 0.12, d), deck, cx, 0.06, cz, { cast: false }));
+        for (let x = z.x1 + 0.45; x < z.x2; x += 0.45) g.add(M(softBox(0.025, 0.02, d - 0.05), plank, x, 0.125, cz, { cast: false }));
+        g.add(M(softBox(w, 0.08, 0.06), fence, cx, 0.6, z.z2));
+        for (let x = z.x1; x <= z.x2 + 0.01; x += 0.7) g.add(M(softBox(0.07, 0.7, 0.07), fence, x, 0.35, z.z2));
       } else if (showNext && i === bought.filter(Boolean).length) {
-        g.add(M(new THREE.BoxGeometry(w, 0.03, d), forSale, cx, 0.015, cz, { cast: false }));
-        for (const [x, zz] of [[z.x1, z.z1], [z.x2, z.z1], [z.x1, z.z2], [z.x2, z.z2]]) g.add(M(new THREE.BoxGeometry(0.1, 0.5, 0.1), plank, x, 0.25, zz));
-        const post = M(new THREE.BoxGeometry(0.08, 1.1, 0.08), plank, cx, 0.55, cz);
+        g.add(M(softBox(w, 0.03, d), forSale, cx, 0.015, cz, { cast: false }));
+        for (const [x, zz] of [[z.x1, z.z1], [z.x2, z.z1], [z.x1, z.z2], [z.x2, z.z2]]) g.add(M(softBox(0.1, 0.5, 0.1), plank, x, 0.25, zz));
+        const post = M(softBox(0.08, 1.1, 0.08), plank, cx, 0.55, cz);
         g.add(post);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.82), new THREE.MeshBasicMaterial({ map: signTexture(tr('sign.forSale'), '#7F9F8C', '#FFFFFF'), transparent: true }));
         sign.position.set(cx, 1.3, cz + 0.1);

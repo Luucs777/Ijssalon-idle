@@ -1,7 +1,7 @@
 // Tafelmodellen om uit te kiezen: standaard (terras of binnen), bistro, picknicktafel en lounge.
 // Elk model heeft twee zitplekken links en rechts (zelfde plekken als de simulatie gebruikt).
 import * as THREE from 'three';
-import { PAL, toon } from './materials.js';
+import { PAL, toon, softBox } from './materials.js';
 import { M, rbox, buildTerraceTable } from './builders.js';
 import { buildIndoorTable } from './hall.js';
 
@@ -42,10 +42,10 @@ export function buildTableModel(id, seats, inside = false) {
     const dark = toon(0x8a6a48);
     g.add(M(rbox(0.9, 0.07, 1.5, 0.03), wood, 0, 0.74, 0));
     for (const z of [-0.55, 0.55]) {
-      const a = M(new THREE.BoxGeometry(0.06, 0.8, 0.06), dark, 0, 0.38, z);
+      const a = M(softBox(0.06, 0.8, 0.06), dark, 0, 0.38, z);
       a.rotation.z = 0.5;
       g.add(a);
-      const b = M(new THREE.BoxGeometry(0.06, 0.8, 0.06), dark, 0, 0.38, z);
+      const b = M(softBox(0.06, 0.8, 0.06), dark, 0, 0.38, z);
       b.rotation.z = -0.5;
       g.add(b);
     }

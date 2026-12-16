@@ -1,7 +1,7 @@
 // Dure bouwwerken na het grand café: koffiebar in de binnenzaal en de luxe kade (5 stuks op het plein).
 // Laag aantal polygonen, gedeelde materialen; elk stuk wordt zichtbaar zodra het gebouwd is.
 import * as THREE from 'three';
-import { toon, PAL } from './materials.js';
+import { toon, PAL, softBox } from './materials.js';
 import { M, rbox } from './builders.js';
 import { CONFIG } from '../config.js';
 
@@ -12,7 +12,7 @@ function planters() {
   const g = new THREE.Group();
   for (const x of [-0.45, 0.45]) {
     g.add(M(rbox(0.8, 0.45, 0.45, 0.05), toon(0x3e5a4c), x, 0.23, 0));
-    g.add(M(new THREE.BoxGeometry(0.84, 0.04, 0.49), gold(), x, 0.46, 0));
+    g.add(M(softBox(0.84, 0.04, 0.49), gold(), x, 0.46, 0));
     const cols = [0xe9a6a0, 0xf3ece0, 0xb3a7c6, 0xf2c14e];
     for (let k = 0; k < 6; k++) g.add(M(new THREE.SphereGeometry(0.11, 7, 5), toon(k % 2 ? PAL.leaf : cols[k % 4]), x - 0.28 + (k % 3) * 0.28, 0.58 + (k > 2 ? 0.05 : 0), k > 2 ? 0.08 : -0.08));
   }
@@ -63,11 +63,11 @@ function deckchairs() {
   const g = new THREE.Group();
   [0xe9a6a0, 0x8fb5c9].forEach((c, i) => {
     const x = i ? 0.5 : -0.5;
-    g.add(M(new THREE.BoxGeometry(0.55, 0.05, 1.0), toon(0x9a7a58), x, 0.3, 0.1));
-    const seat = M(new THREE.BoxGeometry(0.5, 0.03, 0.9), toon(c), x, 0.36, 0.15);
+    g.add(M(softBox(0.55, 0.05, 1.0), toon(0x9a7a58), x, 0.3, 0.1));
+    const seat = M(softBox(0.5, 0.03, 0.9), toon(c), x, 0.36, 0.15);
     seat.rotation.x = -0.15;
     g.add(seat);
-    const back = M(new THREE.BoxGeometry(0.5, 0.75, 0.03), toon(c), x, 0.62, -0.38);
+    const back = M(softBox(0.5, 0.75, 0.03), toon(c), x, 0.62, -0.38);
     back.rotation.x = -0.45;
     g.add(back);
   });
@@ -75,7 +75,7 @@ function deckchairs() {
 }
 function surfboards() {
   const g = new THREE.Group();
-  g.add(M(new THREE.BoxGeometry(1.4, 0.08, 0.2), toon(0x9a7a58), 0, 0.9, -0.1));
+  g.add(M(softBox(1.4, 0.08, 0.2), toon(0x9a7a58), 0, 0.9, -0.1));
   [0xf2d27a, 0x8fb5c9, 0xe9a6a0].forEach((c, i) => {
     const b = M(new THREE.CapsuleGeometry(0.17, 1.5, 4, 8), toon(c), -0.45 + i * 0.45, 1.0, 0);
     b.scale.z = 0.25;
@@ -88,7 +88,7 @@ function windbreak() {
   const g = new THREE.Group();
   for (let i = 0; i < 4; i++) {
     g.add(M(new THREE.CylinderGeometry(0.03, 0.03, 1.2, 6), toon(0x9a7a58), -0.75 + i * 0.5, 0.6, 0));
-    if (i < 3) g.add(M(new THREE.BoxGeometry(0.5, 0.9, 0.02), toon(i % 2 ? 0xfaf6ee : 0x6d8fb0), -0.5 + i * 0.5, 0.65, 0));
+    if (i < 3) g.add(M(softBox(0.5, 0.9, 0.02), toon(i % 2 ? 0xfaf6ee : 0x6d8fb0), -0.5 + i * 0.5, 0.65, 0));
   }
   g.add(M(new THREE.SphereGeometry(0.22, 12, 8), toon(0xe9a6a0), 0.6, 0.22, 0.5));
   return g;
@@ -96,14 +96,14 @@ function windbreak() {
 function sandcastle() {
   const g = new THREE.Group();
   const sand = toon(0xe2c48c);
-  g.add(M(new THREE.BoxGeometry(1.2, 0.35, 1.0), sand, 0, 0.18, 0));
+  g.add(M(softBox(1.2, 0.35, 1.0), sand, 0, 0.18, 0));
   for (const [x, z] of [[-0.45, -0.35], [0.45, -0.35], [-0.45, 0.35], [0.45, 0.35]]) {
     g.add(M(new THREE.CylinderGeometry(0.18, 0.2, 0.6, 8), sand, x, 0.5, z));
     g.add(M(new THREE.ConeGeometry(0.2, 0.25, 8), sand, x, 0.92, z));
   }
   g.add(M(new THREE.CylinderGeometry(0.25, 0.28, 0.8, 10), sand, 0, 0.6, 0));
   g.add(M(new THREE.CylinderGeometry(0.01, 0.01, 0.5, 4), toon(0x7a5a40), 0, 1.25, 0));
-  g.add(M(new THREE.BoxGeometry(0.25, 0.14, 0.01), toon(0xe9a6a0), 0.12, 1.42, 0));
+  g.add(M(softBox(0.25, 0.14, 0.01), toon(0xe9a6a0), 0.12, 1.42, 0));
   return g;
 }
 const MAKERS_CANAL = { lux1: planters, lux2: lanterns, lux3: lounge, lux4: fountain, lux5: statue };
@@ -114,7 +114,7 @@ const makersFor = () => (CONFIG.loc?.theme === 'beach' ? MAKERS_BEACH : MAKERS_C
 export function buildCoffeeBar() {
   const g = new THREE.Group();
   g.add(M(rbox(1.8, 1.0, 0.6, 0.06), toon(0x5a3a2a), 0, 0.5, 0));
-  g.add(M(new THREE.BoxGeometry(1.9, 0.06, 0.7), toon(0xd9d2c5), 0, 1.03, 0));
+  g.add(M(softBox(1.9, 0.06, 0.7), toon(0xd9d2c5), 0, 1.03, 0));
   // espressomachine
   g.add(M(rbox(0.55, 0.42, 0.35, 0.05), toon(0xc9cdd2), -0.4, 1.27, -0.05));
   g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), dark(), -0.5, 1.1, 0.16));
@@ -122,8 +122,8 @@ export function buildCoffeeBar() {
   // kopjes
   for (let k = 0; k < 3; k++) g.add(M(new THREE.CylinderGeometry(0.06, 0.045, 0.08, 8), toon(PAL.white), 0.25 + k * 0.18, 1.1, 0.1));
   // krijtbord
-  g.add(M(new THREE.BoxGeometry(1.2, 0.7, 0.05), toon(0x2b2b2b), 0, 2.1, -0.32));
-  g.add(M(new THREE.BoxGeometry(1.3, 0.06, 0.07), toon(0x7a4a36), 0, 2.46, -0.32));
+  g.add(M(softBox(1.2, 0.7, 0.05), toon(0x2b2b2b), 0, 2.1, -0.32));
+  g.add(M(softBox(1.3, 0.06, 0.07), toon(0x7a4a36), 0, 2.46, -0.32));
   g.userData.steamAt = new THREE.Vector3(-0.4, 1.6, 0.1);
   return g;
 }

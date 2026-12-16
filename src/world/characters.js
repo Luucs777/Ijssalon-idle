@@ -1,5 +1,16 @@
 // Poppetjes in code: klanten, medewerkers en de eigenaar. Simpele lopen-, schep- en zit-animaties.
 import * as THREE from 'three';
+
+// gedeelde gezichtsonderdelen (één keer aanmaken, door iedereen gebruikt)
+const FACE = {
+  eyeGeo: new THREE.SphereGeometry(0.021, 10, 8),
+  glintGeo: new THREE.SphereGeometry(0.0075, 6, 4),
+  blushGeo: new THREE.SphereGeometry(0.024, 8, 6),
+  smileGeo: new THREE.TorusGeometry(0.02, 0.0045, 4, 10, Math.PI),
+  eye: new THREE.MeshBasicMaterial({ color: 0x2b2026 }),
+  glint: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+  blush: new THREE.MeshBasicMaterial({ color: 0xff9a9a, transparent: true, opacity: 0.4, depthWrite: false }),
+};
 import { PAL, toon, texturedToon } from './materials.js';
 
 /* ---- stofpatronen (canvas): strepen, bloemen, ruit, stippen ---- */
@@ -104,14 +115,17 @@ export class Person {
     const leg = (side) => {
       const hip = new THREE.Group();
       hip.position.set(side * 0.1, HIP, 0);
-      const thigh = capsule(0.088, 0.24, o.bottom);
+      const thigh = capsule(0.097, 0.24, o.bottom, 10);
       thigh.position.y = -0.2;
       hip.add(thigh);
       const knee = new THREE.Group();
       knee.position.y = -0.4;
       hip.add(knee);
-      const shin = capsule(0.076, 0.24, o.skirt || o.shorts ? o.skin : o.bottom);
-      shin.position.y = -0.17;
+      const shin = capsule(0.084, 0.24, o.skirt || o.shorts ? o.skin : o.bottom, 10);
+      shin.position.y = -0.16;
+      // knie-bol in dezelfde kleur: geen naad meer tussen dij en scheen
+      const kneeBall = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), shin.material);
+      knee.add(kneeBall);
       knee.add(shin);
       const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.11, 3, 8), toon(o.shoes));
       shoe.rotation.x = Math.PI / 2;
@@ -162,23 +176,36 @@ export class Person {
     neck.position.y = 0.58;
     torso.add(neck);
     const head = (this.head = new THREE.Group());
-    head.position.y = 0.76;
-    head.scale.setScalar(1.12);
+    head.position.y = 0.8;
+    head.scale.setScalar(1.26);
     torso.add(head);
-    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), toon(o.skin));
-    skull.scale.set(0.95, 1.05, 0.98);
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 16), toon(o.skin));
+    skull.scale.set(1.0, 1.0, 0.97);
     skull.castShadow = true;
     head.add(skull);
-    const eyeMat = toon(0x2a2422);
+    // grote, glanzende ogen met lichtpuntje + blosjes: zachter en sympathieker
+    const eyeMat = FACE.eye;
     for (const sx of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 6), eyeMat);
-      eye.position.set(sx * 0.052, 0.01, 0.138);
-      eye.scale.set(1, 1.35, 0.6);
+      const eye = new THREE.Mesh(FACE.eyeGeo, eyeMat);
+      eye.position.set(sx * 0.056, 0.006, 0.136);
+      eye.scale.set(1, 1.3, 0.55);
       head.add(eye);
+      const glint = new THREE.Mesh(FACE.glintGeo, FACE.glint);
+      glint.position.set(sx * 0.056 + 0.008, 0.02, 0.148);
+      head.add(glint);
+      const blush = new THREE.Mesh(FACE.blushGeo, FACE.blush);
+      blush.position.set(sx * 0.088, -0.036, 0.118);
+      blush.rotation.y = sx * 0.6;
+      blush.scale.set(1.3, 0.75, 0.3);
+      head.add(blush);
     }
-    // neusje (heel klein, voor profiel)
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), toon(o.skin));
-    nose.position.set(0, -0.025, 0.148);
+    // klein lachje
+    const smile = new THREE.Mesh(FACE.smileGeo, eyeMat);
+    smile.position.set(0, -0.05, 0.139);
+    smile.rotation.z = Math.PI;
+    head.add(smile);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), toon(o.skin));
+    nose.position.set(0, -0.02, 0.148);
     head.add(nose);
     this.hairObj = makeHair(o.hairStyle, o.hair);
     head.add(this.hairObj);
@@ -187,17 +214,24 @@ export class Person {
       const sh = new THREE.Group();
       sh.position.set(side * FIG[2], 0.48, 0);
       torso.add(sh);
-      const upper = capsule(0.068, 0.18, o.sleeve ?? o.top);
+      const upper = capsule(0.076, 0.18, o.sleeve ?? o.top, 10);
+      // ronde schouder
+      const shBall = new THREE.Mesh(new THREE.SphereGeometry(0.088, 10, 8), upper.material);
+      shBall.scale.set(1, 0.9, 1);
+      sh.add(shBall);
       upper.position.y = -0.14;
       sh.add(upper);
       const elbow = new THREE.Group();
       elbow.position.y = -0.29;
       sh.add(elbow);
-      const fore = capsule(0.06, 0.16, o.sleeveLong ? o.sleeve ?? o.top : o.skin);
-      fore.position.y = -0.12;
+      const fore = capsule(0.068, 0.16, o.sleeveLong ? o.sleeve ?? o.top : o.skin, 10);
+      fore.position.y = -0.11;
+      const elbBall = new THREE.Mesh(new THREE.SphereGeometry(0.072, 8, 6), fore.material);
+      elbow.add(elbBall);
       elbow.add(fore);
-      const handM = new THREE.Mesh(new THREE.SphereGeometry(0.064, 10, 8), toon(o.skin));
-      handM.position.y = -0.26;
+      const handM = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), toon(o.skin));
+      handM.position.y = -0.25;
+      handM.scale.set(1, 1.1, 0.85);
       elbow.add(handM);
       return { sh, elbow };
     };

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { bus } from '../bus.js';
-import { toon, PAL } from './materials.js';
+import { toon, PAL, softBox } from './materials.js';
 import { M, rbox } from './builders.js';
 import { terraceLvl } from '../game/terrace.js';
 
@@ -13,7 +13,7 @@ export function createTerraceView({ scene, state, fx }) {
   const wood = toon(0x8a6448);
   const dark = toon(0x3a3330);
   const groups = {};
-  const glass = new THREE.MeshToonMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.22, depthWrite: false });
+  const glass = new THREE.MeshLambertMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.22, depthWrite: false });
   glass.userData.outlineParameters = { visible: false };
   const bulbOn = toon(0xfff2c4, { params: { emissive: 0xffc26b, emissiveIntensity: 0.6 } });
 
@@ -22,11 +22,11 @@ export function createTerraceView({ scene, state, fx }) {
     const H = 2.75;
     const posts = [];
     for (const x of [T.x1 + 0.2, -2.1, 2.1, T.x2 - 0.2]) posts.push([x, T.z2 - 0.15]);
-    for (const [x, z] of posts) g.add(M(new THREE.BoxGeometry(0.14, H, 0.14), wood, x, H / 2, z));
+    for (const [x, z] of posts) g.add(M(softBox(0.14, H, 0.14), wood, x, H / 2, z));
     // balken naar de gevel
-    for (const [x] of posts) g.add(M(new THREE.BoxGeometry(0.1, 0.14, T.z2 - T.z1), wood, x, H + 0.05, (T.z1 + T.z2) / 2));
-    g.add(M(new THREE.BoxGeometry(T.x2 - T.x1, 0.16, 0.14), wood, 0, H + 0.05, T.z2 - 0.15));
-    for (let z = T.z1 + 0.6; z < T.z2 - 0.3; z += 0.9) g.add(M(new THREE.BoxGeometry(T.x2 - T.x1, 0.06, 0.06), wood, 0, H + 0.14, z));
+    for (const [x] of posts) g.add(M(softBox(0.1, 0.14, T.z2 - T.z1), wood, x, H + 0.05, (T.z1 + T.z2) / 2));
+    g.add(M(softBox(T.x2 - T.x1, 0.16, 0.14), wood, 0, H + 0.05, T.z2 - 0.15));
+    for (let z = T.z1 + 0.6; z < T.z2 - 0.3; z += 0.9) g.add(M(softBox(T.x2 - T.x1, 0.06, 0.06), wood, 0, H + 0.14, z));
     const roof = new THREE.Mesh(new THREE.PlaneGeometry(T.x2 - T.x1, T.z2 - T.z1), glass);
     roof.rotation.x = -Math.PI / 2;
     roof.position.set(0, H + 0.2, (T.z1 + T.z2) / 2);

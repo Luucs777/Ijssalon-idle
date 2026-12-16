@@ -1,7 +1,7 @@
 // Wanddecoratie in 3D (eigen ontwerp, simpele vormen) + tikvlakken voor de inrichtmodus.
 import * as THREE from 'three';
 import { bus } from '../bus.js';
-import { toon, PAL, texturedToon } from './materials.js';
+import { toon, PAL, texturedToon, softBox } from './materials.js';
 import { M, rbox } from './builders.js';
 import { WALL_ITEMS, wallPose } from '../game/wall.js';
 
@@ -57,8 +57,8 @@ export function buildWall3D(id) {
     case 'klok': {
       g.add(M(new THREE.CylinderGeometry(0.27, 0.27, 0.06, 24), toon(0xf5eee3), 0, 0, 0.03).rotateX(Math.PI / 2));
       g.add(M(new THREE.TorusGeometry(0.27, 0.03, 8, 24), choc, 0, 0, 0.05));
-      const h1 = M(new THREE.BoxGeometry(0.03, 0.15, 0.01), choc, 0, 0.06, 0.07);
-      const h2 = M(new THREE.BoxGeometry(0.02, 0.22, 0.01), choc, 0.06, 0.04, 0.075);
+      const h1 = M(softBox(0.03, 0.15, 0.01), choc, 0, 0.06, 0.07);
+      const h2 = M(softBox(0.02, 0.22, 0.01), choc, 0.06, 0.04, 0.075);
       h2.rotation.z = -0.9;
       g.add(h1, h2);
       g.userData.hands = [h1, h2];
@@ -72,7 +72,7 @@ export function buildWall3D(id) {
       cone.rotation.z = Math.PI;
       g.add(cone);
       g.add(M(new THREE.TorusGeometry(0.12, 0.022, 6, 16), pink, -0.32, 0.12, 0.05));
-      for (let k = 0; k < 3; k++) g.add(M(new THREE.BoxGeometry(0.06, 0.24, 0.02), pink, 0.0 + k * 0.17, 0.0, 0.05));
+      for (let k = 0; k < 3; k++) g.add(M(softBox(0.06, 0.24, 0.02), pink, 0.0 + k * 0.17, 0.0, 0.05));
       lightMats.push(cone.material);
       break;
     }
@@ -85,7 +85,7 @@ export function buildWall3D(id) {
     case 'hangplant': {
       g.add(M(new THREE.CylinderGeometry(0.15, 0.11, 0.2, 10), toon(0xc4705a), 0, 0, 0.2));
       for (let k = 0; k < 7; k++) g.add(M(new THREE.SphereGeometry(0.09, 6, 5), toon(k % 2 ? 0x6f9f6a : 0x86b77a), Math.sin(k) * 0.14, -0.08 - k * 0.07, 0.2 + Math.cos(k) * 0.08));
-      g.add(M(new THREE.BoxGeometry(0.25, 0.03, 0.2), choc, 0, 0.18, 0.1));
+      g.add(M(softBox(0.25, 0.03, 0.2), choc, 0, 0.18, 0.1));
       break;
     }
     case 'wandlamp': {

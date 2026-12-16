@@ -1,7 +1,7 @@
 // Tweede zaak "Aan de kust": strand en zee aan de overkant van de boulevard, duinen met helmgras,
 // een vuurtoren, strandhuisjes als buren en een houten vlonder voor de zaak. Eigen ontwerp, laag aantal polygonen.
 import * as THREE from 'three';
-import { toon } from './materials.js';
+import { toon, softBox } from './materials.js';
 import { M, rbox } from './builders.js';
 import { LAYOUT, SHOP as SHOPDEF } from './layout.js';
 import { t as tr } from '../i18n.js';
@@ -21,9 +21,9 @@ export function beachHut(w, h, color, { d = 4, door = true } = {}) {
   const g = new THREE.Group();
   const wall = toon(color);
   const trim = toon(0xfaf6ee);
-  g.add(M(new THREE.BoxGeometry(w, h, d), wall, 0, h / 2, 0));
+  g.add(M(softBox(w, h, d), wall, 0, h / 2, 0));
   // latten
-  for (let y = 0.35; y < h; y += 0.35) g.add(M(new THREE.BoxGeometry(w + 0.04, 0.04, d + 0.04), toon(new THREE.Color(color).multiplyScalar(0.88).getHex(), { outline: false }), 0, y, 0, { cast: false }));
+  for (let y = 0.35; y < h; y += 0.35) g.add(M(softBox(w + 0.04, 0.04, d + 0.04), toon(new THREE.Color(color).multiplyScalar(0.88).getHex(), { outline: false }), 0, y, 0, { cast: false }));
   // dak
   const roofH = Math.min(1.6, w * 0.38);
   const shape = new THREE.Shape([new THREE.Vector2(-w / 2 - 0.25, 0), new THREE.Vector2(w / 2 + 0.25, 0), new THREE.Vector2(0, roofH)]);
@@ -31,11 +31,11 @@ export function beachHut(w, h, color, { d = 4, door = true } = {}) {
   roof.position.set(0, h, -d / 2 - 0.2);
   roof.castShadow = true;
   g.add(roof);
-  g.add(M(new THREE.BoxGeometry(w + 0.1, 0.12, 0.12), trim, 0, h, d / 2 + 0.06));
+  g.add(M(softBox(w + 0.1, 0.12, 0.12), trim, 0, h, d / 2 + 0.06));
   if (door) {
     g.add(M(rbox(0.8, 1.7, 0.08, 0.04), toon(0xfaf6ee), -w * 0.18, 0.85, d / 2 + 0.04));
     g.add(M(rbox(0.9, 0.7, 0.08, 0.04), toon(0xdff4ff), w * 0.22, 1.5, d / 2 + 0.04));
-    g.add(M(new THREE.BoxGeometry(1.0, 0.08, 0.14), trim, w * 0.22, 1.12, d / 2 + 0.08));
+    g.add(M(softBox(1.0, 0.08, 0.14), trim, w * 0.22, 1.12, d / 2 + 0.08));
   }
   return g;
 }
@@ -133,7 +133,7 @@ export function buildCoast({ hallX2 = LAYOUT.hall?.x2 ?? 18.6 } = {}) {
   }
   // reddingsboei aan een paaltje en een rek met surfplanken naast de deur
   const post = new THREE.Group();
-  post.add(M(new THREE.BoxGeometry(0.12, 1.6, 0.12), toon(0xfaf6ee), 0, 0.8, 0));
+  post.add(M(softBox(0.12, 1.6, 0.12), toon(0xfaf6ee), 0, 0.8, 0));
   const ring = M(new THREE.TorusGeometry(0.32, 0.1, 8, 16), toon(0xe0543e), 0, 1.25, 0.1);
   post.add(ring);
   for (let k = 0; k < 4; k++) {

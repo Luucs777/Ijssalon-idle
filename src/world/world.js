@@ -79,9 +79,13 @@ export function createWorld(canvas, state, { audio, hud }) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.5, 250);
 
   // licht
-  const hemi = new THREE.HemisphereLight(0xeaf3ff, 0xf6d2a8, 1.45);
+  // zachte klei-look: veel warm omgevingslicht (geen zwarte schaduwkanten), een warme zon en een strijklicht van achteren
+  const hemi = new THREE.HemisphereLight(0xf4f8ff, 0xffd9b0, 2.05);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(0xffe6c2, 2.25);
+  const rim = new THREE.DirectionalLight(0xffe8f0, 0.75);
+  rim.position.set(-8, 10, -14);
+  scene.add(rim);
+  const sun = new THREE.DirectionalLight(0xfff0d6, 1.9);
   sun.position.set(6, 15, 8);
   sun.castShadow = true;
   const sc = sun.shadow.camera;
@@ -217,7 +221,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   // gouden sterretjes boven het bord: één per rang (prestige zichtbaar in je zaak)
   {
     const r = rankOf(state.G).index;
-    const gold = new THREE.MeshToonMaterial({ color: 0xe0b862, gradientMap: null });
+    const gold = new THREE.MeshLambertMaterial({ color: 0xe0b862 });
     for (let i = 0; i < Math.min(6, r); i++) {
       const st = new THREE.Mesh(starGeo(), gold);
       st.position.set(shop.signTop.x + (i - (Math.min(6, r) - 1) / 2) * 0.55, shop.signTop.y + 0.25, shop.signTop.z + 0.1);

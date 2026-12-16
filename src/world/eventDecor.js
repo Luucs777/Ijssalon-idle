@@ -1,6 +1,6 @@
 // Versiering voor het wekelijkse event: vlaggenlijnen boven de kade en een marktkraampje.
 import * as THREE from 'three';
-import { toon } from './materials.js';
+import { toon, softBox } from './materials.js';
 
 export function createEventDecor(scene) {
   const g = new THREE.Group();
@@ -48,16 +48,16 @@ export function createEventDecor(scene) {
   // marktkraampje
   const stall = new THREE.Group();
   const wood = toon(0xa77c55);
-  const table = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.9, 0.8), wood);
+  const table = new THREE.Mesh(softBox(1.8, 0.9, 0.8), wood);
   table.position.y = 0.45;
   stall.add(table);
   for (const [x, z] of [[-0.85, -0.35], [0.85, -0.35], [-0.85, 0.35], [0.85, 0.35]]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 2.1, 0.07), wood);
+    const leg = new THREE.Mesh(softBox(0.07, 2.1, 0.07), wood);
     leg.position.set(x, 1.05, z);
     stall.add(leg);
   }
   const roofMat = toon(0xffffff);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.12, 1.1), roofMat);
+  const roof = new THREE.Mesh(softBox(2.0, 0.12, 1.1), roofMat);
   roof.position.set(0, 2.15, 0);
   roof.rotation.x = -0.18;
   stall.add(roof);

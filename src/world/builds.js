@@ -5,6 +5,7 @@ import { CONFIG } from '../config.js';
 import * as eco from '../game/economy.js';
 import { money } from '../i18n.js';
 import { pillTexture, spriteFrom } from './sprites.js';
+import { softBox } from './materials.js';
 import { hitbox } from './builders.js';
 
 const ghostMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.38, depthWrite: false });
@@ -33,7 +34,7 @@ export function createBuilds({ scene, overlay, state, fx, audio, ghosts = {} }) 
       const n = Math.max(1, Math.floor(len / (dash + gap)));
       const step = len / n;
       for (let i = 0; i < n; i++) {
-        const m = new THREE.Mesh(new THREE.BoxGeometry(horizontal ? dash : thick, 0.02, horizontal ? thick : dash), dashMat);
+        const m = new THREE.Mesh(softBox(horizontal ? dash : thick, 0.02, horizontal ? thick : dash), dashMat);
         const t = -len / 2 + step * (i + 0.5);
         if (horizontal) m.position.set(t, 0, offset);
         else m.position.set(offset, 0, t);

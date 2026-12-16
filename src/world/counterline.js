@@ -32,7 +32,7 @@ export function createCounterLine({ scene, state, counters, vitrines }) {
     },
     (g, x) => {
       // fooienpot
-      const gm = new THREE.MeshToonMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.5 });
+      const gm = new THREE.MeshLambertMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.5 });
       gm.userData.outlineParameters = { visible: false };
       g.add(M(new THREE.CylinderGeometry(0.1, 0.1, 0.22, 14), gm, x, 1.21, 0.12));
       g.add(M(new THREE.CylinderGeometry(0.08, 0.08, 0.06, 12), toon(0xe0b862), x, 1.14, 0.12));

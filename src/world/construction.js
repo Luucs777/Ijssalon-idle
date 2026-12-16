@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { bus } from '../bus.js';
 import * as eco from '../game/economy.js';
-import { toon } from './materials.js';
+import { toon, softBox } from './materials.js';
 import { M, hitbox } from './builders.js';
 import { pillTexture, spriteFrom } from './sprites.js';
 import { CONFIG } from '../config.js';
@@ -65,10 +65,10 @@ export function createConstruction({ scene, overlay, state, fx, audio }) {
       const w = M(new THREE.TorusGeometry(0.26, 0.04, 6, 14), tyre, dx, 0.28, 0);
       g.add(w);
     }
-    g.add(M(new THREE.BoxGeometry(0.75, 0.45, 0.6), toon(0x2f6f8f), 0.55, 0.62, 0)); // bak
-    g.add(M(new THREE.BoxGeometry(0.4, 0.3, 0.4), toon(0xc49a6c), 0.5, 0.98, 0)); // doos
-    g.add(M(new THREE.BoxGeometry(0.7, 0.05, 0.05), toon(0x3a3330), -0.2, 0.62, 0));
-    g.add(M(new THREE.BoxGeometry(0.05, 0.5, 0.05), toon(0x3a3330), -0.45, 0.65, 0));
+    g.add(M(softBox(0.75, 0.45, 0.6), toon(0x2f6f8f), 0.55, 0.62, 0)); // bak
+    g.add(M(softBox(0.4, 0.3, 0.4), toon(0xc49a6c), 0.5, 0.98, 0)); // doos
+    g.add(M(softBox(0.7, 0.05, 0.05), toon(0x3a3330), -0.2, 0.62, 0));
+    g.add(M(softBox(0.05, 0.5, 0.05), toon(0x3a3330), -0.45, 0.65, 0));
     const rider = makeWorker(2, 0x2f6f8f);
     rider.addHat?.('cap', 0x2f6f8f);
     rider.root.position.set(-0.45, 0.15, 0);
@@ -95,12 +95,12 @@ export function createConstruction({ scene, overlay, state, fx, audio }) {
     ])
       g.add(M(new THREE.CylinderGeometry(0.05, 0.05, 2.2, 6), metal, x, 1.1, z));
     for (const y of [0.9, 1.8]) {
-      g.add(M(new THREE.BoxGeometry(w + 0.2, 0.06, 0.3), wood, 0, y, -d / 2));
-      g.add(M(new THREE.BoxGeometry(w + 0.2, 0.06, 0.3), wood, 0, y, d / 2));
+      g.add(M(softBox(w + 0.2, 0.06, 0.3), wood, 0, y, -d / 2));
+      g.add(M(softBox(w + 0.2, 0.06, 0.3), wood, 0, y, d / 2));
     }
     // hekje met strepen
-    for (let i = 0; i < Math.round(w / 0.5); i++) g.add(M(new THREE.BoxGeometry(0.4, 0.14, 0.04), i % 2 ? stripe : white, -w / 2 + 0.25 + i * 0.5, 0.5, d / 2 + 0.2));
-    g.add(M(new THREE.BoxGeometry(w, 0.04, 0.04), metal, 0, 0.42, d / 2 + 0.2));
+    for (let i = 0; i < Math.round(w / 0.5); i++) g.add(M(softBox(0.4, 0.14, 0.04), i % 2 ? stripe : white, -w / 2 + 0.25 + i * 0.5, 0.5, d / 2 + 0.2));
+    g.add(M(softBox(w, 0.04, 0.04), metal, 0, 0.42, d / 2 + 0.2));
     // pylonen
     for (const x of [-w / 2 - 0.3, w / 2 + 0.3]) {
       g.add(M(new THREE.ConeGeometry(0.14, 0.4, 10), toon(0xcf7a62), x, 0.2, d / 2 + 0.3));
@@ -108,8 +108,8 @@ export function createConstruction({ scene, overlay, state, fx, audio }) {
     }
     // kraantje bij grote verbouwingen
     if (big) {
-      g.add(M(new THREE.BoxGeometry(0.18, 4, 0.18), stripe, w / 2 + 0.6, 2, -d / 2));
-      g.add(M(new THREE.BoxGeometry(2.6, 0.14, 0.14), stripe, w / 2 - 0.5, 4, -d / 2));
+      g.add(M(softBox(0.18, 4, 0.18), stripe, w / 2 + 0.6, 2, -d / 2));
+      g.add(M(softBox(2.6, 0.14, 0.14), stripe, w / 2 - 0.5, 4, -d / 2));
       const hook = M(new THREE.CylinderGeometry(0.01, 0.01, 1.4, 4), metal, w / 2 - 1.4, 3.3, -d / 2);
       g.add(hook);
       g.userData.hook = hook;

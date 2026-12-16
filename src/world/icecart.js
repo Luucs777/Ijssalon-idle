@@ -4,7 +4,7 @@
 //  2 = bakfiets deluxe: stapel bolletjes met hagelslag op het hoorntje, extra lampjes
 //  3 = ijsbootje op de gracht (na het grand café)
 import * as THREE from 'three';
-import { toon, PAL } from './materials.js';
+import { toon, PAL, softBox } from './materials.js';
 import { M, rbox } from './builders.js';
 import { boardTexture } from './sprites.js';
 
@@ -15,7 +15,7 @@ function wheel(r, color) {
   g.add(M(new THREE.TorusGeometry(r, r * 0.12, 6, 18), toon(0x2f2a26)));
   g.add(M(new THREE.CylinderGeometry(r * 0.15, r * 0.15, 0.08, 8).rotateX(Math.PI / 2), toon(color)));
   for (let k = 0; k < 6; k++) {
-    const sp = M(new THREE.BoxGeometry(0.025, r * 1.9, 0.02), toon(SPOKES[k % SPOKES.length]));
+    const sp = M(softBox(0.025, r * 1.9, 0.02), toon(SPOKES[k % SPOKES.length]));
     sp.rotation.z = (k * Math.PI) / 6;
     g.add(sp);
   }
@@ -39,7 +39,7 @@ function parasol(color, r = 0.75) {
 function vitrine(color, scoops) {
   const g = new THREE.Group();
   g.add(M(rbox(0.9, 0.35, 0.6, 0.05), toon(color), 0, 0.17, 0));
-  const glass = M(new THREE.BoxGeometry(0.86, 0.32, 0.56), new THREE.MeshToonMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.45 }), 0, 0.5, 0);
+  const glass = M(softBox(0.86, 0.32, 0.56), new THREE.MeshLambertMaterial({ color: 0xdff4ff, transparent: true, opacity: 0.45 }), 0, 0.5, 0);
   g.add(glass);
   const cols = [0xe9a6a0, 0xf3ece0, 0xa7bf9c, 0x7a4a36, 0xf2c14e];
   for (let k = 0; k < scoops; k++) g.add(M(new THREE.SphereGeometry(0.1, 8, 6), toon(cols[k % cols.length]), -0.3 + (k % 4) * 0.2, 0.42, k < 4 ? -0.08 : 0.12));
@@ -152,12 +152,12 @@ export function buildIceCart(tier, { color = PAL.aardbei, name = 'Zoet' } = {}) 
   back.position.set(-1.05, 0.36, 0);
   g.add(back);
   wheels.push(back);
-  const bar = M(new THREE.BoxGeometry(1.2, 0.06, 0.06), frame, -0.45, 0.62, 0);
+  const bar = M(softBox(1.2, 0.06, 0.06), frame, -0.45, 0.62, 0);
   bar.rotation.z = -0.25;
   g.add(bar);
-  g.add(M(new THREE.BoxGeometry(0.06, 0.7, 0.06), frame, -0.75, 0.85, 0));
+  g.add(M(softBox(0.06, 0.7, 0.06), frame, -0.75, 0.85, 0));
   g.add(M(rbox(0.28, 0.06, 0.16, 0.03), toon(0x2f2a26), -0.75, 1.22, 0)); // zadel
-  g.add(M(new THREE.BoxGeometry(0.06, 0.06, 0.6), frame, -0.15, 1.25, 0)); // stuur
+  g.add(M(softBox(0.06, 0.06, 0.6), frame, -0.15, 1.25, 0)); // stuur
   g.add(M(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 10), toon(0xe9c46a), -0.15, 1.3, 0.25)); // belletje
   const p = parasol(color, 0.85);
   p.position.set(0.55, 1.05, 0);

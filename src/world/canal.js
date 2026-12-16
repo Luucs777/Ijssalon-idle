@@ -24,7 +24,7 @@ export function buildCanal({ zQuay = 16.6, zWater1 = 17.3, zWater2 = 23.5 } = {}
   g.add(quay);
   g.add(M(new THREE.BoxGeometry(90, 0.22, 0.35), toon(0x7d6f63, { outline: false }), 0, 0.11, zWater1, { cast: false }));
   // water
-  const waterMat = new THREE.MeshToonMaterial({ color: 0x5f8f96 });
+  const waterMat = new THREE.MeshLambertMaterial({ color: 0x5f8f96 });
   const water = M(new THREE.PlaneGeometry(90, zWater2 - zWater1), waterMat, 0, 0.025, (zWater1 + zWater2) / 2, { cast: false });
   water.rotation.x = -Math.PI / 2;
   water.receiveShadow = true;
@@ -245,20 +245,20 @@ export function brickTexture() {
 export function buildStreetGround() {
   const g = new THREE.Group();
   // ondergrond van de hele buurt: grijze straatstenen
-  const base = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), new THREE.MeshToonMaterial({ color: 0xa89e92 }));
+  const base = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), new THREE.MeshLambertMaterial({ color: 0xa89e92 }));
   base.rotation.x = -Math.PI / 2;
   base.position.set(0, -0.02, 0);
   base.receiveShadow = true;
   g.add(base);
   const tex = brickTexture();
   tex.repeat.set(80 / 3, 9.6 / 3);
-  const bricks = new THREE.Mesh(new THREE.PlaneGeometry(80, 9.6), new THREE.MeshToonMaterial({ map: tex }));
+  const bricks = new THREE.Mesh(new THREE.PlaneGeometry(80, 9.6), new THREE.MeshLambertMaterial({ map: tex }));
   bricks.rotation.x = -Math.PI / 2;
   bricks.position.set(0, 0.009, 2.0 + 4.8);
   bricks.receiveShadow = true;
   g.add(bricks);
   // stoeptegels langs de gevellijn (buiten jouw terras)
-  const tile = new THREE.MeshToonMaterial({ color: 0xc9c2b8 });
+  const tile = new THREE.MeshLambertMaterial({ color: 0xc9c2b8 });
   for (const [x1, x2] of [[-40, -6.6], [17.8, 40]]) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(x2 - x1, 1.4), tile);
     m.rotation.x = -Math.PI / 2;

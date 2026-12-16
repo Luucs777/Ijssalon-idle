@@ -1,7 +1,7 @@
 // Meer leven op straat: bloembakken onder de ramen, potten bij de deur, lantaarnpalen, een fietsenrek,
 // vlinders bij de bloemen en af en toe een vlucht vogels over de gracht. Laag aantal polygonen, gedeelde materialen.
 import * as THREE from 'three';
-import { toon } from './materials.js';
+import { toon, softBox } from './materials.js';
 import { M, rbox } from './builders.js';
 import { lampGlow } from './glow.js';
 import { SHOP } from './layout.js';
@@ -12,7 +12,7 @@ const FLOWERS = [0xe9a6a0, 0xf2d27a, 0xb3a7c6, 0xfaf6ee, 0xf28c8c];
 function flowerBox(w) {
   const g = new THREE.Group();
   g.add(M(rbox(w, 0.42, 0.42, 0.04), toon(0x6e8a5f), 0, 0.21, 0));
-  g.add(M(new THREE.BoxGeometry(w + 0.04, 0.05, 0.46), toon(0x4f6a44), 0, 0.43, 0));
+  g.add(M(softBox(w + 0.04, 0.05, 0.46), toon(0x4f6a44), 0, 0.43, 0));
   const n = Math.round(w * 6);
   for (let i = 0; i < n; i++) {
     const x = -w / 2 + 0.12 + (i / Math.max(1, n - 1)) * (w - 0.24);
@@ -41,8 +41,8 @@ function lampPost() {
   const iron = toon(0x2f3640);
   g.add(M(new THREE.CylinderGeometry(0.12, 0.16, 0.3, 8), iron, 0, 0.15, 0));
   g.add(M(new THREE.CylinderGeometry(0.05, 0.06, 2.8, 8), iron, 0, 1.6, 0));
-  g.add(M(new THREE.BoxGeometry(0.36, 0.06, 0.36), iron, 0, 3.0, 0));
-  g.add(M(new THREE.BoxGeometry(0.28, 0.4, 0.28), lampGlow, 0, 3.24, 0, { cast: false }));
+  g.add(M(softBox(0.36, 0.06, 0.36), iron, 0, 3.0, 0));
+  g.add(M(softBox(0.28, 0.4, 0.28), lampGlow, 0, 3.24, 0, { cast: false }));
   g.add(M(new THREE.ConeGeometry(0.26, 0.24, 4), iron, 0, 3.56, 0));
   // bloemenmand aan de paal
   g.add(M(new THREE.SphereGeometry(0.22, 10, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon(0x6b4a36), 0, 2.2, 0)).rotation.x = Math.PI;
@@ -60,12 +60,12 @@ function bike(color) {
     g.add(w);
   }
   const fr = toon(color);
-  const a = M(new THREE.BoxGeometry(0.9, 0.04, 0.04), fr, 0, 0.55, 0);
+  const a = M(softBox(0.9, 0.04, 0.04), fr, 0, 0.55, 0);
   a.rotation.z = 0.08;
   g.add(a);
-  g.add(M(new THREE.BoxGeometry(0.04, 0.5, 0.04), fr, -0.15, 0.5, 0));
+  g.add(M(softBox(0.04, 0.5, 0.04), fr, -0.15, 0.5, 0));
   g.add(M(rbox(0.2, 0.05, 0.1, 0.02), dark, -0.17, 0.78, 0));
-  g.add(M(new THREE.BoxGeometry(0.04, 0.04, 0.42), dark, 0.42, 0.86, 0));
+  g.add(M(softBox(0.04, 0.04, 0.42), dark, 0.42, 0.86, 0));
   g.add(M(rbox(0.3, 0.18, 0.26, 0.03), toon(0x9a7a58), 0.52, 0.66, 0)); // mandje
   return g;
 }
@@ -145,7 +145,7 @@ export function createStreetLife({ scene, theme }) {
     }
     // fietsenrek met drie fietsen voor de buren links
     const rack = new THREE.Group();
-    rack.add(M(new THREE.BoxGeometry(2.6, 0.06, 0.06), toon(0x8c9298), 0, 0.5, 0));
+    rack.add(M(softBox(2.6, 0.06, 0.06), toon(0x8c9298), 0, 0.5, 0));
     [0x2f5a8f, 0xc0503e, 0x6e8a5f].forEach((c, i) => {
       const b = bike(c);
       b.rotation.y = Math.PI / 2;
@@ -155,7 +155,7 @@ export function createStreetLife({ scene, theme }) {
     rack.position.set(SHOP.x1 - 3.5, 0, SHOP.z2 + 1.2);
     g.add(rack);
     // mozaïek in de bestrating: een ronde steen-rozet met een ijsje erin (vult het plein, blokkeert niets)
-    const mosaic = new THREE.Mesh(new THREE.CircleGeometry(2.3, 40), new THREE.MeshToonMaterial({ map: mosaicTexture(), transparent: true }));
+    const mosaic = new THREE.Mesh(new THREE.CircleGeometry(2.3, 40), new THREE.MeshLambertMaterial({ map: mosaicTexture(), transparent: true }));
     mosaic.rotation.x = -Math.PI / 2;
     mosaic.position.set(0.4, 0.02, 6.6);
     mosaic.receiveShadow = true;
@@ -171,7 +171,7 @@ export function createStreetLife({ scene, theme }) {
       for (let i = 1; i < n; i++) {
         const q = curve.getPoint(i / n);
         const c = bulbCols[i % bulbCols.length];
-        const mat = new THREE.MeshToonMaterial({ color: c, emissive: c, emissiveIntensity: 0.35 });
+        const mat = new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.35 });
         bulbs.push(mat);
         g.add(M(new THREE.SphereGeometry(0.07, 8, 6), mat, q.x, q.y - 0.08, q.z, { cast: false }));
       }
@@ -203,7 +203,7 @@ export function createStreetLife({ scene, theme }) {
   for (let i = 0; i < 5; i++) {
     const b = new THREE.Group();
     for (const s of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.03, 0.16), birdMat);
+      const w = new THREE.Mesh(softBox(0.5, 0.03, 0.16), birdMat);
       w.position.x = s * 0.25;
       w.userData.side = s;
       b.add(w);

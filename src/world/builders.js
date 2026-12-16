@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { t as tr } from '../i18n.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { PAL, toon, texturedToon } from './materials.js';
+import { PAL, toon, texturedToon, softBox } from './materials.js';
 import {
   plazaTileTexture,
   checkerTexture,
@@ -34,7 +34,7 @@ export function M(geo, mat, x = 0, y = 0, z = 0, { cast = true, receive = true }
 const hitMat = new THREE.MeshBasicMaterial({ visible: false });
 hitMat.userData.outlineParameters = { visible: false };
 export function hitbox(w, h, d, tap) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hitMat);
+  const m = new THREE.Mesh(softBox(w, h, d), hitMat);
   m.userData.tap = tap;
   m.castShadow = m.receiveShadow = false;
   return m;
@@ -268,16 +268,16 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(kfloor);
 
   // achterwand en zijmuren (binnen licht, buiten baksteen)
-  g.add(M(new THREE.BoxGeometry(W + 0.4, 3.6, 0.3), wallMat, cx, 1.8, S.z1));
-  g.add(M(new THREE.BoxGeometry(0.3, 3.6, D), wallMat, S.x1, 1.8, cz));
+  g.add(M(softBox(W + 0.4, 3.6, 0.3), wallMat, cx, 1.8, S.z1));
+  g.add(M(softBox(0.3, 3.6, D), wallMat, S.x1, 1.8, cz));
   // rechts: muur met doorgang naar het buurpand (binnenzaal); de vulling verdwijnt als je het overneemt
   const hd = LAYOUT.hall.door.z;
   const o1 = hd - 0.8,
     o2 = hd + 0.8;
-  g.add(M(new THREE.BoxGeometry(0.3, 3.6, o1 - S.z1), wallMat, S.x2, 1.8, (S.z1 + o1) / 2));
-  g.add(M(new THREE.BoxGeometry(0.3, 3.6, S.z2 - o2), wallMat, S.x2, 1.8, (o2 + S.z2) / 2));
-  g.add(M(new THREE.BoxGeometry(0.3, 1.2, o2 - o1), wallMat, S.x2, 3.0, hd));
-  const filler = M(new THREE.BoxGeometry(0.3, 2.4, o2 - o1), wallMat, S.x2, 1.2, hd);
+  g.add(M(softBox(0.3, 3.6, o1 - S.z1), wallMat, S.x2, 1.8, (S.z1 + o1) / 2));
+  g.add(M(softBox(0.3, 3.6, S.z2 - o2), wallMat, S.x2, 1.8, (o2 + S.z2) / 2));
+  g.add(M(softBox(0.3, 1.2, o2 - o1), wallMat, S.x2, 3.0, hd));
+  const filler = M(softBox(0.3, 2.4, o2 - o1), wallMat, S.x2, 1.2, hd);
   g.add(filler);
   // bovenrand van de muren: metselwerk (sluit aan op de buren), geen dikke crème strook
   for (const x of [S.x1, S.x2]) g.add(M(boxUVMeters(new THREE.BoxGeometry(0.4, 0.3, D + 0.02), 0.4, 0.3, D + 0.02), brickTex, x, 3.72, cz));
@@ -285,9 +285,9 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
 
   // achterwand van de winkel (daarachter keuken en magazijn), met werkbank, apparaten en het menubord
   const K = S.kitchenZ;
-  g.add(M(new THREE.BoxGeometry(W, 3.6, 0.3), wallMat, cx, 1.8, K));
-  g.add(M(new THREE.BoxGeometry(W + 0.04, 0.1, 0.3), toon(0xd9cfbf), cx, 3.62, K));
-  g.add(M(new THREE.BoxGeometry(W, 0.9, 0.05), toon(PAL.mint), cx, 0.45, K + 0.17)); // lambrisering
+  g.add(M(softBox(W, 3.6, 0.3), wallMat, cx, 1.8, K));
+  g.add(M(softBox(W + 0.04, 0.1, 0.3), toon(0xd9cfbf), cx, 3.62, K));
+  g.add(M(softBox(W, 0.9, 0.05), toon(PAL.mint), cx, 0.45, K + 0.17)); // lambrisering
   const bz = K + 0.48; // werkbank
   const bench = (x1, x2) => {
     g.add(M(rbox(x2 - x1, 0.9, 0.62, 0.05), toon(0xe7a79b), (x1 + x2) / 2, 0.45, bz));
@@ -353,7 +353,7 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   g.add(M(rbox(1.0, 2.15, 0.1, 0.05), toon(PAL.choc), sd, 1.08, K + 0.17));
   g.add(M(new THREE.SphereGeometry(0.05, 8, 6), toon(0xd6a548), sd + 0.35, 1.05, K + 0.25));
   g.add(M(rbox(1.0, 2.1, 0.75, 0.08), toon(0xe9edef), 5.95, 1.05, K + 0.5));
-  g.add(M(new THREE.BoxGeometry(0.06, 1.3, 0.04), toon(0x8a8f93), 5.55, 1.2, K + 0.89));
+  g.add(M(softBox(0.06, 1.3, 0.04), toon(0x8a8f93), 5.55, 1.2, K + 0.89));
   g.add(M(rbox(0.9, 0.04, 0.02, 0.01), toon(0x9bd3e8), 5.95, 1.95, K + 0.88, { cast: false }));
 
   // de linkerhelft: eerst opslag achter een tussenmuur, na "Zaak vergroten" een tweede stuk winkel
@@ -381,14 +381,14 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   {
     const sg = small;
     const P = S.split;
-    sg.add(M(new THREE.BoxGeometry(0.3, 3.6, S.z2 - K), wallMat, P, 1.8, (S.z2 + K) / 2));
-    sg.add(M(new THREE.BoxGeometry(0.34, 0.14, S.z2 - K + 0.02), trim, P, 3.62, (S.z2 + K) / 2));
-    sg.add(M(new THREE.BoxGeometry(0.05, 0.9, S.z2 - K - 0.3), toon(PAL.mint), P + 0.17, 0.45, (S.z2 + K) / 2));
+    sg.add(M(softBox(0.3, 3.6, S.z2 - K), wallMat, P, 1.8, (S.z2 + K) / 2));
+    sg.add(M(softBox(0.34, 0.14, S.z2 - K + 0.02), trim, P, 3.62, (S.z2 + K) / 2));
+    sg.add(M(softBox(0.05, 0.9, S.z2 - K - 0.3), toon(PAL.mint), P + 0.17, 0.45, (S.z2 + K) / 2));
     const box = (x, y, z, w = 0.6, h = 0.45, d = 0.5, r = 0) => {
       const b = M(rbox(w, h, d, 0.03), toon(0xc49a6c), x, y + h / 2, z);
       b.rotation.y = r;
       sg.add(b);
-      sg.add(M(new THREE.BoxGeometry(w * 0.98, 0.04, 0.08), toon(0xe8d3a8), x, y + h + 0.005, z));
+      sg.add(M(softBox(w * 0.98, 0.04, 0.08), toon(0xe8d3a8), x, y + h + 0.005, z));
     };
     box(-5.6, 0, -2.8, 0.8, 0.6, 0.6);
     box(-5.6, 0.6, -2.8, 0.6, 0.45, 0.5, 0.2);
@@ -402,11 +402,11 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
     lad.position.set(-3.9, 0, -0.6);
     lad.rotation.y = 0.5;
     for (const x of [-0.25, 0.25]) {
-      const leg = M(new THREE.BoxGeometry(0.05, 1.9, 0.05), toon(0xd6a548), x, 0.92, 0);
+      const leg = M(softBox(0.05, 1.9, 0.05), toon(0xd6a548), x, 0.92, 0);
       leg.rotation.x = 0.18;
       lad.add(leg);
     }
-    for (let k = 0; k < 5; k++) lad.add(M(new THREE.BoxGeometry(0.5, 0.04, 0.12), toon(0xd6a548), 0, 0.3 + k * 0.33, 0.05 - k * 0.06));
+    for (let k = 0; k < 5; k++) lad.add(M(softBox(0.5, 0.04, 0.12), toon(0xd6a548), 0, 0.3 + k * 0.33, 0.05 - k * 0.06));
     sg.add(lad);
     // verfpotten en een rol plastic
     [[-4.7, 0.9, PAL.mint], [-4.4, 1.15, PAL.aardbei], [-3.2, 1.2, PAL.white]].forEach(([x, z, c]) => {
@@ -447,14 +447,14 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
       front.add(M(rbox(x2 - x1, 0.6, 0.3, 0.05), brick, (x1 + x2) / 2, 0.3, z));
       front.add(M(rbox(x2 - x1 + 0.04, 0.08, 0.36, 0.03), trim, (x1 + x2) / 2, 0.64, z));
       // glas en stijlen tot heuphoogte (zodat je erover kijkt)
-      for (let x = x1 + 0.05; x <= x2 - 0.04; x += Math.max(0.6, (x2 - x1) / Math.round((x2 - x1) / 1.4))) front.add(M(new THREE.BoxGeometry(0.08, 0.55, 0.1), trim, x, 0.95, z));
-      front.add(M(new THREE.BoxGeometry(x2 - x1, 0.06, 0.1), trim, (x1 + x2) / 2, 1.22, z));
+      for (let x = x1 + 0.05; x <= x2 - 0.04; x += Math.max(0.6, (x2 - x1) / Math.round((x2 - x1) / 1.4))) front.add(M(softBox(0.08, 0.55, 0.1), trim, x, 0.95, z));
+      front.add(M(softBox(x2 - x1, 0.06, 0.1), trim, (x1 + x2) / 2, 1.22, z));
     };
     sill(S.x1, dl);
     sill(dr, S.x2);
     // deurpost, drempel en een deurmat
-    for (const x of [dl, dr]) front.add(M(new THREE.BoxGeometry(0.16, 3.0, 0.32), trim, x, 1.5, z));
-    front.add(M(new THREE.BoxGeometry(S.doorW, 0.04, 0.5), toon(0x8a8f93, { outline: false }), S.door, 0.02, z, { cast: false }));
+    for (const x of [dl, dr]) front.add(M(softBox(0.16, 3.0, 0.32), trim, x, 1.5, z));
+    front.add(M(softBox(S.doorW, 0.04, 0.5), toon(0x8a8f93, { outline: false }), S.door, 0.02, z, { cast: false }));
     front.add(M(rbox(1.1, 0.03, 0.6, 0.01), toon(0x8a6f5a, { outline: false }), S.door, 0.03, z + 0.55, { cast: false }));
   };
   buildFront();
@@ -464,8 +464,8 @@ export function buildShop(awningColor = PAL.aardbei, shopName = 'Zoet') {
   const band = [];
   const addBand = (m) => (band.push(m), g.add(m), m);
   addBand(M(boxUVMeters(new THREE.BoxGeometry(W + 0.42, 0.34, 0.34), W + 0.42, 0.34, 0.34), brickTex, cx, 2.78, z));
-  addBand(M(new THREE.BoxGeometry(W + 0.46, 0.06, 0.4), trim, cx, 2.97, z));
-  for (let x = S.x1 + 0.6; x < S.x2 - 0.4; x += 1.2) addBand(M(new THREE.BoxGeometry(0.05, 0.22, 0.42), toon(0x3a3330), x, 2.55, z + 0.08)); // ophangbeugels
+  addBand(M(softBox(W + 0.46, 0.06, 0.4), trim, cx, 2.97, z));
+  for (let x = S.x1 + 0.6; x < S.x2 - 0.4; x += 1.2) addBand(M(softBox(0.05, 0.22, 0.42), toon(0x3a3330), x, 2.55, z + 0.08)); // ophangbeugels
   const awning = new THREE.Group();
   awning.position.set(0, 2.58, z + 0.17);
   const n = 14;
@@ -627,8 +627,8 @@ function garnish(id, i) {
   if (kind === 'berry') for (let k = 0; k < 2; k++) add(new THREE.ConeGeometry(0.045, 0.09, 8), 0xd8344a, -0.04 + k * 0.09, 0.03, 0, Math.PI);
   else if (kind === 'nut') for (let k = 0; k < 4; k++) add(new THREE.IcosahedronGeometry(0.03, 0), 0x8fb86a, Math.cos(k * 1.6) * 0.06, 0.02, Math.sin(k * 1.6) * 0.06);
   else if (kind === 'pod') add(new THREE.CapsuleGeometry(0.012, 0.16, 2, 4), 0x3a2a22, 0, 0.02, 0).rotation.z = Math.PI / 2;
-  else if (kind === 'cube') for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.05, 0.05, 0.05), 0xf2a23a, Math.cos(k * 2) * 0.06, 0.03, Math.sin(k * 2) * 0.06);
-  else if (kind === 'flake') for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.06, 0.01, 0.03), 0xffffff, Math.cos(k) * 0.06, 0.02, Math.sin(k * 1.7) * 0.06).rotation.y = k;
+  else if (kind === 'cube') for (let k = 0; k < 3; k++) add(softBox(0.05, 0.05, 0.05), 0xf2a23a, Math.cos(k * 2) * 0.06, 0.03, Math.sin(k * 2) * 0.06);
+  else if (kind === 'flake') for (let k = 0; k < 4; k++) add(softBox(0.06, 0.01, 0.03), 0xffffff, Math.cos(k) * 0.06, 0.02, Math.sin(k * 1.7) * 0.06).rotation.y = k;
   else if (kind === 'slice') {
     add(new THREE.CylinderGeometry(0.07, 0.07, 0.015, 12), 0xf7e36a, 0, 0.04, 0, 1.1);
     add(new THREE.CylinderGeometry(0.055, 0.055, 0.018, 12), 0xfff6b0, 0, 0.041, 0.004, 1.1);
@@ -657,7 +657,7 @@ export function buildVitrine(index, flavor) {
     body.add(M(new THREE.CylinderGeometry(0.05, 0.06, 0.1, 6), toon(PAL.choc), x, 0.03, z));
 
   // glazen kap (doorzichtig, geen contour)
-  const glassMat = new THREE.MeshToonMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.28, depthWrite: false });
+  const glassMat = new THREE.MeshLambertMaterial({ color: 0xdff8ff, transparent: true, opacity: 0.28, depthWrite: false });
   glassMat.userData.outlineParameters = { visible: false };
   const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.86, 0.62), glassMat);
   glass.position.set(0, 1.3, 0.36);
@@ -673,7 +673,7 @@ export function buildVitrine(index, flavor) {
   shine.renderOrder = 3;
   body.add(shine);
   const ledCol = new THREE.Color(flavor.color).lerp(new THREE.Color(0xffffff), 0.5).getHex();
-  body.add(M(new THREE.BoxGeometry(1.9, 0.025, 0.03), new THREE.MeshToonMaterial({ color: ledCol, emissive: ledCol, emissiveIntensity: 0.6 }), 0, 1.53, 0.27, { cast: false }));
+  body.add(M(softBox(1.9, 0.025, 0.03), new THREE.MeshLambertMaterial({ color: ledCol, emissive: ledCol, emissiveIntensity: 0.6 }), 0, 1.53, 0.27, { cast: false }));
   // naambordje met de smaak op de voorkant
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ map: boardTexture(tr('flavor.' + flavor.id), '#F5EEE3', '#2F2A26'), transparent: true }));
   plate.position.set(0, 0.52, 0.505);
