@@ -821,9 +821,14 @@ export function createWorld(canvas, state, { audio, hud }) {
   function refreshGoalSigns() {
     for (const s of GOAL_SIGNS) {
       const b = eco.buildDef(s.id);
-      const show = b && !eco.isBuilt(state, s.id) && !eco.underConstruction(state, s.id) && !editor?.active;
-      s.sp.visible = !!show;
-      if (!show) continue;
+      // tijdens de tutorial niet: dan zit het bordje over de knoppen en leidt het af van Fien
+      const tut = document.getElementById('hud')?.classList.contains('tut-on');
+      const show = b && !tut && !eco.isBuilt(state, s.id) && !eco.underConstruction(state, s.id) && !editor?.active;
+      // niet over de knoppenkolom links of de bovenbalk heen (telefoon): dan liever even weg
+      const sc = show ? toScreen(s.pos) : null;
+      const clash = sc && (sc.x < 170 || sc.y < 200);
+      s.sp.visible = !!show && !clash;
+      if (!show || clash) continue;
       const avail = eco.buildAvailable(state, b);
       const left = b.cost - eco.buildPaid(state, s.id);
       const can = avail && state.money >= left;

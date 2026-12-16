@@ -45,8 +45,9 @@ const EXTRAS = [
   ['scarf', 8],
 ];
 const FIGURES = ['recht', 'getailleerd', 'stevig'];
+const AV_TABS = ['face', 'hair', 'clothes', 'extra'];
 // ruim palet voor je zaak (plus een vrije kleurkiezer)
-const PALETTE = ['#c4705a', '#b8433a', '#8b2c3a', '#e9a6a0', '#d6a548', '#c99a42', '#e0c35a', '#f3e6c8', '#7f9f8c', '#4f6b5a', '#2f5d50', '#a9c3d6', '#6f8fa6', '#46566e', '#2f3e55', '#7d6b8f', '#9b8aa8', '#c48ab0', '#6b4a36', '#a5714a', '#3e4a48', '#2e2e33', '#f5eee3', '#ffffff'];
+const PALETTE = ['#c4705a', '#b8433a', '#8b2c3a', '#e9a6a0', '#d6a548', '#c99a42', '#e0c35a', '#f3e6c8', '#7f9f8c', '#4f6b5a', '#2f5d50', '#a9c3d6', '#6f8fa6', '#46566e', '#2f3e55', '#7d6b8f', '#c48ab0', '#6b4a36', '#a5714a', '#3e4a48', '#2e2e33', '#f5eee3', '#ffffff'];
 const lum = (h) => {
   const n = parseInt(h.slice(1), 16);
   return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
@@ -107,8 +108,9 @@ function preview(canvas) {
   sun.position.set(3, 6, 5);
   scene.add(sun);
   const cam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
-  cam.position.set(0, 1.5, 5.4);
-  cam.lookAt(0, 1.05, 0);
+  // ruim kader: hoofddeksel en schoenen altijd in beeld
+  cam.position.set(0, 1.75, 7.2);
+  cam.lookAt(0, 1.3, 0);
   let person = null;
   let raf = 0;
   let a = 0.4;
@@ -150,25 +152,34 @@ export function avatarEditor(host, G, { onChange } = {}) {
   const av = { ...defaultAvatar(), ...(G.avatar || {}) };
   G.avatarOwned = G.avatarOwned || {};
   const own = (k, price) => !price || G.avatarOwned[k];
-  host.innerHTML = `<div class="av-wrap"><canvas class="av-prev"></canvas><div class="av-opts"></div></div>`;
+  host.innerHTML = `<div class="av-wrap"><canvas class="av-prev"></canvas><div class="av-tabs" role="tablist">${AV_TABS.map((k) => `<button class="av-tab" data-tab="${k}">${t('av.tab.' + k)}</button>`).join('')}</div><div class="av-opts"></div></div>`;
+  let tab = 'face';
+  host.querySelectorAll('.av-tab').forEach((b) =>
+    b.addEventListener('click', () => {
+      tab = b.dataset.tab;
+      render();
+    }),
+  );
   const pv = preview(host.querySelector('.av-prev'));
   const opts = host.querySelector('.av-opts');
-  const row = (label, items) => `<div class="av-row"><small>${label}</small><div class="av-items">${items}</div></div>`;
+  const row = (label, items, kind = 'chips') => `<div class="av-row"><small>${label}</small><div class="av-items ${kind}">${items}</div></div>`;
   const sw = (key, val, col, on) => `<button class="av-sw ${on ? 'on' : ''}" data-k="${key}" data-v="${val}" style="background:${col}" aria-label="${key}"></button>`;
   const chip = (key, val, label, price, on) =>
     `<button class="av-chip ${on ? 'on' : ''} ${own(key + ':' + val, price) ? '' : 'paid'}" data-k="${key}" data-v="${val}" data-p="${price}">${label}${own(key + ':' + val, price) ? '' : ` <em>${price}✦</em>`}</button>`;
   function render() {
-    opts.innerHTML =
-      row(t('av.hat'), HATS.map(([h, p]) => chip('hat', h, t('av.hat.' + h), p, av.hat === h)).join('')) +
-      (['cap', 'beanie', 'bandana', 'bucket', 'beret'].includes(av.hat) ? row(t('av.hatColor'), HATCOLS.map((c) => sw('hatColor', c, hex(c), av.hatColor === c)).join('')) : '') +
-      row(t('av.skin'), SKINS.map((c) => sw('skin', c, hex(c), av.skin === c)).join('')) +
-      row(t('av.figure'), FIGURES.map((f) => chip('figure', f, t('av.fig.' + f), 0, av.figure === f)).join('')) +
-      row(t('av.hair'), HAIRSTYLES.map(([h, p]) => chip('hairStyle', h, t('av.hs.' + h), p, av.hairStyle === h)).join('')) +
-      row(t('av.hairColor'), HAIRS.map((c) => sw('hair', c, hex(c), av.hair === c)).join('')) +
-      row(t('av.top'), TOPCOLS.map((c) => sw('top', c, hex(c), av.top === c)).join('')) +
-      row(t('av.print'), PATTERNS.map(([pt, p]) => chip('pattern', pt, t('av.pt.' + (pt || 'none')), p, av.pattern === pt)).join('')) +
-      row(t('av.bottom'), [chip('skirt', '0', t('av.trousers'), 0, !av.skirt), chip('skirt', '1', t('av.skirt'), 0, av.skirt)].join('') + BOTTOMCOLS.map((c) => sw('bottom', c, hex(c), av.bottom === c)).join('')) +
-      row(t('av.extra'), EXTRAS.map(([e, p]) => chip('extra', e, t('av.ex.' + (e || 'none')), p, av.extra === e)).join(''));
+    host.querySelectorAll('.av-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    const hatColor = ['cap', 'beanie', 'bandana', 'bucket', 'beret'].includes(av.hat) ? row(t('av.hatColor'), HATCOLS.map((c) => sw('hatColor', c, hex(c), av.hatColor === c)).join(''), 'sws') : '';
+    const T = {
+      face: () => row(t('av.skin'), SKINS.map((c) => sw('skin', c, hex(c), av.skin === c)).join(''), 'sws') + row(t('av.figure'), FIGURES.map((f) => chip('figure', f, t('av.fig.' + f), 0, av.figure === f)).join(''), 'chips'),
+      hair: () => row(t('av.hair'), HAIRSTYLES.map(([h, p]) => chip('hairStyle', h, t('av.hs.' + h), p, av.hairStyle === h)).join(''), 'chips') + row(t('av.hairColor'), HAIRS.map((c) => sw('hair', c, hex(c), av.hair === c)).join(''), 'sws'),
+      clothes: () =>
+        row(t('av.top'), TOPCOLS.map((c) => sw('top', c, hex(c), av.top === c)).join(''), 'sws') +
+        row(t('av.print'), PATTERNS.map(([pt, p]) => chip('pattern', pt, t('av.pt.' + (pt || 'none')), p, av.pattern === pt)).join(''), 'chips') +
+        row(t('av.bottom'), [chip('skirt', '0', t('av.trousers'), 0, !av.skirt), chip('skirt', '1', t('av.skirt'), 0, av.skirt)].join(''), 'chips') +
+        row(t('av.bottomColor'), BOTTOMCOLS.map((c) => sw('bottom', c, hex(c), av.bottom === c)).join(''), 'sws'),
+      extra: () => row(t('av.hat'), HATS.map(([h, p]) => chip('hat', h, t('av.hat.' + h), p, av.hat === h)).join(''), 'chips') + hatColor + row(t('av.extra'), EXTRAS.map(([e, p]) => chip('extra', e, t('av.ex.' + (e || 'none')), p, av.extra === e)).join(''), 'chips'),
+    };
+    opts.innerHTML = T[tab]();
     opts.querySelectorAll('[data-k]').forEach((b) =>
       b.addEventListener('click', () => {
         const k = b.dataset.k;

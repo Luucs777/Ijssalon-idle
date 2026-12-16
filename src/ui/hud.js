@@ -52,7 +52,7 @@ export function createHud(state, audio) {
       <span class="goal-main">
         <span class="goal-chapter" id="goal-chapter"></span>
         <span class="goal-text" id="goal-text"></span>
-        <span class="goal-bar"><i id="goal-fill"></i><em id="goal-count"></em></span>
+        <span class="goal-prog"><span class="goal-bar"><i id="goal-fill"></i></span><em class="goal-count" id="goal-count"></em></span>
       </span>
       <span class="goal-reward" id="goal-reward"></span>
     </button>

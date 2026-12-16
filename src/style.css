@@ -3026,6 +3026,7 @@ body { -webkit-font-smoothing: antialiased; }
 
 /* ================= tutorial: kaart van Fien + wijzer ================= */
 #hud.tut-on .next,
+#hud.tut-on #goal,
 #hud.tut-on .manager {
   display: none !important;
 }
@@ -3688,3 +3689,54 @@ button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
 
 /* tutorial gepauzeerd terwijl de instellingen open zijn: alles in het paneel bruikbaar, ook vegen en de achtergrond */
 body.tut-paused #sheet *, body.tut-paused #scrim { pointer-events: auto !important; }
+
+/* ===== Startscherm & poppetje: strakke rasters (telefoon 360–430px) ===== */
+#start { align-items: flex-start; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); }
+.st-card { padding: 18px 16px; }
+.st-pal {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  padding: 5px; /* ruimte voor de selectiering */
+  justify-items: center;
+}
+.st-pal .av-sw, .st-free { width: 100%; max-width: 46px; height: auto; aspect-ratio: 1; }
+.st-combos { grid-template-columns: repeat(5, 1fr); gap: 10px; padding: 4px; }
+.st-combo { height: 40px; border-width: 0; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.st-combo.on { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--choc); }
+.av-sw.on { outline: none; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--choc); }
+
+.av-wrap { flex-direction: column; gap: 10px; }
+.av-prev {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  width: 100%;
+  flex: 0 0 auto;
+  height: 200px;
+  border-radius: 18px;
+}
+.av-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; background: #f3ece2; border-radius: 14px; padding: 4px; }
+.av-tab { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; font-size: 13px; color: #6b5d50; }
+.av-tab.on { background: #fff; color: var(--choc); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1); }
+.av-opts { max-height: none; overflow: visible; gap: 14px; min-height: 230px; }
+.av-items.sws { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; padding: 5px; justify-items: center; }
+.av-items.sws .av-sw { width: 100%; max-width: 44px; height: auto; aspect-ratio: 1; }
+.av-items.chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
+.av-items.chips .av-chip { width: 100%; min-height: 40px; padding: 4px 6px; text-align: center; line-height: 1.15; }
+@media (max-width: 400px) { .av-prev { height: 180px; } }
+
+/* doelbalk: teller naast de balk in plaats van erdoorheen (werd afgesneden op telefoons) */
+.goal-prog { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.goal-prog .goal-bar { flex: 1; min-width: 40px; height: 9px; }
+.goal-count {
+  flex: 0 0 auto;
+  font-style: normal;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--choc);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.goal-count:empty { display: none; }

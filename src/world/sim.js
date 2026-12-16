@@ -1172,14 +1172,20 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     spawnTimer -= dt;
     sinceSpawn += dt;
     // net open: eerst alleen de eerste klant; pas als die geholpen is komt de stroom rustig op gang
-    if (spawnTimer <= 0 && !hooks.externalSpawn) {
+    // tutorial: vaste, vlotte stroom (elke 4–6 s, hooguit 3 tegelijk) zodat je nooit staat te wachten
+    const tutFlow = state.opened !== false && state.firstServedAt && document.getElementById('hud')?.classList.contains('tut-on');
+    if (tutFlow && spawnTimer <= 0 && inQueue().length >= 3) spawnTimer = 1;
+    else if (tutFlow && spawnTimer <= 0 && !hooks.externalSpawn) {
+      spawn();
+      spawnTimer = rand(4, 6);
+    } else if (spawnTimer <= 0 && !hooks.externalSpawn) {
       spawn();
       const n = eco.unlockedFlavors(state).length;
       const pop = (1 + CONFIG.customers.popularityPerFlavor * (n - 1)) * eco.customerMult(state) * eco.ratingCrowd(state) * decorEffects(state).customers * hooks.spawnMult();
       const empty = inQueue().length === 0 && spots.some((s) => !s);
-      // opbouw na de eerste klant: 90 s van rustig (3×) naar normaal
+      // opbouw na de eerste klant: 60 s van iets rustiger (1,5×) naar normaal
       const since = state.firstServedAt ? (Date.now() - state.firstServedAt) / 1000 : 999;
-      const ramp = since < 90 ? 3 - 2 * (since / 90) : 1;
+      const ramp = since < 60 ? 1.5 - 0.5 * (since / 60) : 1;
       spawnTimer = warmup > 0 ? rand(1.8, 3.2) : (rand(CONFIG.customers.spawnMin, CONFIG.customers.spawnMax) / pop) * (empty ? 0.5 : 1) * ramp;
       warmup--;
     }
