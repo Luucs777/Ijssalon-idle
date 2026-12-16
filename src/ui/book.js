@@ -8,8 +8,8 @@ import { thumb } from '../world/thumbs.js';
 import { buildDecor3D } from '../world/decorModels.js';
 import { ICON } from './hud.js';
 
-const VISITORS = ['critic', 'vip', 'bike', 'rocket', 'group', 'odd.pigeons', 'odd.musician', 'odd.dogs', 'odd.juggler', 'odd.gull', 'odd.plank', 'odd.cat'];
-const V_EMOJI = { critic: '📝', vip: '👑', bike: '🚲', rocket: '🚀', group: '🧳', 'odd.pigeons': '🕊️', 'odd.musician': '🎻', 'odd.dogs': '🐕', 'odd.juggler': '🤹', 'odd.gull': '🐦', 'odd.plank': '🪵', 'odd.cat': '🐈' };
+const VISITORS = ['critic', 'vip', 'bike', 'rocket', 'group', 'odd.pigeons', 'odd.musician', 'odd.dogs', 'odd.juggler', 'odd.gull', 'odd.plank', 'odd.cat', 'weird.duiker', 'weird.ridder', 'weird.steltloper', 'weird.koe', 'weird.hoorntje'];
+const V_EMOJI = { critic: '📝', vip: '👑', bike: '🚲', rocket: '🚀', group: '🧳', 'odd.pigeons': '🕊️', 'odd.musician': '🎻', 'odd.dogs': '🐕', 'odd.juggler': '🤹', 'odd.gull': '🐦', 'odd.plank': '🪵', 'odd.cat': '🐈', 'weird.duiker': '🤿', 'weird.ridder': '🛡️', 'weird.steltloper': '🎪', 'weird.koe': '🐄', 'weird.hoorntje': '🍦' };
 const BOOK_IC = `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 8c5-2 10-2 14 1v24c-4-3-9-3-14-1z" fill="#F3ECE0" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/><path d="M34 8c-5-2-10-2-14 1v24c4-3 9-3 14-1z" fill="#E98C8C" stroke="#2F2A26" stroke-width="2.5" stroke-linejoin="round"/><path d="M10 14h6M10 19h6M24 14h6" stroke="#2F2A26" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const MILESTONES = [5, 10, 20, 30];
 

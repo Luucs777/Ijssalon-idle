@@ -220,3 +220,12 @@ Elke locatie brengt een eigen mechaniek (zie `MECHANIC_GOAL` in `goals.js`) en e
 Alle tekst staat in `src/locales/*.js` en gaat via `t()`. Nu: Nederlands en Engels (volledig), automatisch op de taal van het toestel, te wisselen in Instellingen. Meervoud via `{ one, other }`. Spelgeld heeft een munticoon in plaats van €. Testtaal `?lang=pseudo` maakt alles ±35% langer met ş/ğ/ı/ã/ç (Duits is ±30% langer dan Engels).
 Volgende talen: DE, FR, ES, PT-BR, ID, TR; daarna JA/KO/ZH (die vragen een ander lettertype).
 Mag Nederlands blijven: namen van personages, Nederlandse smaaknamen, en winkelborden op de gevels (met een icoon erbij) — die horen bij de gracht.
+
+## 14. Grappig & over-de-top (maar gezellig)
+
+Keuze van Lucas: humor die wholesome blijft, nooit gemeen of flauw.
+- **Rare gasten** (heel zeldzaam, eigen melding, eigen zinnetje boven hun hoofd, en een plek in het verzamelboek): de duiker in vol ornaat (zwemvliezen en snorkel), de ridder in harnas ("Mijn rijk voor een hoorntje!"), de steltloper, iemand in een koeienpak, en het wandelende reuzenhoorntje dat… een hoorntje bestelt. Ze betalen extra.
+- **De zeemeeuw** die een ijsje steelt (tik hem weg), plus de bestaande rare momentjes (duiven, muzikant, jongleur, klusser met plank).
+- **Absurde smaken** in het smakenatelier (vrij na 5 eigen creaties): zuurkool, drop, kaas, pindakaas en oliebol. Meestal vreemd ("klanten kijken je vreemd aan"), maar elk heeft één **geheime topping** die er een geniaal recept van maakt met een eigen naam: *Zuurkool-sorbet Hagelslagstorm*, *Drop-explosie*, *Kaasje met een Kroontje*, *Pindakaas-plons de Luxe*, *Oliebol op Oudejaarsavond*.
+- **De Grachtkrant** heeft een rubriek "Ook in het nieuws" met wisselende koppen ("Duif eist zitplaats op terras", "Peiling: 9 op de 10 grachtbewoners vinden hagelslag een groente").
+- **Mijlpalen** worden uitbundig gevierd: vuurwerk boven de zaak, iedereen springt mee, een fanfare van muzieknootjes, een groot "FEEEEEST!"-bord en een klein schokje van het beeld. In de rustige modus is het allemaal ingetogener.

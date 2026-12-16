@@ -1017,6 +1017,10 @@ export function createHud(state, audio) {
           <p>${t("np.body", { away, shop: shopName })}${res.capped ? " " + t("welcome.capped") : ""}</p>
           <p>${best ? t("np.best", { f: t("flavor." + best) }) : ""} ${t("np.rating", { r: (state.rating ?? 4).toFixed(1).replace(".", ",") })}</p>
         </div>
+        <div class="np-funny"><small>${t("np.alsoNews")}</small><p>${(() => {
+          const list = t("np.funny").split("|");
+          return list[Math.floor(Math.random() * list.length)].replace("{shop}", shopName);
+        })()}</p></div>
         <div class="np-earn"><small>${t("np.earned")}</small><div class="welcome-amount">${money(res.amount)}</div></div>
         ${res.done?.length ? `<div class="wb-done"><small>${t("job.whileAway")}</small>${res.done.map((id) => `<span>✓ ${t("job." + id)}</span>`).join("")}</div>` : ""}
         <button class="buy can" id="wb-double"><span>${t("welcome.double")}</span><b>${money(res.amount * 2)}</b></button>

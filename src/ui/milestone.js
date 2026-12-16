@@ -24,6 +24,40 @@ export function createMilestones({ state, hud, audio, world }) {
     setTimeout(() => audio.play('upgrade'), 300);
     // klanten juichen even mee
     for (const c of world.sim?.customers || []) if (c.p?.root && Math.random() < 0.7) setTimeout(() => fx.heart(c.p.root.position.clone().setY(2)), Math.random() * 900);
+    overTheTop(fx);
+  }
+  /** Over-de-top (maar gezellig): vuurwerk, iedereen springt, muzieknootjes en een groot feestbord. */
+  function overTheTop(fx) {
+    const calm = !!window.__calm;
+    // vuurwerk boven de zaak
+    const bursts = calm ? 3 : 9;
+    for (let i = 0; i < bursts; i++)
+      setTimeout(() => {
+        const p = new THREE.Vector3(-5 + Math.random() * 10, 5.5 + Math.random() * 2, -2 + Math.random() * 3);
+        fx.sparkle(p, calm ? 10 : 22, 1.6);
+        if (!calm) fx.confetti(p.clone().setY(p.y - 1), 25);
+        if (i % 3 === 0) audio.play('pop');
+      }, 400 + i * 320);
+    // iedereen springt een paar keer (klanten, personeel en jij)
+    const people = [...(world.sim?.customers || []).map((c) => c.p), ...(world.sim?.workers || []).map((w) => w.p), world.sim?.owner?.p].filter(Boolean);
+    people.forEach((pp, i) => {
+      const b = pp.body;
+      if (!b) return;
+      gsap.to(b.position, { y: 0.45, duration: 0.22, delay: 0.3 + (i % 5) * 0.08, yoyo: true, repeat: calm ? 1 : 5, ease: 'power1.out' });
+    });
+    // muzieknootjes: een fanfare uit de zaak
+    if (!calm)
+      for (let k = 0; k < 14; k++)
+        setTimeout(() => fx.floatText(new THREE.Vector3(-4 + Math.random() * 8, 2.6, -1 + Math.random() * 3), ['♪', '♫', '♬'][k % 3], ['#FFC857', '#F6A6A0', '#BFE3D0'][k % 3], 0.5), k * 180);
+    // groot feestbord over het scherm
+    const ban = document.createElement('div');
+    ban.className = 'party-banner';
+    ban.innerHTML = `<span>${t('ms.party')}</span>`;
+    document.body.appendChild(ban);
+    gsap.fromTo(ban.firstChild, { scale: 0.2, rotate: -12 }, { scale: 1, rotate: -4, duration: 0.7, ease: 'elastic.out(1, 0.45)' });
+    gsap.to(ban, { opacity: 0, delay: window.__partyHold || 3.2, duration: 0.4, onComplete: () => ban.remove() });
+    // klein schokje van het beeld
+    if (!calm) gsap.fromTo('#scene', { x: -6 }, { x: 0, duration: 0.5, ease: 'elastic.out(1, 0.2)' });
   }
   function paper(id) {
     const shop = G.brand?.name || 'Zoet';

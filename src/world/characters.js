@@ -223,13 +223,15 @@ export class Person {
       if (this.hairObj) this.hairObj.userData.top?.forEach((m) => (m.visible = kind === 'beret' || kind === 'sunhat'));
     };
     if (o.hat) this.addHat(o.hat, o.hatColor);
+    this.hit = { position: new THREE.Vector3() }; // tijdelijk, voor accessoires die de tikhoogte aanpassen
     for (const acc of o.extras ?? []) addExtra(this, acc, o);
+    const hitLift = this.hit.position.y;
 
     // tikvlak (onzichtbaar, groter dan het poppetje)
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     hitMat.userData.outlineParameters = { visible: false };
     this.hit = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 2.0, 8), hitMat);
-    this.hit.position.y = 0.95;
+    this.hit.position.y = 0.95 + hitLift;
     root.add(this.hit);
 
     this.t = Math.random() * 10;
@@ -411,7 +413,7 @@ export class Person {
     this.sitK = lerp(this.sitK, sitting ? 1 : 0, Math.min(1, dt * 8));
     // heup op stoelhoogte (0,55 m), ongeacht de schaal van het poppetje
     const sitY = 0.55 / (this.body.scale.y || 1) - this.hipY;
-    this.fig.position.y = this.sitK * sitY + bob;
+    this.fig.position.y = (this.lift || 0) + this.sitK * sitY + bob;
     this.fig.position.z = -this.sitK * 0.12;
     this.head.rotation.y = this.walking || sitting ? 0 : Math.sin(t * 0.6 + this.phase) * 0.12 + (this.headExtra || 0);
     this.head.rotation.x = lerp(this.head.rotation.x, this.headDown || 0, k);
@@ -544,6 +546,36 @@ function makeHat(kind, color) {
     g.add(part(new THREE.SphereGeometry(0.275, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2.4), color ?? 0xb8433a, 0, -0.03, 0));
     g.add(part(new THREE.SphereGeometry(0.06, 8, 6), color ?? 0xb8433a, 0, 0.0, -0.26));
     g.add(part(new THREE.ConeGeometry(0.05, 0.16, 6), color ?? 0xb8433a, 0.04, -0.1, -0.27));
+  } else if (kind === 'knight') {
+    // ridderhelm met vizier en een rode pluim
+    g.add(part(new THREE.SphereGeometry(0.33, 16, 12), 0xb9bec4, 0, -0.08, 0));
+    g.add(part(new THREE.BoxGeometry(0.5, 0.05, 0.1), 0x2a2422, 0, -0.06, 0.29));
+    for (let i = 0; i < 3; i++) g.add(part(new THREE.BoxGeometry(0.03, 0.18, 0.03), 0x8c9298, -0.08 + i * 0.08, -0.18, 0.31));
+    const plume = part(new THREE.SphereGeometry(0.14, 10, 8), 0xc0392b, 0, 0.32, -0.08);
+    plume.scale.set(0.6, 1.3, 1.6);
+    g.add(plume);
+  } else if (kind === 'cowhood') {
+    // koeienpak: witte capuchon met zwarte vlekken, oortjes en hoorntjes
+    g.add(part(new THREE.SphereGeometry(0.32, 16, 10, 0, Math.PI * 2, 0, Math.PI / 1.6), 0xfaf6ee, 0, -0.06, -0.02));
+    g.add(part(new THREE.SphereGeometry(0.1, 8, 6), 0x2a2422, 0.18, 0.12, -0.12));
+    g.add(part(new THREE.SphereGeometry(0.08, 8, 6), 0x2a2422, -0.14, 0.06, -0.2));
+    for (const sx of [-1, 1]) {
+      const ear = part(new THREE.SphereGeometry(0.08, 8, 6), 0xf2b8b0, sx * 0.32, 0.06, 0);
+      ear.scale.set(1.4, 0.6, 0.8);
+      g.add(ear);
+      g.add(part(new THREE.ConeGeometry(0.04, 0.14, 8), 0xf3ece0, sx * 0.17, 0.26, 0.02));
+    }
+  } else if (kind === 'scoop') {
+    // reuzenbol ijs als hoofddeksel (bij het hoorntjespak)
+    g.add(part(new THREE.SphereGeometry(0.42, 16, 12), 0xf2b8c6, 0, 0.12, 0));
+    g.add(part(new THREE.SphereGeometry(0.08, 8, 6), 0xc0392b, 0, 0.58, 0));
+    const sp = [0xa7bf9c, 0xf2c14e, 0x8fb5c9, 0xffffff];
+    for (let k = 0; k < 12; k++) {
+      const a = k * 2.3;
+      const s = part(new THREE.CapsuleGeometry(0.015, 0.06, 2, 4), sp[k % 4], Math.cos(a) * 0.3, 0.3 + (k % 3) * 0.06, Math.sin(a) * 0.3);
+      s.rotation.set(a, a * 0.5, 0);
+      g.add(s);
+    }
   } else if (kind === 'cap') {
     g.add(part(new THREE.SphereGeometry(0.29, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), color ?? PAL.aardbei, 0, 0, 0));
     g.add(part(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 14, 1, false, -Math.PI / 2, Math.PI), color ?? PAL.aardbei, 0, 0.02, 0.2));
@@ -595,6 +627,42 @@ function addExtra(pp, kind, o) {
   } else if (kind === 'headband') {
     const h = mk(new THREE.TorusGeometry(0.152, 0.02, 6, 20), toon(o.bandColor ?? 0xc4705a), 0, 0.06, 0, head);
     h.rotation.x = Math.PI / 2;
+  } else if (kind === 'divemask') {
+    // duikbril met snorkel
+    const m = mk(new THREE.BoxGeometry(0.2, 0.09, 0.05), toon(0x2a2422), 0, 0.02, 0.135, head);
+    void m;
+    mk(new THREE.BoxGeometry(0.17, 0.065, 0.02), toon(0x9fd8e8), 0, 0.02, 0.162, head);
+    const band = mk(new THREE.TorusGeometry(0.155, 0.015, 6, 20), toon(0x2a2422), 0, 0.02, 0, head);
+    band.rotation.x = Math.PI / 2;
+    mk(new THREE.CylinderGeometry(0.018, 0.018, 0.32, 8), toon(0xf2c14e), 0.13, 0.12, 0.08, head);
+    mk(new THREE.SphereGeometry(0.03, 8, 6), toon(0xf2c14e), 0.13, -0.04, 0.14, head);
+  } else if (kind === 'flippers') {
+    for (const L of [pp.legL, pp.legR]) {
+      const f = mk(new THREE.BoxGeometry(0.2, 0.025, 0.42), toon(0xf2c14e), 0, -0.4, 0.14, L.knee);
+      f.scale.x = 1.2;
+    }
+  } else if (kind === 'armor') {
+    mk(new THREE.SphereGeometry(0.2, 12, 10), toon(0xb9bec4), 0, 0.38, 0.04, torso).scale.set(1.15, 1.25, 0.9);
+    for (const sx of [-1, 1]) mk(new THREE.SphereGeometry(0.1, 10, 8), toon(0x9aa0a6), sx * 0.2, 0.55, 0, torso);
+    const shield = mk(new THREE.CylinderGeometry(0.17, 0.17, 0.04, 16), toon(0x2f5a8f), 0, -0.12, 0.05, pp.armL.elbow);
+    shield.rotation.x = Math.PI / 2;
+    mk(new THREE.BoxGeometry(0.05, 0.22, 0.05), toon(0xf2c14e), 0, -0.12, 0.08, pp.armL.elbow);
+  } else if (kind === 'stilts') {
+    // op stelten: lange houten stokken onder de voeten, het lijf gaat omhoog
+    for (const L of [pp.legL, pp.legR]) {
+      mk(new THREE.BoxGeometry(0.06, 0.95, 0.06), toon(0x9a7a58), 0, -0.85, 0.02, L.knee);
+      mk(new THREE.BoxGeometry(0.14, 0.03, 0.18), toon(0x7a5a40), 0, -0.4, 0.03, L.knee);
+    }
+    pp.lift = 0.82;
+    pp.hit.position.y += 0.8;
+  } else if (kind === 'conesuit') {
+    // wandelend reuzenhoorntje: wafelhoorn om het lijf
+    const c = mk(new THREE.ConeGeometry(0.34, 0.95, 14), toon(0xe2a75e), 0, 0.2, 0, torso);
+    c.rotation.x = Math.PI;
+    for (let k = 0; k < 3; k++) {
+      const r = mk(new THREE.TorusGeometry(0.3 - k * 0.09, 0.012, 4, 16), toon(0xb97c3a), 0, 0.5 - k * 0.22, 0, torso);
+      r.rotation.x = Math.PI / 2;
+    }
   } else if (kind === 'handbag' || kind === 'briefcase') {
     const bag = new THREE.Group();
     bag.position.set(0, -0.3, 0);
@@ -619,6 +687,16 @@ const FUN_OUTFITS = [
   { name: 'surfer', pattern: 'floral', top: 0xc4705a, pattern2: 0xf3ece0, bottom: 0x6f8fa6, shorts: true, hair: 0xd9c7a3, hairStyle: 'long', extras: ['sunglasses'], skirt: false },
   { name: 'matroos', pattern: 'stripes', top: 0xf3ece0, pattern2: 0x2f3e55, bottom: 0x2f3e55, hat: 'sailor', extras: ['scarf'], scarfColor: 0x2f3e55, skirt: false },
 ];
+
+// Heel zeldzame, over-de-top gasten (wholesome): ze krijgen een eigen melding en een plek in het verzamelboek
+export const WEIRD_LOOKS = {
+  duiker: { top: 0x23303f, sleeveLong: true, bottom: 0x23303f, shoes: 0x23303f, skirt: false, hairStyle: 'short', extras: ['divemask', 'flippers'] },
+  ridder: { top: 0x8c9298, sleeveLong: true, bottom: 0x6c7278, shoes: 0x4a4e52, skirt: false, hat: 'knight', extras: ['armor'] },
+  steltloper: { pattern: 'stripes', top: 0xe9a6a0, pattern2: 0xfaf6ee, sleeveLong: true, bottom: 0x2f3e55, skirt: false, hat: 'tophat', extras: ['stilts', 'bowtie'], tieColor: 0xc0392b },
+  koe: { pattern: 'dots', top: 0xfaf6ee, pattern2: 0x2a2422, sleeveLong: true, bottom: 0xfaf6ee, shoes: 0x2a2422, skirt: false, hat: 'cowhood' },
+  hoorntje: { top: 0xe2a75e, sleeveLong: true, bottom: 0xb97c3a, shoes: 0x6b4a36, skirt: false, hat: 'scoop', extras: ['conesuit'] },
+};
+export const makeWeird = (id) => new Person({ ...WEIRD_LOOKS[id], extras: [...(WEIRD_LOOKS[id].extras ?? [])] });
 
 const FUN_TEST = typeof location !== 'undefined' && new URLSearchParams(location.search).has('fun');
 export function makeCustomer(funChance = FUN_TEST ? 1 : 0.2) {

@@ -11,7 +11,7 @@ import * as eco from '../game/economy.js';
 import { bus } from '../bus.js';
 import { t, money } from '../i18n.js';
 import { INGREDIENTS } from '../game/metadata.js';
-import { makeKid, makeCone, makeWorker } from './characters.js';
+import { makeKid, makeCone, makeWorker, makeWeird, WEIRD_LOOKS } from './characters.js';
 import { buildIceCart, cartTier } from './icecart.js';
 import { brandColor } from '../game/cosmetics.js';
 import { prop } from './assets.js';
@@ -265,11 +265,29 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
   }
 
   /* ================= speciale klanten ================= */
-  const timers = { critic: rand(90, 130), kid: rand(25, 45), vip: rand(15, 25), bike: rand(30, 45), rocket: rand(35, 50), gondola: rand(40, 60) };
+  const timers = { weird: rand(70, 120), critic: rand(90, 130), kid: rand(25, 45), vip: rand(15, 25), bike: rand(30, 45), rocket: rand(35, 50), gondola: rand(40, 60) };
   const groupsSeen = new Set();
   let groupId = 0;
   function specialTick(dt) {
     for (const k of Object.keys(timers)) timers[k] -= dt;
+    // heel zeldzaam: een over-de-top gast (duiker, ridder, steltloper, koeienpak, wandelend hoorntje)
+    if (timers.weird <= 0) {
+      timers.weird = rand(110, 200) * (window.__weirdFast ? 0.05 : 1);
+      if (state.opened !== false && (state.served || 0) >= 15 && theme !== 'moon') {
+        const ids = Object.keys(WEIRD_LOOKS);
+        const seen = state.G.book?.visitors || {};
+        // nog niet geziene gasten eerst, zodat het boek zich vult
+        const fresh = ids.filter((id) => !seen['weird.' + id]);
+        const pool = fresh.length && Math.random() < 0.7 ? fresh : ids;
+        const id = pool[Math.floor(Math.random() * pool.length)];
+        const c = sim.spawn(false, { person: makeWeird(id), extra: { weird: id, payMult: 2.5, patience: 30 } });
+        if (c) {
+          hud.toast(t('weird.' + id));
+          bus.emit('visitor', 'weird.' + id);
+          fx.floatText(c.p.root.position.clone().setY(c.p.lift ? 3.4 : 2.6), t('weird.' + id + '.say'), '#FFF4E3', 0.42);
+        }
+      }
+    }
     // de recensent komt zelden: de eerste keer na een dag spelen, daarna hooguit één keer per week
     if (timers.critic <= 0) {
       timers.critic = 30;
@@ -407,6 +425,9 @@ export function createSpecials({ scene, overlay, state, sim, fx, audio, hud, pla
     update,
     claimVan,
     /** test/debug: de ijscokar nu laten komen */
+    forceWeird() {
+      timers.weird = 0;
+    },
     forceVan(tier) {
       if (tier != null) (cartTierNow = -1), (window.__cartTier = tier);
       vanState.phase = 'off';

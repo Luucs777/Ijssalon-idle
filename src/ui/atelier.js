@@ -37,7 +37,7 @@ export function createAtelier({ state, hud, audio, menus }) {
           .join('')}</div>`;
       const known = state.G.creations?.[CR.creationKey(pick.base, pick.mix, pick.top)];
       html = `<div class="cr-make"><div class="cr-prev">${cone(pick.base, pick.mix, pick.top, known?.stars)}<b>${CR.nameOf(pick.base, pick.mix, pick.top, t)}</b><small>${known ? t('cr.known', { p: Math.round((CR.priceMult(known.stars) - 1) * 100) }) : t('cr.unknown')}</small></div>
-        ${chips(bases, 'base', t('cr.base'))}${chips(CR.MIXINS, 'mix', t('cr.mix'))}${chips(CR.TOPPINGS, 'top', t('cr.top'))}
+        ${chips(bases, 'base', t('cr.base'))}${chips(CR.mixinsFor(state.G), 'mix', t('cr.mix') + (CR.oddUnlocked(state.G) ? '' : ' · ' + t('cr.oddLocked', { n: CR.ODD_UNLOCK })))}${chips(CR.TOPPINGS, 'top', t('cr.top'))}
         ${known ? '' : `<button class="buy can" id="cr-go"><span>${t('cr.make')}</span><b>${money(CR.createCost())}</b></button>`}
         <p class="sheet-text small">${t('cr.hint')}</p></div>`;
     } else if (tab === 'mine') {
@@ -79,7 +79,15 @@ export function createAtelier({ state, hud, audio, menus }) {
         return hud.toast(t('toast.notEnough'));
       }
       audio.play(r.stars === 3 ? 'cash' : 'upgrade');
-      hud.toast(t('cr.made' + r.stars));
+      const secret = CR.SECRET[`${pick.mix}:${pick.top}`];
+      const odd = CR.MIXINS.find((m) => m.id === pick.mix)?.odd;
+      hud.toast(r.isNew && secret ? t('cr.secret') : odd && r.stars === 1 ? t('cr.oddMeh') : t('cr.made' + r.stars));
+      if (r.isNew && secret) {
+        // over-de-top: confetti uit het paneel en een applaus
+        audio.play('clap');
+        const prev = body.querySelector('.cr-prev');
+        prev?.animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.18) rotate(-4deg)' }, { transform: 'scale(1)' }], { duration: 700, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+      }
       // automatisch op de kaart als er plek is
       if ((state.creationMenu || []).length < CR.MENU_MAX) CR.toggleMenu(state, r.key);
       render(body, api);
