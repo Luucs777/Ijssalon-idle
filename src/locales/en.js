@@ -1440,4 +1440,5 @@ export default {
   'np.alsoNews': 'Also in the news',
   'np.funny': 'Pigeon claims terrace seat: "I was here first"|Knight in armour orders ice cream for his horse; horse picks pistachio|Council investigates why the canal smells of vanilla|Grandma (87) wins cone contest with three scoops in one bite|{shop}\'s cat appointed official taste panel|Seagull sentenced to a week of sorbet only|Scientists confirm: ice cream tastes better on a bench by the water|Tourist asks the way to {shop} while standing right in front of it|Stilt walker complains: "My ice cream melts faster up here"|Liquorice explosion causes mild panic, mostly happy faces|Cyclist rides three extra laps just to pass {shop} again|Local dog learns \'sit\' for the tip of a cone|Neighbour turns shed into a freezer: "You never know"|Poll: 9 out of 10 canal residents consider sprinkles a vegetable',
   'ms.party': 'PAAARTY!',
+  'combo.big': '{n} in a row! Great job!',
 };

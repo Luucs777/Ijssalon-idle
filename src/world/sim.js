@@ -477,6 +477,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     // munt-pop: hoe langer je combo, hoe hoger het muntje klinkt en hoe groter het bedrag
     const cb = Math.min(combo, 12);
     fx.coins(mat.clone().setY(1.15), (tip ? 8 : 5) + Math.min(6, cb - 1));
+    // combo-mijlpalen: een klein feestje bij 5, 10, 20 en 30 klanten op rij
+    if ([5, 10, 20, 30].includes(combo)) {
+      fx.confetti(mat.clone().setY(2.4), combo >= 20 ? 60 : 30);
+      fx.floatText(mat.clone().setY(3.3), t('combo.big', { n: combo }), '#FF8FB1', 0.62);
+      audio.play('upgrade');
+    }
     fx.floatText(mat.clone().setY(1.75), '+' + money(base), '#FFC857', 0.55 + Math.min(0.3, (cb - 1) * 0.03));
     // combo: toonhoogte stijgt rustig, maximaal ± 6 halve tonen
     if (cb >= 2) setTimeout(() => audio.play('coin', Math.min(1.41, 0.94 + (cb - 2) * 0.06)), 90);

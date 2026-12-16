@@ -100,6 +100,11 @@ export function createHud(state, audio) {
       shown.v = v;
       renderMoney();
     } else {
+      // elke verkoop: de geldbalk veert even op (niet bij grote bedragen tegelijk, die hebben hun eigen moment)
+      if (delta > 0 && src !== 'offline' && performance.now() - (renderMoney.lastPulse || 0) > 350) {
+        renderMoney.lastPulse = performance.now();
+        gsap.fromTo("#money-pill .coin", { scale: 1.25, rotate: -12 }, { scale: 1, rotate: 0, duration: 0.45, ease: "back.out(3)" });
+      }
       gsap.to(shown, {
         v,
         duration: delta > 0 ? 0.6 : 0.3,

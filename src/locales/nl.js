@@ -1440,4 +1440,5 @@ export default {
   'np.alsoNews': 'Ook in het nieuws',
   'np.funny': 'Duif eist zitplaats op terras: "Ik was hier eerst"|Ridder in harnas bestelt ijsje voor zijn paard; paard kiest pistache|Gemeente onderzoekt waarom de gracht naar vanille ruikt|Oma (87) wint hoorntjeswedstrijd met drie bollen in één hap|Kat van {shop} benoemd tot officieel proefpanel|Zeemeeuw veroordeeld tot een week alleen maar sorbet|Wetenschappers bevestigen: ijs smaakt beter op een bankje aan het water|Toerist vraagt de weg naar {shop}, staat er al voor|Steltloper klaagt: "Mijn ijsje smelt sneller hierboven"|Drop-explosie zorgt voor lichte paniek, maar vooral voor blije gezichten|Fietser rijdt drie keer rondje om nog een keer langs {shop} te komen|Lokale hond leert \'zit\' voor een puntje van een hoorntje|Buurman verbouwt schuur tot ijskast: "Je weet maar nooit"|Peiling: 9 op de 10 grachtbewoners vinden hagelslag een groente',
   'ms.party': 'FEEEEEST!',
+  'combo.big': '{n} op rij! Lekker bezig!',
 };
