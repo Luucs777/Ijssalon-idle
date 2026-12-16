@@ -185,6 +185,14 @@ export function createTutorial({ state, hud, audio, world, menus }) {
   }
   function place() {
     if (!cur) return;
+    // Instellingen (of bewaren/testscherm) open: de tutorial even helemaal uit beeld (kaart, handje en donker vlak),
+    // zodat het kruisje zichtbaar en bruikbaar is. Na het sluiten gaat de tutorial verder waar hij was.
+    const paused = ['settings', 'savecode', 'playstats'].includes(hud.sheetKind?.());
+    card.style.visibility = paused ? 'hidden' : '';
+    hand.style.visibility = paused ? 'hidden' : '';
+    dim.style.visibility = paused ? 'hidden' : '';
+    document.body.classList.toggle('tut-paused', paused);
+    if (paused) return;
     // kaart niet over het paneel of de inrichtbalk heen
     const top = !!hud.sheetKind() || ed.active;
     card.classList.toggle('at-top', !!top);
@@ -246,6 +254,7 @@ export function createTutorial({ state, hud, audio, world, menus }) {
     card.remove();
     hand.remove();
     document.getElementById('hud').classList.remove('tut-on');
+    document.body.classList.remove('tut-paused');
     G.tutDone = 1;
     // oude losse tips zijn nu overbodig
     G.tips = G.tips || {};

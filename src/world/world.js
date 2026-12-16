@@ -1063,6 +1063,12 @@ export function createWorld(canvas, state, { audio, hud }) {
     return renderer.domElement.toDataURL('image/png');
   }
   const fxText = (c, txt, col) => fx.floatText(c.p.root.position.clone().setY(2.7), txt, col, 0.55);
+  // alle shaders vooraf klaarzetten (voorkomt haperen in de eerste seconden, ook als je meteen een menu opent)
+  try {
+    renderer.compile(scene, camera);
+  } catch {
+    /* oudere toestellen: dan gewoon bij de eerste beelden */
+  }
   return { fx, construction, pets, pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 

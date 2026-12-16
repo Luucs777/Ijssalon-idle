@@ -61,9 +61,7 @@ body {
   pointer-events: none;
   background: radial-gradient(ellipse 85% 70% at 50% 48%, transparent 58%, rgba(70, 40, 20, 0.22) 100%);
 }
-body.saver #scene {
-  filter: none;
-}
+/* de kleurcorrectie blijft ook in de spaarstand aan (een simpele kleurmatrix kost bijna niets) */
 #hud {
   position: fixed;
   inset: 0;
@@ -1863,8 +1861,8 @@ button:focus-visible {
 .round-btn,
 .nav button,
 .goal {
-  background: rgba(250, 246, 239, 0.94);
-  backdrop-filter: blur(6px);
+  background: rgba(250, 246, 239, 0.97);
+  /* geen backdrop-blur: dat kost telefoons bij elk beeldje veel rekenwerk (haperen bij menu's openen) */
 }
 .goal-bar,
 .rate-row i {
@@ -1882,8 +1880,7 @@ button:focus-visible {
   border-radius: 14px;
 }
 .tabs {
-  background: rgba(47, 42, 38, 0.92);
-  backdrop-filter: blur(6px);
+  background: rgba(47, 42, 38, 0.95);
   border-radius: 18px;
 }
 .tabs button {
@@ -3688,3 +3685,6 @@ button.bk-card { border: 0; font: inherit; color: inherit; cursor: pointer; }
 .sheet-close {
   z-index: 6;
 }
+
+/* tutorial gepauzeerd terwijl de instellingen open zijn: alles in het paneel bruikbaar, ook vegen en de achtergrond */
+body.tut-paused #sheet *, body.tut-paused #scrim { pointer-events: auto !important; }
