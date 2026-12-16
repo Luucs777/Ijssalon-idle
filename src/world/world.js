@@ -28,6 +28,7 @@ import { toppings } from '../game/meta.js';
 import { VIEWS, LAYOUT, setRouter, setShopView } from './layout.js';
 import { createBuilds } from './builds.js';
 import { createPlayer } from './player.js';
+import { createStreetLife } from './streetLife.js';
 import { createPremium } from './premium.js';
 import { buildCoast, buildCoastLot } from './coast.js';
 import { createSpecials } from './specials.js';
@@ -235,6 +236,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   hall.userData.grand.visible = eco.isBuilt(state, 'grandcafe');
   hall.userData.coffee.visible = eco.isBuilt(state, 'koffiehoek');
   const premium = createPremium({ scene, state, isBuilt: (id) => eco.isBuilt(state, id) });
+  const streetLife = createStreetLife({ scene, theme: CONFIG.loc?.theme });
   scene.add(hall);
   const tuin = buildTuin(ZONES.tuin);
   const refreshTuin = () => tuin.userData.update(state.expansion || [], eco.isBuilt(state, 'hall'));
@@ -927,6 +929,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     player.update(dt);
     specials.update(dt);
     premium.update(dt);
+    streetLife.update(dt, Math.max(0, nightK));
     street.update(dt);
     oddities.update(dt);
     construction.update(dt);

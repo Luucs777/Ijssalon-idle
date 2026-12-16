@@ -453,6 +453,12 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     if (cb >= 3) fx.floatText(mat.clone().setY(2.9), t('fx.combo', { n: cb }), cb >= 8 ? '#FF8FB1' : '#FFFFFF', 0.36 + Math.min(0.2, cb * 0.015));
     if (tip) fx.floatText(mat.clone().setY(2.35), '+' + money(tip) + ' ' + t('fx.tip'), '#8EE3D0', 0.42);
     fx.heart(c.p.root.position.clone().setY(2.1));
+    // blije gezichten: af en toe een emoji boven het hoofd, en een klein huppeltje
+    if (Math.random() < 0.4) {
+      const em = ['😋', '😍', '🤩', '🥰', '😄', '🍦'][Math.floor(Math.random() * 6)];
+      setTimeout(() => fx.floatText(c.p.root.position.clone().setY((c.p.lift || 0) + 2.7), em, '#FFFFFF', 0.5), 350);
+      if (c.p.body) gsap.fromTo(c.p.body.position, { y: 0 }, { y: 0.25, duration: 0.18, yoyo: true, repeat: 1, ease: 'power1.out' });
+    }
     audio.play('cash');
     hooks.onServe?.(c, price);
     leave(c);

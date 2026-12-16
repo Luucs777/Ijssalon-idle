@@ -129,8 +129,8 @@ export const CONFIG = {
 
   // Straat en reclame: voorbijgangers lopen langs; een deel komt ijs halen (aantrekkingskracht)
   street: {
-    passerbyEvery: [1.3, 2.4], // seconden tussen voorbijgangers
-    maxPassersby: 9,
+    passerbyEvery: [0.9, 1.8], // seconden tussen voorbijgangers (drukke, levendige straat)
+    maxPassersby: 13,
     baseAttraction: 0.2, // 20% komt binnen zonder reclame
     maxAttraction: 0.9,
   },
