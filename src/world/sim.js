@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { avoidObstacles } from './obstacles.js';
 import gsap from 'gsap';
+import { toon } from './materials.js';
 import { CONFIG } from '../config.js';
 import { LAYOUT, route } from './layout.js';
 import { makeCustomer, makeOwner, makeWorker, makeCone } from './characters.js';
@@ -316,8 +317,37 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     });
   }
 
+  // zichtbaar scheppen: een bal ijs vliegt in een boogje van de bak naar de hand
+  const scoopBallGeo = new THREE.SphereGeometry(0.12, 12, 10);
+  function scoopArc(s, flavor) {
+    if (!s.p?.hand || window.__calm) return;
+    const v = vitrines[eco.flavorIndex(flavor)]?.body;
+    if (!v) return;
+    const from = v.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3((Math.random() - 0.5) * 1.2, 1.35, 0));
+    const ball = new THREE.Mesh(scoopBallGeo, toon(eco.flavorDef(flavor).color));
+    ball.position.copy(from);
+    scene.add(ball);
+    const o = { k: 0 };
+    gsap.to(o, {
+      k: 1,
+      duration: 0.32,
+      ease: 'power1.in',
+      onUpdate: () => {
+        const to = s.p.hand.getWorldPosition(new THREE.Vector3());
+        ball.position.lerpVectors(from, to, o.k);
+        ball.position.y += Math.sin(o.k * Math.PI) * 0.55;
+        ball.scale.setScalar(1 - o.k * 0.35);
+      },
+      onComplete: () => {
+        scene.remove(ball);
+        ball.material.dispose();
+        fx.sparkle?.(s.p.hand.getWorldPosition(new THREE.Vector3()), 4, 0.25);
+      },
+    });
+  }
   function finishOneScoop(s) {
     const flavor = s.task.flavor;
+    scoopArc(s, flavor);
     audio.play('pop');
     const cone = makeCone(eco.flavorDef(flavor).color);
     giveCone(s, cone);

@@ -226,6 +226,8 @@ export function createTutorial({ state, hud, audio, world, menus }) {
       go(i + 1);
       return;
     }
+    // Instellingen (en bewaren/testscherm) gaan voor: dan de stap niet opnieuw openen
+    if (['settings', 'savecode', 'playstats'].includes(hud.sheetKind?.())) return;
     cur.reopen?.();
   }
   let iv = null;

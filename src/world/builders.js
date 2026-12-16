@@ -13,6 +13,7 @@ import {
   tileTexture,
   plasterTexture,
   wallpaperTexture,
+  boardTexture,
   brickGrayTexture,
   boxUVMeters,
   pillTexture,
@@ -612,6 +613,32 @@ export function buildCounterPiece(i) {
   return g;
 }
 
+/** Garnering bovenop een bak, passend bij de smaak (aardbeitjes, nootjes, citroenschijfje, …). */
+function garnish(id, i) {
+  const g = new THREE.Group();
+  g.position.set(0.04, 0.3, i % 2 ? -0.12 : 0.12);
+  const add = (geo, col, x, y, z, rx = 0) => {
+    const m = M(geo, toon(col, { outline: false }), x, y, z, { cast: false });
+    m.rotation.x = rx;
+    g.add(m);
+    return m;
+  };
+  const kind = { aardbei: 'berry', pistache: 'nut', vanille: 'pod', mango: 'cube', kokos: 'flake', citroen: 'slice', chocolade: 'chip', stroopwafel: 'waffle', bosbes: 'blue' }[id] || 'cherry';
+  if (kind === 'berry') for (let k = 0; k < 2; k++) add(new THREE.ConeGeometry(0.045, 0.09, 8), 0xd8344a, -0.04 + k * 0.09, 0.03, 0, Math.PI);
+  else if (kind === 'nut') for (let k = 0; k < 4; k++) add(new THREE.IcosahedronGeometry(0.03, 0), 0x8fb86a, Math.cos(k * 1.6) * 0.06, 0.02, Math.sin(k * 1.6) * 0.06);
+  else if (kind === 'pod') add(new THREE.CapsuleGeometry(0.012, 0.16, 2, 4), 0x3a2a22, 0, 0.02, 0).rotation.z = Math.PI / 2;
+  else if (kind === 'cube') for (let k = 0; k < 3; k++) add(new THREE.BoxGeometry(0.05, 0.05, 0.05), 0xf2a23a, Math.cos(k * 2) * 0.06, 0.03, Math.sin(k * 2) * 0.06);
+  else if (kind === 'flake') for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.06, 0.01, 0.03), 0xffffff, Math.cos(k) * 0.06, 0.02, Math.sin(k * 1.7) * 0.06).rotation.y = k;
+  else if (kind === 'slice') {
+    add(new THREE.CylinderGeometry(0.07, 0.07, 0.015, 12), 0xf7e36a, 0, 0.04, 0, 1.1);
+    add(new THREE.CylinderGeometry(0.055, 0.055, 0.018, 12), 0xfff6b0, 0, 0.041, 0.004, 1.1);
+  } else if (kind === 'chip') for (let k = 0; k < 5; k++) add(new THREE.ConeGeometry(0.02, 0.03, 5), 0x4a2a1a, Math.cos(k * 1.3) * 0.07, 0.02, Math.sin(k * 1.3) * 0.07);
+  else if (kind === 'waffle') add(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 12), 0xd8a24e, 0, 0.03, 0, 0.6);
+  else if (kind === 'blue') for (let k = 0; k < 4; k++) add(new THREE.SphereGeometry(0.03, 8, 6), 0x5a5ab0, Math.cos(k * 1.6) * 0.06, 0.02, Math.sin(k * 1.6) * 0.06);
+  else add(new THREE.SphereGeometry(0.05, 10, 8), 0xe8465f, 0, 0.03, 0);
+  return g;
+}
+
 export function buildVitrine(index, flavor) {
   const g = new THREE.Group();
   g.position.set(VITRINE_X[index], 0, VITRINE_Z);
@@ -639,6 +666,18 @@ export function buildVitrine(index, flavor) {
   glassMat.side = THREE.DoubleSide;
   body.add(glass);
   body.add(M(rbox(1.96, 0.06, 0.12, 0.03), toon(PAL.white), 0, 1.55, 0.2));
+  // glans op het glas (een witte streep) en een zacht gloeiende ledstrip in de smaakkleur
+  const shine = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45, depthWrite: false }));
+  shine.position.set(-0.55, 1.31, 0.375);
+  shine.rotation.set(-0.55, 0, 0.5);
+  shine.renderOrder = 3;
+  body.add(shine);
+  const ledCol = new THREE.Color(flavor.color).lerp(new THREE.Color(0xffffff), 0.5).getHex();
+  body.add(M(new THREE.BoxGeometry(1.9, 0.025, 0.03), new THREE.MeshToonMaterial({ color: ledCol, emissive: ledCol, emissiveIntensity: 0.6 }), 0, 1.53, 0.27, { cast: false }));
+  // naambordje met de smaak op de voorkant
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.22), new THREE.MeshBasicMaterial({ map: boardTexture(tr('flavor.' + flavor.id), '#F5EEE3', '#2F2A26'), transparent: true }));
+  plate.position.set(0, 0.52, 0.505);
+  body.add(plate);
   for (const x of [-0.96, 0.96]) {
     const side = M(rbox(0.07, 0.5, 0.95, 0.03), toon(PAL.white), x, 1.25, 0);
     body.add(side);
@@ -665,6 +704,11 @@ export function buildVitrine(index, flavor) {
     t.add(M(new THREE.SphereGeometry(0.14, 14, 10), scoopMat, 0.03, 0.26, 0.14));
     t.add(M(new THREE.SphereGeometry(0.12, 14, 10), scoopLight, -0.05, 0.24, -0.15));
     t.add(M(new THREE.SphereGeometry(0.1, 12, 10), scoopMat, 0.06, 0.3, -0.02));
+    // garnering die bij de smaak past, en een wafeltje erin gestoken
+    const wf = M(rbox(0.05, 0.22, 0.12, 0.01), toon(PAL.wafel), -0.1, 0.36, 0.06);
+    wf.rotation.z = -0.35;
+    t.add(wf);
+    t.add(garnish(flavor.id, i));
     // ijsschep in de bak
     const sp = M(new THREE.CylinderGeometry(0.018, 0.018, 0.36, 6), toon(PAL.steel), 0.1, 0.32, -0.05);
     sp.rotation.z = 0.5;
