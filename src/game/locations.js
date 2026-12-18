@@ -25,14 +25,14 @@ export const LOCATIONS = [
     ],
   },
   {
-    id: 'gracht',
-    theme: 'city',
+    id: 'piazza',
+    theme: 'italy',
     mult: 20,
-    mechanic: 'bike', // bezorgfietsen halen grote bestellingen op
+    mechanic: 'bike', // bezorgers (op de Vespa) halen grote bestellingen op
     flavors: [
-      { id: 'stroopwafel', color: 0xe2b06a, base: 4 },
-      { id: 'chocolade', color: 0x9b6a4a, base: 7 },
-      { id: 'bosbes', color: 0x9c8fe0, base: 12 },
+      { id: 'stracciatella', color: 0xf6f0e4, base: 4 },
+      { id: 'amarena', color: 0xc0485a, base: 7 },
+      { id: 'nocciola', color: 0xbf8f62, base: 12 },
     ],
   },
   {

@@ -2,6 +2,7 @@
 export const THEMES = {
   village: { ground: 0x8fcf7e, tiles: ['#EBDCC0', '#FFF4DC', '#FCEFD3', '#FFF7E6', '#F9EBCC'], curb: 0xe7d3b0, sky: ['#8fd3f4', '#cdeee9', '#fff1d6'], fog: 0xbfe8f2 },
   beach: { ground: 0xf3dca4, tiles: ['#E8C98E', '#F7E3B5', '#F3DBA6', '#FAEBC4', '#F1D69C'], curb: 0xe2c286, sky: ['#5fc8f0', '#b9ecf7', '#fff3d1'], fog: 0xb9ecf7, sea: 0x4cc3e0 },
+  italy: { ground: 0xa9c98a, tiles: ['#E3C9A6', '#F2DFC2', '#EBD3B0', '#F6E7CF', '#DDBF98'], curb: 0xc9a27e, sky: ['#7fc3ef', '#cfe6f2', '#ffe9cc'], fog: 0xcfe6f2 },
   city: { ground: 0x9ec990, tiles: ['#B9B2A8', '#D8D2C8', '#CFC8BD', '#E1DBD1', '#C9C1B5'], curb: 0x9d958a, sky: ['#9fc9e8', '#d6e8ef', '#f4ecdf'], fog: 0xd6e8ef, canal: 0x5aa7c7 },
   fair: { ground: 0x95d47f, tiles: ['#E9C7D8', '#FFE4F0', '#FBDCEA', '#FFF0F6', '#F6D4E3'], curb: 0xe2b3c8, sky: ['#9ad6ff', '#e4d9ff', '#ffe9f4'], fog: 0xe4d9ff },
   snow: { ground: 0xf4f8fb, tiles: ['#D5DEE6', '#EEF3F7', '#E6EDF2', '#F7FAFC', '#E0E8EF'], curb: 0xc9d4de, sky: ['#9cc9ec', '#dbeaf5', '#f7fbff'], fog: 0xdbeaf5 },

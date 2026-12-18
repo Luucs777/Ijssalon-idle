@@ -623,7 +623,7 @@ function garnish(id, i) {
     g.add(m);
     return m;
   };
-  const kind = { aardbei: 'berry', pistache: 'nut', vanille: 'pod', mango: 'cube', kokos: 'flake', citroen: 'slice', chocolade: 'chip', stroopwafel: 'waffle', bosbes: 'blue' }[id] || 'cherry';
+  const kind = { aardbei: 'berry', pistache: 'nut', vanille: 'pod', mango: 'cube', kokos: 'flake', citroen: 'slice', chocolade: 'chip', stroopwafel: 'waffle', bosbes: 'blue', stracciatella: 'chip', amarena: 'cherry', nocciola: 'nut' }[id] || 'cherry';
   if (kind === 'berry') for (let k = 0; k < 2; k++) add(new THREE.ConeGeometry(0.045, 0.09, 8), 0xd8344a, -0.04 + k * 0.09, 0.03, 0, Math.PI);
   else if (kind === 'nut') for (let k = 0; k < 4; k++) add(new THREE.IcosahedronGeometry(0.03, 0), 0x8fb86a, Math.cos(k * 1.6) * 0.06, 0.02, Math.sin(k * 1.6) * 0.06);
   else if (kind === 'pod') add(new THREE.CapsuleGeometry(0.012, 0.16, 2, 4), 0x3a2a22, 0, 0.02, 0).rotation.z = Math.PI / 2;

@@ -10,6 +10,7 @@ export function empireSteps(state, goals) {
   const list = goals.chapters();
   const steps = list.map((ch) => ({ key: ch.key, done: state.goal >= ch.to, cur: state.goal >= ch.from && state.goal < ch.to }));
   steps.push({ key: 'kust', done: !!state.G?.unlocked?.includes('strand'), cur: false });
+  steps.push({ key: 'piazza', done: !!state.G?.unlocked?.includes('piazza'), cur: false });
   const total = Math.max(1, goals.goalCount());
   const p = Math.min(1, (state.goal || 0) / total);
   return { steps, p };
@@ -27,7 +28,7 @@ export function empireHtml(state, goals, { title, intro } = {}) {
     <h2>${title || t('emp.title')}</h2>
     <div class="emp-fien"><span class="emp-ava">${FIEN}</span><p>${intro || (cur ? t('emp.say.' + cur.key) : t('emp.sayDone'))}</p></div>
     <ol class="emp-steps">${steps
-      .map((s, i) => `<li class="${s.done ? 'done' : s.cur ? 'cur' : ''}"><i>${s.done ? '✓' : i + 1}</i><span><b>${t(s.key === 'kust' ? 'emp.kust' : 'chapter.' + s.key)}</b><small>${t('emp.what.' + s.key)}</small></span></li>`)
+      .map((s, i) => `<li class="${s.done ? 'done' : s.cur ? 'cur' : ''}"><i>${s.done ? '✓' : i + 1}</i><span><b>${t(s.key === 'kust' || s.key === 'piazza' ? 'emp.' + s.key : 'chapter.' + s.key)}</b><small>${t('emp.what.' + s.key)}</small></span></li>`)
       .join('')}</ol>
     <button class="buy can" data-close>${t('emp.ok')}</button>
   </div>`;

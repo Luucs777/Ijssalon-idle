@@ -31,6 +31,7 @@ import { createPlayer } from './player.js';
 import { createStreetLife } from './streetLife.js';
 import { createPremium } from './premium.js';
 import { buildCoast, buildCoastLot } from './coast.js';
+import { buildPiazza, buildPiazzaLot } from './piazza.js';
 import { createSpecials } from './specials.js';
 import { buildStreet, createStreet } from './street.js';
 import { buildHall, buildLot, buildIndoorTable, buildTuin } from './hall.js';
@@ -115,6 +116,13 @@ export function createWorld(canvas, state, { audio, hud }) {
   // tweede zaak aan de kust: strand, zee, duinen, vuurtoren en strandhuisjes
   const isCoast = CONFIG.loc?.theme === 'beach';
   const coast = isCoast ? buildCoast() : null;
+  // derde zaak: Italiaans plein met fontein, klokkentoren en gestuukte panden
+  const isItaly = CONFIG.loc?.theme === 'italy';
+  const piazza = isItaly ? buildPiazza() : null;
+  if (piazza) {
+    scene.add(piazza.group);
+    decor.visible = false;
+  }
   if (coast) {
     scene.add(coast.group);
     plaza.traverse((o) => {
@@ -251,7 +259,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     editor?.redrawGrid();
   });
   bus.on('built', refreshTuin);
-  const lot = isCoast ? buildCoastLot(LAYOUT.hall) : buildLot();
+  const lot = isCoast ? buildCoastLot(LAYOUT.hall) : isItaly ? buildPiazzaLot(LAYOUT.hall) : buildLot();
   lot.visible = !hall.visible;
   shop.hallFiller.visible = !hall.visible;
   scene.add(lot);
@@ -991,6 +999,7 @@ export function createWorld(canvas, state, { audio, hud }) {
     for (const o of spinners) o.userData.mill ? (o.rotation.z -= vdt * 0.35) : (o.rotation.y += vdt * 1.2);
     canal?.userData.update(vdt);
     coast?.update(vdt, time);
+    piazza?.update(vdt, time);
     // grachtgeluiden af en toe: meeuwen (overdag) en een bootje
     ambT -= vdt;
     if (ambT <= 0) {

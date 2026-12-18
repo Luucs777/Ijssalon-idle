@@ -134,14 +134,16 @@ async function boot() {
       if (r) setTimeout(() => hud.toast(t('event.reward')), 1500);
     } else meta.onLocationComplete(root, id);
   });
-  // tweede zaak: na het grand café komt "Aan de kust" vrij
+  // volgende zaak: na het grand café komt de volgende vrij (gracht → kust → Italiaans plein)
+  const PLAYABLE = 3;
   bus.on('built', (id) => {
-    if (id !== 'grandcafe' || root.current !== LOCATIONS[0].id) return;
-    const next = LOCATIONS[1];
+    const i = LOCATIONS.findIndex((l) => l.id === root.current);
+    if (id !== 'grandcafe' || i < 0 || i + 1 >= PLAYABLE) return;
+    const next = LOCATIONS[i + 1];
     if (!next || meta.isUnlocked(root, next.id)) return;
     root.G.unlocked.push(next.id);
     bus.emit('locationUnlocked', next.id);
-    setTimeout(() => hud.toast(t('coast.unlocked')), 2500);
+    setTimeout(() => hud.toast(t(next.id === 'strand' ? 'coast.unlocked' : 'piazza.unlocked')), 2500);
   });
   const onTravel = (stars) => {
       writeSave(root);
