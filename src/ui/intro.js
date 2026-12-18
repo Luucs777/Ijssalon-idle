@@ -1,7 +1,8 @@
-// Korte intro (±25 seconden, altijd over te slaan): je krijgt de sleutel van een leeg ijszaakje aan de gracht.
-// Vier plaatjes met korte tekst; tik om door te gaan. Fien, de oude ijsmaker, is je mentor.
+// Korte intro (±25 seconden, altijd over te slaan): Fiens beroemde ijsimperium van vroeger, alles verkocht op één
+// leeg pandje na, en jij krijgt de sleutel om het weer op te bouwen. Vier plaatjes; Fien is je mentor.
 import gsap from 'gsap';
 import { t } from '../i18n.js';
+import { EMPIRE } from './storyArt.js';
 
 export const FIEN = `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#C9B6D8"/><circle cx="20" cy="9" r="4.5" fill="#D9D4CE"/><circle cx="20" cy="18" r="8" fill="#EBC3A4"/><path d="M12 17c0-7 16-7 16 0-2-3-5-4-8-4s-6 1-8 4z" fill="#E4DFD8"/><circle cx="16.8" cy="18.5" r="2.4" fill="none" stroke="#5B3A29" stroke-width="1"/><circle cx="23.2" cy="18.5" r="2.4" fill="none" stroke="#5B3A29" stroke-width="1"/><path d="M19.2 18.5h1.6" stroke="#5B3A29" stroke-width="1"/><circle cx="16.8" cy="18.6" r=".8" fill="#2A2422"/><circle cx="23.2" cy="18.6" r=".8" fill="#2A2422"/><path d="M17.5 22.6c1.6 1.2 3.4 1.2 5 0" stroke="#9A5A48" stroke-width="1" fill="none" stroke-linecap="round"/><path d="M8 37c2-7 7-10 12-10s10 3 12 10" fill="#F3ECE0"/><path d="M14 28c2 3 10 3 12 0l1 9H13z" fill="#C4705A"/></svg>`;
 
@@ -29,18 +30,32 @@ const SHOP = (lit) => `<g>
 </g>`;
 const KEY = `<g transform="translate(206 120) rotate(-20)"><circle r="16" fill="none" stroke="#D6A548" stroke-width="7"/><rect x="14" y="-4" width="44" height="8" rx="3" fill="#D6A548"/><rect x="44" y="4" width="6" height="10" fill="#D6A548"/><rect x="52" y="4" width="5" height="7" fill="#D6A548"/></g>`;
 
+// de route: zes stappen van kraampje naar grand café (de hoofdstukken)
+const ROUTE = () => {
+  const keys = ['kraam', 'personeel', 'salon', 'binnen', 'topzaak', 'grand'];
+  const pts = [[42, 168], [96, 128], [156, 150], [206, 106], [254, 128], [282, 64]];
+  const path = 'M' + pts.map((p) => p.join(' ')).join(' L');
+  return `<svg viewBox="0 0 320 220">${SKY('#BFE0EA', '#FFF4E3')}
+    <path d="${path}" stroke="#C9973B" stroke-width="5" fill="none" stroke-dasharray="2 9" stroke-linecap="round"/>
+    ${pts
+      .map(
+        ([x, y], k) => `<g transform="translate(${x} ${y})"><circle r="${k === 5 ? 17 : 13}" fill="${k === 0 ? '#C4705A' : k === 5 ? '#FFC857' : '#fff'}" stroke="#5B3A29" stroke-width="2.5"/>
+        <text y="5" text-anchor="middle" font-size="${k === 5 ? 16 : 13}" font-weight="800" fill="${k === 0 ? '#fff' : '#5B3A29'}">${k === 5 ? '★' : k + 1}</text>
+        <text y="${k % 2 ? -20 : 30}" text-anchor="middle" font-size="10" font-weight="700" fill="#5B3A29">${t('chapter.' + keys[k])}</text></g>`,
+      )
+      .join('')}</svg>`;
+};
+// het volgebouwde imperium van vroeger: een echte foto uit het spel (valt terug op een tekening)
+const EMPIRE_PANEL = () =>
+  EMPIRE
+    ? `<div class="intro-photo"><img src="${EMPIRE}" alt=""><span>${t('emp.title')}</span></div>`
+    : `<svg viewBox="0 0 320 220">${SKY('#BFE0EA', '#F3F1E6')}${HOUSE(10, 60, 120, '#9C5A43')}${HOUSE(70, 50, 100, '#C9A27E', 'gable')}${SHOP(true)}${HOUSE(200, 56, 110, '#6F7F8C')}${HOUSE(256, 60, 128, '#A86A52')}${WATER}</svg>`;
+
 const PANELS = [
-  () => `<svg viewBox="0 0 320 220">${SKY('#F6C99A', '#F9E8CF')}${HOUSE(10, 60, 120, '#9C5A43')}${HOUSE(70, 50, 100, '#C9A27E', 'gable')}${SHOP(false)}${HOUSE(200, 56, 110, '#6F7F8C')}${HOUSE(256, 60, 128, '#A86A52')}${WATER}</svg>`,
+  EMPIRE_PANEL,
   () => `<svg viewBox="0 0 320 220">${SKY('#F9E1C2', '#FFF4E3')}<circle cx="110" cy="112" r="70" fill="#E8D8EA"/><g transform="translate(62 50) scale(2.6)">${FIEN.replace('<svg viewBox="0 0 40 40" aria-hidden="true">', '').replace('</svg>', '')}</g>${KEY}</svg>`,
-  () => `<svg viewBox="0 0 320 220">${SKY('#BFE0EA', '#F3F1E6')}${HOUSE(10, 60, 120, '#9C5A43')}${HOUSE(70, 50, 100, '#C9A27E', 'gable')}${SHOP(true)}${HOUSE(200, 56, 110, '#6F7F8C')}${HOUSE(256, 60, 128, '#A86A52')}${WATER}
-    <g fill="#5B3A29"><circle cx="100" cy="160" r="5"/><rect x="96" y="164" width="8" height="10" rx="3"/><circle cx="226" cy="160" r="5"/><rect x="222" y="164" width="8" height="10" rx="3"/></g>
-    <g><path d="M150 54l4 10 11 1-8 7 3 11-10-6-10 6 3-11-8-7 11-1z" fill="#FFC857"/></g></svg>`,
-  () => `<svg viewBox="0 0 320 220">${SKY('#2E3A5C', '#6F6A8F')}
-    ${Array.from({ length: 22 }, (_, i) => `<circle cx="${(i * 47) % 320}" cy="${(i * 29) % 110}" r="${i % 3 ? 1.2 : 2}" fill="#FFF4E0"/>`).join('')}
-    <circle cx="258" cy="52" r="26" fill="#F3EBD6"/><circle cx="250" cy="46" r="5" fill="#DCD2BB"/><circle cx="266" cy="60" r="4" fill="#DCD2BB"/>
-    <g opacity=".9"><rect x="18" y="112" width="20" height="58" fill="#4E5874"/><rect x="42" y="96" width="26" height="74" fill="#59627F"/><rect x="72" y="120" width="18" height="50" fill="#4E5874"/></g>
-    ${SHOP(true)}<rect y="170" width="320" height="50" fill="#3E4A68"/>
-    <path d="M160 92c20-40 60-56 98-40" stroke="#FFC857" stroke-width="3" fill="none" stroke-dasharray="6 6"/></svg>`,
+  () => `<svg viewBox="0 0 320 220">${SKY('#F6C99A', '#F9E8CF')}${HOUSE(10, 60, 120, '#9C5A43')}${HOUSE(70, 50, 100, '#C9A27E', 'gable')}${SHOP(false)}${HOUSE(200, 56, 110, '#6F7F8C')}${HOUSE(256, 60, 128, '#A86A52')}${WATER}</svg>`,
+  ROUTE,
 ];
 
 export function intro() {

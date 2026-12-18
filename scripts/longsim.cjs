@@ -32,6 +32,10 @@ const MIN = +(process.env.MIN || 6);
   await p.addInitScript(() => {
     window.__allBuys = (g) => {
       const s = g.state, eco = g.eco, out = [];
+      for (const id of Object.keys(s.flavors)) if (s.flavors[id].unlocked) {
+        if (eco.recipeReady && eco.recipeReady(s, id)) out.push(['recept', eco.recipeCost(s, id), () => eco.buyRecipe(s, id)]);
+        if (eco.isMaxTubs && !eco.isMaxTubs(s, id)) out.push(['bakken', eco.tubCost(s, id), () => eco.buyTub(s, id)]);
+      }
       for (const id of Object.keys(s.flavors)) if (s.flavors[id].unlocked && !eco.isMaxLevel(s, id)) out.push(['vitrine', eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id), () => (eco.gatePending(s, id) ? eco.startVitGate(s, id) === true : eco.upgradeFlavor(s, id))]);
       for (const d of eco.buildDefs()) if (eco.buildAvailable(s, d) && eco.crewFree(s)) out.push(['bouw:' + d.id, d.cost - eco.buildPaid(s, d.id), () => (eco.payBuild(s, d.id, d.cost - eco.buildPaid(s, d.id)), true)]);
       for (const id of Object.keys(g.terrace.TERRACE)) { const c = g.terrace.terraceCost(s, id); if (c != null) out.push(['terras', c, () => g.terrace.buyTerrace(s, id)]); }
@@ -136,11 +140,13 @@ const MIN = +(process.env.MIN || 6);
         const saving = goal && goal.t === 'build' && eco.buildDef(goal.id) && !eco.isBuilt(s, goal.id) && s.money < eco.buildDef(goal.id).cost;
         // overschot: vitrines verbeteren, eerst de goedkoopste
         const cheap = fl.filter((id) => s.flavors[id].unlocked && !eco.isMaxLevel(s, id)).sort((a, b2) => eco.upgradeCost(s, a) - eco.upgradeCost(s, b2));
-        if (!saving) {
+        // ook tijdens het sparen koopt een echte speler kleine dingen (onder 15% van het saldo)
+        const room = saving ? 0.15 : 0.5;
+        {
           const all = window.__allBuys(g).sort((a, b) => a[1] - b[1]);
-          for (const o of all.slice(0, 3)) if (s.money > o[1] * 2 && o[2]()) buy(o[0]);
+          for (const o of all.slice(0, 3)) if (o[1] <= s.money * room && o[2]()) buy(o[0]);
         }
-        if (!saving) for (const id of cheap) if (s.money > (eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id)) * 2) upFlavor(id);
+        for (const id of cheap) if ((eco.gatePending(s, id) ? eco.gateCost(s, id) : eco.upgradeCost(s, id)) <= s.money * room) upFlavor(id);
         // familiehulp: één keer per dag op de langste klus
         const jobs = g.crew.runningJobs(s).sort((a, b2) => b2.until - a.until);
         if (jobs.length && g.crew.familyReady(s.G) && g.crew.jobLeft(s, jobs[0].key) > 20 * 60e3) {

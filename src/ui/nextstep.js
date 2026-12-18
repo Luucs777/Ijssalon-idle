@@ -66,12 +66,16 @@ export function createNextStep({ state, hud, audio, world }) {
             : t('ns.' + b.kind);
       out.push({ key: 'build:' + b.id, kind: 'build', id: b.id, icon: 'build', title: t('ns.build', { what: buildName(b.id) }), benefit, cost: left, inside: b.pos[0] > 9, store: b.kind === 'table' ? 'table' : b.kind === 'flavor' ? 'vit' : null });
     }
+    const a0 = (id) => eco.priceOf(state, id);
     for (const id of eco.unlockedFlavors(state)) {
       if (eco.isMaxLevel(state, id)) continue;
       const lvl = state.flavors[id].level;
-      const a = eco.priceOf(state, id),
-        b = eco.priceAtLevel(id, lvl + 1, state);
-      out.push({ key: 'up:' + id, kind: 'up', id, icon: 'up', title: t('ns.upgrade', { f: fname(id), l: lvl + 1 }), benefit: t('ns.upgradeSub', { a: money(a), b: money(b) }), cost: eco.upgradeCost(state, id) });
+      const a = eco.scoopTimeAtLevel(lvl).toFixed(2).replace('.', ','),
+        b = eco.scoopTimeAtLevel(lvl + 1).toFixed(2).replace('.', ',');
+      out.push({ key: 'up:' + id, kind: 'up', id, icon: 'up', title: t('ns.upgrade', { f: fname(id), l: lvl + 1 }), benefit: t('ns.upgradeSub', { a: a + ' s', b: b + ' s' }), cost: eco.upgradeCost(state, id) });
+      if (eco.recipeReady(state, id))
+        out.push({ key: 'rec:' + id, kind: 'up', id, icon: 'up', title: t('ns.recipe', { f: fname(id) }), benefit: t('ns.upgradeSub', { a: money(a0(id)), b: money(eco.priceAtRecipe(id, eco.recipeOf(state, id) + 1, state)) }), cost: eco.recipeCost(state, id) });
+      if (!eco.isMaxTubs(state, id)) out.push({ key: 'tub:' + id, kind: 'up', id, icon: 'up', title: t('ns.tub', { f: fname(id) }), benefit: t('ns.tubSub'), cost: eco.tubCost(state, id) });
     }
     if (eco.canHire(state) && eco.hireCost(state) != null) out.push({ key: 'hire', kind: 'hire', icon: 'hire', title: t('ns.hire'), benefit: t('ns.hireSub'), cost: eco.hireCost(state) });
     for (const id of eco.MENU_IDS) {

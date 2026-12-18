@@ -577,14 +577,14 @@ export function createWorld(canvas, state, { audio, hud }) {
     fx.sparkle(v.scoopTop.clone().setY(1.6), 8, 0.7);
     audio.play('upgrade');
   }
-  bus.on('upgrade', (id, lvl, milestone) => {
+  bus.on('upgrade', (id, lvl, milestone, kind) => {
     const i = eco.flavorIndex(id);
     refreshVitrine(i);
     celebrate(i);
     if (milestone) {
       fx.confetti(vitrines[i].scoopTop.clone().setY(2.6), 90);
       fx.floatText(vitrines[i].scoopTop.clone().setY(2.9), t('fx.milestone'), '#FFC857', 0.6);
-      hud.toast(t('toast.milestone', { flavor: t('flavor.' + id) }));
+      if (kind !== 'recipe') hud.toast(t('toast.milestone', { flavor: t('flavor.' + id) }));
     }
   });
   bus.on('unlock', (id) => {
@@ -1078,7 +1078,7 @@ export function createWorld(canvas, state, { audio, hud }) {
   } catch {
     /* oudere toestellen: dan gewoon bij de eerste beelden */
   }
-  return { fx, construction, pets, pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
+  return { overlay, fx, construction, pets, pick, V3: THREE.Vector3, fxText, snapshot, counters, syncFloor, tables, messes, cash, specials, street, rig, oddities, builds, vitrines, editor, update, step, player, toScreen, tutorialTarget, goalTarget, renderer, scene, camera, sim };
 }
 
 /** Lucht: zacht verloop van hemelsblauw naar een warme horizon. */

@@ -452,6 +452,11 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
     const comboMult = 1 + (combo - 1) * CONFIG.combo.step;
     bus.emit('combo', combo, comboMult);
     if (combo === 5) eco.stat(state, 'combo5');
+    // meer bakken in de vitrine: soms neemt een klant er een tweede bol bij
+    if (Math.random() < eco.doubleChance(state, c.flavor)) {
+      c.payMult = (c.payMult || 1) * 2;
+      fx.floatText(c.p.root.position.clone().setY(3.5), t('vit.double'), '#F2C14E', 0.4);
+    }
     const crD = c.creation && state.G.creations?.[c.creation];
     const isFav = c.flavor === SEA.favFlavor(state);
     if (isFav && SEA.countFav(state.G)) bus.emit('toastSeason');
@@ -707,7 +712,7 @@ export function createSim({ scene, overlay, state, fx, audio, vitrines }) {
   function pickFlavor() {
     const ids = eco.unlockedFlavors(state);
     const fav = SEA.favFlavor(state);
-    const weights = ids.map((id, i) => (1 + i * 0.35) * (id === fav && ids.length > 1 ? 2.2 : 1));
+    const weights = ids.map((id, i) => (1 + i * 0.35) * (id === fav && ids.length > 1 ? 2.2 : 1) * (1 + (eco.tubsOf(state, id) - 1) * 0.25));
     let r = Math.random() * weights.reduce((a, b) => a + b, 0);
     for (let i = 0; i < ids.length; i++) {
       r -= weights[i];

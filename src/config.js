@@ -20,12 +20,25 @@ export const CONFIG = {
     maxLevel: 100,
     upgradeGrowth: 1.16, // kosten × dit per niveau (sneller dan de opbrengst: geleidelijk trager, geen muur)
     upgradeBase: [20, 45, 140], // kosten niveau 1→2 per vitrine
-    pricePerLevel: 0.07, // +7% basisprijs per niveau
-    milestones: [10, 25, 50, 75, 100], // bij elk: prijs ×2 en de vitrine wordt mooier
-    milestoneMult: 1.5,
+    // Drie soorten upgrades per vitrine:
+    //  - niveau = schepsnelheid (sneller scheppen; bij mijlpalen een flinke extra sprong)
+    //  - bakken = aantal smaken in de vitrine (meer keuze: meer klanten, vaker een dubbele bol)
+    //  - recept = de ijsprijs (weinig, grote, dure stappen; elke stap vraagt eerst 10 niveaus schepsnelheid)
+    milestones: [10, 25, 50, 75, 100], // bij elk: verbouwing + extra snelheid, vitrine wordt mooier
     scoopTime: 1.5, // seconden scheppen op niveau 1
     scoopTimeFactor: 0.99, // × dit per niveau (sneller)
-    minScoopTime: 0.45,
+    milestoneSpeed: 0.92, // × scheptijd per bereikte mijlpaal
+    minScoopTime: 0.35,
+    tubsMax: 6,
+    tubCost: 6, // × upgradeBase voor de 2e bak
+    tubGrowth: 3.2,
+    tubCustomers: 0.05, // +5% klanten per extra bak (alle vitrines samen)
+    tubDouble: 0.05, // +5% kans op een dubbele bol per extra bak van die smaak
+    recipeMax: 13,
+    recipeMult: 1.4, // prijs × dit per receptstap
+    recipeCost: 8, // × upgradeBase voor recept 2
+    recipeGrowth: 2.2,
+    recipeNeed: 5, // recept r+1 vraagt schepniveau ≥ r × dit
   },
 
   /* ---------------- personeel (A3) ---------------- */

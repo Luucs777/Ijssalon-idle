@@ -10,6 +10,7 @@ import * as platform from "../platform/index.js";
 import { bus } from "../bus.js";
 import { t, money, short, amount, dateText } from "../i18n.js";
 import { INGREDIENTS } from "../game/metadata.js";
+import { empireHtml } from './empire.js';
 import * as ST from "../game/staff.js";
 
 export const ICON = {
@@ -284,6 +285,12 @@ export function createHud(state, audio) {
     // uitleg gaat nu via Sanne (features.js)
     $("hint").hidden = true;
   }
+  // hoofdstukregel: laat zien waar je naartoe werkt (Fiens imperium)
+  $("goal-chapter").addEventListener("click", (e) => {
+    e.stopPropagation();
+    audio.play("tap");
+    openModal(empireHtml(state, goals));
+  });
   $("goal").addEventListener("click", () => {
     if (!goals.goalDone(state)) {
       gsap.fromTo(
@@ -337,16 +344,8 @@ export function createHud(state, audio) {
   });
 
   function chapterDone(ch) {
-    const nextCh = goals.chapters()[ch.index + 1];
-    openModal(`
-      <div class="modal-card stars-card">
-        <div class="chapter-num">${t("chapter.label", { n: ch.index + 1, name: "" }).replace(/[·\s]+$/, "")}</div>
-        <h2>${t("chapter." + ch.key)}</h2>
-        <p>${t("chapter.done")}</p>
-        <p class="chapter-reward">${ICON.sprinkle} +5</p>
-        ${nextCh ? `<p class="small">${t("chapter.next", { name: t("chapter." + nextCh.key) })}</p>` : ""}
-        <button class="buy can" data-close>${t("stars.ok")}</button>
-      </div>`);
+    // hoofdstuk af: Fiens imperium krijgt weer een stukje kleur terug
+    openModal(empireHtml(state, goals, { title: t("chapter." + ch.key) + " ✓", intro: t("emp.chapterDone") + ` <b>${ICON.sprinkle} +5</b>` }));
     audio.play("hire");
   }
 
@@ -500,18 +499,60 @@ export function createHud(state, audio) {
       .filter((m) => m <= lvl)
       .pop();
     const pct = ms ? ((lvl - prevMs) / (ms - prevMs)) * 100 : 100;
+    const rec = eco.recipeOf(state, id);
+    const tubs = eco.tubsOf(state, id);
+    const recMax = eco.isMaxRecipe(state, id);
+    const tubMax = eco.isMaxTubs(state, id);
+    const recCost = eco.recipeCost(state, id);
+    const tubCost = eco.tubCost(state, id);
+    const recBtn = recMax
+      ? `<p class="vc-note">${t("vit.recipeMax")}</p>`
+      : eco.recipeReady(state, id)
+        ? `<button class="vc-buy ${state.money >= recCost ? "can" : ""}" data-act="recipe"><span>${t("vit.recipeBuy")}</span><b>${money(recCost)}</b></button>`
+        : `<p class="vc-note lock">${t("vit.recipeNeed", { n: eco.recipeNeedLevel(state, id) })}</p>`;
+    const tubBtn = tubMax
+      ? `<p class="vc-note">${t("vit.tubsMax")}</p>`
+      : `<button class="vc-buy ${state.money >= tubCost ? "can" : ""}" data-act="tub"><span>${t("vit.tubBuy")}</span><b>${money(tubCost)}</b></button>`;
+    const tubDots = Array.from({ length: CONFIG.vitrine.tubsMax }, (_, k) => `<i class="${k < tubs ? "on" : ""}" style="${k < tubs ? `background:${hexCss(f.color)}` : ""}"></i>`).join("");
     $("sheet-body").innerHTML = `
-      <div class="milestone">
-        <div class="ms-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
-        <span>${ms ? t("sheet.milestone", { n: ms }) : t("sheet.allMilestones")}</span>
+      <div class="vit-card">
+        <div class="vc-head"><b>${t("vit.recipe")}</b><span>${rec} / ${CONFIG.vitrine.recipeMax}</span></div>
+        <div class="vc-row"><span>${t("sheet.price")}</span><b>${money(eco.priceOf(state, id))}${recMax ? "" : ` <em>→ ${money(eco.priceAtRecipe(id, rec + 1, state))}</em>`}</b></div>
+        ${recBtn}
       </div>
-      <div class="seg" role="group" aria-label="${t("sheet.buyAmount")}">
-        ${[1, 10, "max"].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === "max" ? t("buy.max") : "×" + c}</button>`).join("")}
+      <div class="vit-card">
+        <div class="vc-head"><b>${t("vit.tubs")}</b><span>${tubs} / ${CONFIG.vitrine.tubsMax}</span></div>
+        <div class="vc-tubs">${tubDots}</div>
+        <p class="vc-eff">${t("vit.tubEff", { c: Math.round(CONFIG.vitrine.tubCustomers * 100), d: Math.round(CONFIG.vitrine.tubDouble * 100) })}</p>
+        ${tubBtn}
       </div>
-      <div class="stats">
-        <div><span>${t("sheet.price")}</span><b>${money(eco.priceOf(state, id))}${max ? "" : ` <em>→ ${money(eco.priceAtLevel(id, to, state))}</em>`}</b></div>
-        <div><span>${t("sheet.speed")}</span><b>${t("sheet.seconds", { n: s1 })}${max ? "" : ` <em>→ ${t("sheet.seconds", { n: s2 })}</em>`}</b></div>
-      </div>${max ? "" : `<p class="vit-eff"><span class="bs-eff">${t("eff.upgrade", { n: Math.max(1, Math.round((eco.priceAtLevel(id, to, state) / eco.priceOf(state, id) - 1) * 100)) })}</span></p>`}`;
+      <div class="vit-card">
+        <div class="vc-head"><b>${t("vit.speed")}</b><span>${t("sheet.level", { n: lvl })} / ${CONFIG.vitrine.maxLevel}</span></div>
+        <div class="milestone">
+          <div class="ms-bar"><i style="width:${pct.toFixed(1)}%"></i></div>
+          <span>${ms ? t("vit.msNext", { n: ms }) : t("sheet.allMilestones")}</span>
+        </div>
+        <div class="vc-row"><span>${t("sheet.speed")}</span><b>${t("sheet.seconds", { n: s1 })}${max ? "" : ` <em>→ ${t("sheet.seconds", { n: s2 })}</em>`}</b></div>
+        <div class="seg" role="group" aria-label="${t("sheet.buyAmount")}">
+          ${[1, 10, "max"].map((c) => `<button data-buy="${c}" aria-pressed="${buyChoice === c}">${c === "max" ? t("buy.max") : "×" + c}</button>`).join("")}
+        </div>
+      </div>`;
+    $("sheet-body")
+      .querySelectorAll("[data-act]")
+      .forEach((b) =>
+        b.addEventListener("click", () => {
+          const ok = b.dataset.act === "tub" ? eco.buyTub(state, id) : eco.buyRecipe(state, id);
+          if (ok) {
+            audio.play("upgrade");
+            toast(b.dataset.act === "tub" ? t("vit.tubDone", { flavor: name, n: eco.tubsOf(state, id) }) : t("vit.recipeDone", { flavor: name, p: money(eco.priceOf(state, id)) }));
+            renderSheet();
+          } else {
+            audio.play("nope");
+            gsap.fromTo(b, { x: -8 }, { x: 0, duration: 0.4, ease: "elastic.out(1,0.2)" });
+            toast(t("toast.notEnough"));
+          }
+        }),
+      );
     $("sheet-body")
       .querySelectorAll("[data-buy]")
       .forEach((b) =>

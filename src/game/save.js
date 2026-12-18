@@ -200,7 +200,17 @@ export function cleanLoc(d) {
   // smaken: op volgorde (vitrine 1..3), zodat ids per locatie mogen verschillen
   const savedFlavors = Array.isArray(d._flavorList) ? d._flavorList : Object.values(obj(d.flavors));
   // wordt in hydrate() op volgorde aan de smaken van de locatie gekoppeld
-  s._flavorList = savedFlavors.map((f) => ({ unlocked: !!f?.unlocked, level: clamp(Math.floor(num(f?.level)) || 1, 1, CONFIG.vitrine.maxLevel) }));
+  s._flavorList = savedFlavors.map((f) => {
+    const level = clamp(Math.floor(num(f?.level)) || 1, 1, CONFIG.vitrine.maxLevel);
+    // oude saves (vóór bakken/recept): het oude niveau omzetten zodat niemand er op achteruit gaat
+    const old = f && f.recipe == null;
+    // oude prijs op dat niveau (+7% per niveau, ×1,5 per mijlpaal) → het recept met ongeveer dezelfde prijs
+    const oldMult = (1 + 0.07 * (level - 1)) * Math.pow(1.5, CONFIG.vitrine.milestones.filter((m) => level >= m).length);
+    const fromOld = 1 + Math.round(Math.log(oldMult) / Math.log(CONFIG.vitrine.recipeMult));
+    const recipe = clamp(Math.floor(num(f?.recipe)) || (old ? fromOld : 1), 1, CONFIG.vitrine.recipeMax);
+    const tubs = clamp(Math.floor(num(f?.tubs)) || (old ? 1 + Math.floor(level / 20) : 1), 1, CONFIG.vitrine.tubsMax);
+    return { unlocked: !!f?.unlocked, level, recipe, tubs };
+  });
   s.workers = clamp(Math.floor(num(d.workers)), 0, CONFIG.staff.maxWorkers);
   s.staffUpg = { speed: clamp(num(d.staffUpg?.speed), 0, 10), capacity: clamp(num(d.staffUpg?.capacity), 0, 10) };
   s.managerLvl = clamp(Math.floor(num(d.managerLvl)), 0, CONFIG.manager.capHours.length);

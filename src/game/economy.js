@@ -122,7 +122,7 @@ export const premiumBonus = (s) => CONFIG.builds.reduce((a, b) => a + (b.kind ==
 export const priceMult = (s) => (1 + bonus(s, 'price') + WEEK.priceBonus(s) + premiumBonus(s)) * (turboOn(s) ? 2 : 1);
 export const walkMult = (s) => Math.min(1.25, (1 + bonus(s, 'walk') * 0.3 + upgLevel(s, 'speed') * CONFIG.staff.upgrades.speed.perLevel) * (turboOn(s) ? 1.05 : 1));
 export const scoopMult = (s) => 1 + bonus(s, 'scoop') + upgLevel(s, 'speed') * (CONFIG.staff.upgrades.speed.scoopPerLevel || 0);
-export const customerMult = (s) => 1 + bonus(s, 'customers');
+export const customerMult = (s) => (1 + bonus(s, 'customers')) * (1 + (s.flavors ? extraTubs(s) : 0) * CONFIG.vitrine.tubCustomers);
 
 /* ================= smaken & vitrines (A4) ================= */
 
@@ -133,16 +133,51 @@ export const unlockedFlavors = (s) => CONFIG.flavors.filter((f) => s.flavors[f.i
 export const milestonesReached = (lvl) => CONFIG.vitrine.milestones.filter((m) => lvl >= m).length;
 export const nextMilestone = (lvl) => CONFIG.vitrine.milestones.find((m) => m > lvl) ?? null;
 
-export function priceAtLevel(id, lvl, s = null) {
+/** Prijs per bolletje: alleen het recept bepaalt de basisprijs (plus je algemene winstbonussen). */
+export function priceAtRecipe(id, recipe = 1, s = null) {
   const f = flavorDef(id);
-  const base = f.basePrice * (1 + CONFIG.vitrine.pricePerLevel * (lvl - 1)) * Math.pow(CONFIG.vitrine.milestoneMult, milestonesReached(lvl));
+  const base = f.basePrice * Math.pow(CONFIG.vitrine.recipeMult, Math.max(1, recipe) - 1);
   const v = base * (s ? priceMult(s) : 1);
   return v < 100 ? Math.round(v * 20) / 20 : Math.round(v);
 }
-export const priceOf = (s, id) => priceAtLevel(id, s.flavors[id].level, s);
+// oude naam (verzamelboek, uitleg): prijs op receptstap 1
+export const priceAtLevel = (id, _lvl, s = null) => priceAtRecipe(id, 1, s);
+export const recipeOf = (s, id) => s.flavors[id]?.recipe || 1;
+export const tubsOf = (s, id) => s.flavors[id]?.tubs || 1;
+export const priceOf = (s, id) => priceAtRecipe(id, recipeOf(s, id), s);
 
 export function scoopTimeAtLevel(lvl) {
-  return Math.max(CONFIG.vitrine.minScoopTime, CONFIG.vitrine.scoopTime * Math.pow(CONFIG.vitrine.scoopTimeFactor, lvl - 1));
+  const V = CONFIG.vitrine;
+  return Math.max(V.minScoopTime, V.scoopTime * Math.pow(V.scoopTimeFactor, lvl - 1) * Math.pow(V.milestoneSpeed, milestonesReached(lvl)));
+}
+
+/* ---- smaken in de vitrine (bakken) ---- */
+export const isMaxTubs = (s, id) => tubsOf(s, id) >= CONFIG.vitrine.tubsMax;
+export const tubCost = (s, id) => Math.round(flavorDef(id).upgradeBase * CONFIG.vitrine.tubCost * Math.pow(CONFIG.vitrine.tubGrowth, tubsOf(s, id) - 1));
+export function buyTub(s, id) {
+  if (!s.flavors[id]?.unlocked || isMaxTubs(s, id)) return false;
+  if (!spend(s, tubCost(s, id))) return false;
+  s.flavors[id].tubs = tubsOf(s, id) + 1;
+  stat(s, 'upgrades', 1);
+  bus.emit('upgrade', id, s.flavors[id].level, false, 'tubs');
+  return true;
+}
+/** Alle extra bakken samen: meer keuze trekt meer klanten. */
+export const extraTubs = (s) => unlockedFlavors(s).reduce((a, id) => a + tubsOf(s, id) - 1, 0);
+export const doubleChance = (s, id) => (tubsOf(s, id) - 1) * CONFIG.vitrine.tubDouble;
+
+/* ---- recept (de prijs) ---- */
+export const isMaxRecipe = (s, id) => recipeOf(s, id) >= CONFIG.vitrine.recipeMax;
+export const recipeNeedLevel = (s, id) => recipeOf(s, id) * CONFIG.vitrine.recipeNeed;
+export const recipeReady = (s, id) => !isMaxRecipe(s, id) && s.flavors[id].level >= recipeNeedLevel(s, id);
+export const recipeCost = (s, id) => Math.round(flavorDef(id).upgradeBase * CONFIG.vitrine.recipeCost * Math.pow(CONFIG.vitrine.recipeGrowth, recipeOf(s, id) - 1));
+export function buyRecipe(s, id) {
+  if (!s.flavors[id]?.unlocked || !recipeReady(s, id)) return false;
+  if (!spend(s, recipeCost(s, id))) return false;
+  s.flavors[id].recipe = recipeOf(s, id) + 1;
+  stat(s, 'upgrades', 1);
+  bus.emit('upgrade', id, s.flavors[id].level, true, 'recipe');
+  return true;
 }
 export const scoopTime = (s, id) => scoopTimeAtLevel(s.flavors[id].level) / scoopMult(s);
 

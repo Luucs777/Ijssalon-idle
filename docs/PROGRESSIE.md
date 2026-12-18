@@ -24,6 +24,30 @@ Naast de doelen is er elke dag iets anders:
 - De bot koopt geen decor; echte spelers geven daar geld aan uit, en dat vertraagt de grote aankopen een beetje (bedoeld).
 
 
+## Nieuwe vitrine-upgrades (december 2026)
+
+Elke vitrine heeft nu drie losse upgrades in plaats van één niveau dat alles deed:
+
+| Upgrade | Wat het doet | Stappen | Kosten |
+|---|---|---|---|
+| **Recept** (prijs) | prijs per bolletje ×1,4 per stap | 13 stappen; stap r+1 vraagt schepsnelheid ≥ 5·r | 8× basiskosten, ×2,2 per stap |
+| **Smaken in de vitrine** | +5% klanten (alle vitrines samen) en +5% kans op een dubbele bol, per extra smaak | 1 → 6 | 6× basiskosten, ×3,2 per stap |
+| **Schepsnelheid** (niveau) | scheptijd ×0,99 per niveau, ×0,92 extra per mijlpaal (met verbouwing) | 1 → 100 | zoals vroeger (×1,16 per niveau) |
+
+De prijs stijgt dus niet meer bij elk niveau, maar in duidelijke, gekochte stappen. Op het eind (recept 13 ≈ ×57) is hij
+ongeveer gelijk aan het oude maximum (niveau 100 ≈ ×60). Oude saves krijgen het recept met dezelfde prijs als hun oude niveau.
+
+Meting (`DAYS=7`, de bot koopt nu ook kleine upgrades terwijl hij spaart, zoals een echte speler):
+
+| Dag | Doel | Vitrines (schepniveau) | Gebouwd | Inkomen/min (actief) |
+|---|---|---|---|---|
+| 1 | 16 | 24 / 9 | 7 | € 173 |
+| 3 | 29 | 45 / 39 / 32 | 10 | € 1.743 |
+| 5 | 42 | 57 / 49 / 44 | binnenzaal + tafels | € 4.891 |
+| 7 | 46 | 68 / 62 / 49 | binnentafel 6 | € 12.697 |
+
+Het tempo van de doelen is gelijk aan vroeger (dag 7: doel 46).
+
 ## Per tijdsblok (met Lucas' keuzes: offline 70%, 4 uur bij de start)
 
 Gemeten aan het begin van elke sessie (na de offline-opbrengst). "Te koop" telt alle soorten aankopen: vitrines, bouwen,
